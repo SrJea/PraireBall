@@ -26,7 +26,7 @@ const app = {
   guide: null, guideKey: '', lastGuideCalc: 0,
   time: 0,
 };
-window.__cuestar = app; // depuración y pruebas
+window.__cuestar = app; window.__renderer = renderer; // depuración y pruebas
 
 const HUD_H = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-h')) || 46;
 const options = () => ({ ...defaultOptions(), squirtThrottle: app.settings.squirt ? 1 : 0 });
@@ -73,11 +73,13 @@ function layoutConfig() {
 
 function startGame(cfg) {
   Sound.unlockAudio();
+  app.reqId++; app.playback = null; app.cpuAnim = null;
+  UI.thinking(false); UI.closeDialog();
   const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
   app.gs = new GameState(cfg.mode, players);
   app.cpu = cfg.cpu ? resolveProfile(cfg.cpu) : null;
   app.lastPlayer = -1;
-  $('menu').hidden = true;
+  $('menu').hidden = true; $('toasts').textContent = '';
   renderer.configure({ mode: cfg.mode, ...layoutConfig() });
   applySkin();
   app.aim = { angle: 0, power: 0, side: 0, vertical: 0, elevation: 0 };

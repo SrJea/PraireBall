@@ -93,7 +93,7 @@ swift test
 Versión web:
 
 ```bash
-node --test web/tests/
+node --test "web/tests/*.test.mjs"
 ```
 
 ## Versión web y GitHub Pages

@@ -135,7 +135,7 @@ export class Renderer {
     c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 22; c.shadowOffsetY = 8;
     roundRect(c, o.x, o.y, fw, fh, 0.05 * s);
     const wood = c.createLinearGradient(o.x, o.y, o.x, o.y + fh);
-    wood.addColorStop(0, shade(rail, 1.3)); wood.addColorStop(0.5, rail); wood.addColorStop(1, shade(rail, 0.7));
+    wood.addColorStop(0, shade(rail, 1.12)); wood.addColorStop(0.5, rail); wood.addColorStop(1, shade(rail, 0.7));
     c.fillStyle = wood; c.fill();
     c.restore();
     // vetas
@@ -249,7 +249,7 @@ export class Renderer {
     // troneras
     for (const pk of table.pockets) {
       const mid = isMiddlePocket(pk.id);
-      const rr = (mid ? spec.sidePocketWidth : spec.cornerPocketWidth) * (mid ? 0.62 : 0.72);
+      const rr = (mid ? spec.sidePocketWidth : spec.cornerPocketWidth) * (mid ? 0.55 : 0.62);
       const q = this.w2s(pk.center);
       const g = c.createRadialGradient(q.x, q.y, 1, q.x, q.y, rr * s);
       g.addColorStop(0, '#000'); g.addColorStop(0.8, '#06080a'); g.addColorStop(1, '#1a1410');
