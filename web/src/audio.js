@@ -75,3 +75,38 @@ export function soundCue(power) {
   noise(0.025, 'bandpass', 4200, 1.5, g);
   tone(260, 0.08, g * 0.6, 'sine', 0, 140);
 }
+
+/** Tic del reloj de tiro (más agudo en el último segundo). */
+export function soundTick(last = false) {
+  if (!ready()) return;
+  tone(last ? 1320 : 990, 0.07, 0.18, 'square');
+}
+/** Bocina de tiempo agotado. */
+export function soundBuzzer() {
+  if (!ready()) return;
+  tone(220, 0.5, 0.22, 'sawtooth', 0, 180);
+  tone(233, 0.5, 0.18, 'sawtooth', 0, 190);
+}
+/** Aplausos del público: ráfagas de palmadas con ruido filtrado. intensity 0..1 */
+export function soundApplause(intensity = 0.6) {
+  if (!ready()) return;
+  const dur = 1.2 + 2.2 * intensity;
+  const claps = Math.round(40 + 160 * intensity);
+  for (let i = 0; i < claps; i++) {
+    const when = Math.random() * dur * Math.random() ** 0.3;
+    const fade = 1 - when / (dur + 0.4);
+    noise(0.03 + Math.random() * 0.03, 'bandpass', 1200 + Math.random() * 1800, 0.9, (0.05 + 0.1 * Math.random()) * fade * (0.5 + intensity), when);
+  }
+}
+/** "Ooh" del público tras un fallo por poco. */
+export function soundOoh() {
+  if (!ready()) return;
+  for (let k = 0; k < 6; k++) tone(170 + k * 23 + Math.random() * 10, 0.9, 0.035, 'triangle', Math.random() * 0.08, 120 + k * 15);
+}
+/** Campanilla suave al meter una bola (acompaña al golpe de tronera). */
+export function soundChime(step = 0) {
+  if (!ready()) return;
+  const f = 660 * Math.pow(2, Math.min(step, 12) / 12);
+  tone(f, 0.25, 0.06, 'sine', 0.05);
+  tone(f * 1.5, 0.2, 0.03, 'sine', 0.07);
+}

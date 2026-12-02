@@ -57,6 +57,7 @@ export function clipPolyline(pts, maxLen) {
   return out;
 }
 
+export { ballLook };
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -124,9 +125,15 @@ export class Renderer {
     const P = (x, y) => this.w2s({ x, y });
 
     // fondo
-    const bg = c.createLinearGradient(0, 0, 0, this.H);
-    bg.addColorStop(0, '#0e2018'); bg.addColorStop(1, '#08130e');
-    c.fillStyle = bg; c.fillRect(0, 0, this.W, this.H);
+    // sala en penumbra con la lámpara sobre la mesa
+    c.fillStyle = '#0a0806'; c.fillRect(0, 0, this.W, this.H);
+    const lamp = c.createRadialGradient(this.cx, this.cy, 10, this.cx, this.cy, Math.max(this.W, this.H) * 0.75);
+    lamp.addColorStop(0, 'rgba(255,214,150,0.20)'); lamp.addColorStop(0.45, 'rgba(120,80,40,0.10)'); lamp.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = lamp; c.fillRect(0, 0, this.W, this.H);
+    // suelo de tarima apenas visible
+    c.save(); c.globalAlpha = 0.05; c.strokeStyle = '#d9b48a'; c.lineWidth = 1;
+    for (let yy = 0; yy < this.H; yy += 26) { c.beginPath(); c.moveTo(0, yy); c.lineTo(this.W, yy); c.stroke(); }
+    c.restore();
 
     // sombra de la mesa + marco de madera
     const o = P(-this.hx, this.hy);
@@ -174,34 +181,26 @@ export class Renderer {
       }
     }
 
-    // base bajo bandas (madera oscura) y bandas
-    const cushAll = P(-hl - cw, hw + cw);
-    c.fillStyle = '#3b2a18';
-    c.fillRect(cushAll.x, cushAll.y, (spec.length + 2 * cw) * s, (spec.width + 2 * cw) * s);
-
-    // bandas: trapecios de cada tramo principal
-    for (const seg of table.segments) {
-      if (!seg.isRail) continue;
-      const ux = seg.b.x - seg.a.x, uy = seg.b.y - seg.a.y;
-      const L = Math.hypot(ux, uy); const tx = ux / L, ty = uy / L;
-      // normal exterior (alejándose del centro)
-      let nx = -ty, ny = tx;
-      const mid = { x: (seg.a.x + seg.b.x) / 2, y: (seg.a.y + seg.b.y) / 2 };
-      if (nx * mid.x + ny * mid.y < 0) { nx = -nx; ny = -ny; }
-      const e = cw * 0.9;
-      const pts = [
-        seg.a, seg.b,
-        { x: seg.b.x + nx * cw + tx * e, y: seg.b.y + ny * cw + ty * e },
-        { x: seg.a.x + nx * cw - tx * e, y: seg.a.y + ny * cw - ty * e },
-      ].map((q) => this.w2s(q));
-      c.beginPath();
-      pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
-      c.closePath();
-      const a0 = this.w2s(seg.a), a1 = this.w2s({ x: seg.a.x + nx * cw, y: seg.a.y + ny * cw });
-      const gr = c.createLinearGradient(a0.x, a0.y, a1.x, a1.y);
-      gr.addColorStop(0, cl.cushHi); gr.addColorStop(0.25, cl.cush); gr.addColorStop(1, cl.lo);
-      c.fillStyle = gr; c.fill();
+    // cantoneras metálicas alrededor de las troneras (quedan solo sobre la madera)
+    for (const pk of table.pockets) {
+      const q = this.w2s(pk.center), r = pk.radius * s;
+      const gold = spec.style === 'snooker';
+      const mg = c.createLinearGradient(q.x - r * 1.6, q.y - r * 1.6, q.x + r * 1.6, q.y + r * 1.6);
+      if (gold) { mg.addColorStop(0, '#f7e3a1'); mg.addColorStop(0.45, '#b8862f'); mg.addColorStop(1, '#5e3f12'); }
+      else { mg.addColorStop(0, '#f4f6f8'); mg.addColorStop(0.45, '#9aa3ab'); mg.addColorStop(1, '#3d4348'); }
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 6; c.shadowOffsetY = 2;
+      c.fillStyle = mg;
+      c.beginPath(); c.arc(q.x, q.y, r * 1.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1;
+      c.beginPath(); c.arc(q.x, q.y, r * 1.5 - 1, Math.PI * 1.05, Math.PI * 1.6); c.stroke();
     }
+
+    // hueco negro bajo las bandas: lo que no tape una banda es la boca de una tronera
+    const cushAll = P(-hl - cw, hw + cw);
+    c.fillStyle = '#050607';
+    c.fillRect(cushAll.x, cushAll.y, (spec.length + 2 * cw) * s, (spec.width + 2 * cw) * s);
 
     // paño
     const f0 = P(-hl, hw);
@@ -209,6 +208,13 @@ export class Renderer {
     cloth.addColorStop(0, cl.hi); cloth.addColorStop(0.55, cl.c); cloth.addColorStop(1, cl.lo);
     c.fillStyle = cloth;
     c.fillRect(f0.x, f0.y, spec.length * s, spec.width * s);
+    if (!photo) {
+      c.save();
+      c.globalAlpha = 0.07;
+      c.fillStyle = feltPattern(c);
+      c.fillRect(f0.x, f0.y, spec.length * s, spec.width * s);
+      c.restore();
+    }
     if (photo) {
       const img = this.skinImg, pw = spec.length * s, ph = spec.width * s;
       const k = Math.max(pw / img.naturalWidth, ph / img.naturalHeight);
@@ -230,6 +236,33 @@ export class Renderer {
     c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1;
     c.strokeRect(f0.x, f0.y, spec.length * s, spec.width * s);
 
+    // troneras: cazoleta en la madera + agujero (radio de captura de la física)
+    for (const pk of table.pockets) {
+      const q = this.w2s(pk.center);
+      const r = pk.radius * s;
+      const rim = c.createRadialGradient(q.x, q.y, r * 0.97, q.x, q.y, r * 1.14);
+      rim.addColorStop(0, '#0b0b0b'); rim.addColorStop(0.6, '#2a2018'); rim.addColorStop(1, 'rgba(40,28,18,0)');
+      c.fillStyle = rim;
+      c.beginPath(); c.arc(q.x, q.y, r * 1.14, 0, Math.PI * 2); c.fill();
+      const g = c.createRadialGradient(q.x - r * 0.15, q.y - r * 0.15, 1, q.x, q.y, r);
+      g.addColorStop(0, '#000'); g.addColorStop(0.85, '#050607'); g.addColorStop(1, '#14100c');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(q.x, q.y, r, 0, Math.PI * 2); c.fill();
+    }
+
+    // bandas con la forma exacta de la física: tramo recto + nariz redondeada + mandíbula
+    for (const poly of cushionPolygons(table)) {
+      const pts = poly.pts.map((q) => this.w2s(q));
+      c.beginPath();
+      pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
+      c.closePath();
+      const a0 = this.w2s(poly.nose), a1 = this.w2s({ x: poly.nose.x + poly.n.x * cw, y: poly.nose.y + poly.n.y * cw });
+      const gr = c.createLinearGradient(a0.x, a0.y, a1.x, a1.y);
+      gr.addColorStop(0, cl.cushHi); gr.addColorStop(0.3, cl.cush); gr.addColorStop(1, cl.lo);
+      c.fillStyle = gr; c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1; c.stroke();
+    }
+
     // marcas
     c.strokeStyle = photo ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.5)'; c.fillStyle = photo ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.65)'; c.lineWidth = Math.max(1, 0.0035 * s);
     const spot = (p, r = 0.0075) => { const q = this.w2s(p); c.beginPath(); c.arc(q.x, q.y, Math.max(1.6, r * s), 0, 7); c.fill(); };
@@ -246,18 +279,6 @@ export class Renderer {
       c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore();
     }
 
-    // troneras
-    for (const pk of table.pockets) {
-      const mid = isMiddlePocket(pk.id);
-      const rr = (mid ? spec.sidePocketWidth : spec.cornerPocketWidth) * (mid ? 0.55 : 0.62);
-      const q = this.w2s(pk.center);
-      const g = c.createRadialGradient(q.x, q.y, 1, q.x, q.y, rr * s);
-      g.addColorStop(0, '#000'); g.addColorStop(0.8, '#06080a'); g.addColorStop(1, '#1a1410');
-      c.fillStyle = g;
-      c.beginPath(); c.arc(q.x, q.y, rr * s, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = 'rgba(200,170,110,0.45)'; c.lineWidth = Math.max(1.2, 0.006 * s);
-      c.stroke();
-    }
   }
 
   // ---------------- Frame dinámico ----------------
@@ -327,8 +348,74 @@ export class Renderer {
       ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.stroke();
     }
 
+    // reloj de tiro alrededor de la blanca
+    if (scene.clock) {
+      const cueB = scene.balls.find((b) => b.id === 0 && b.visible);
+      if (cueB) {
+        const p = this.w2s(cueB.pos), f = scene.clock.frac;
+        const col = f > 0.5 ? '#59d98a' : f > 0.25 ? '#f2c14e' : '#ff5a4f';
+        const rr = R + 7;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 7); ctx.stroke();
+        ctx.lineWidth = 3; ctx.strokeStyle = col;
+        if (f < 0.25) { ctx.shadowColor = col; ctx.shadowBlur = 8 + 6 * Math.sin(t * 12); }
+        ctx.beginPath(); ctx.arc(p.x, p.y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke();
+        ctx.restore();
+        if (scene.clock.secs <= 10) {
+          ctx.font = `800 ${Math.round(12 + R * 0.4)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3;
+          ctx.strokeText(String(scene.clock.secs), p.x, p.y - rr - 12);
+          ctx.fillText(String(scene.clock.secs), p.x, p.y - rr - 12);
+        }
+      }
+    }
+
+    // efectos: bolas que caen, polvo de tiza, puntos flotantes
+    if (scene.fx) this.drawFx(scene.fx, R);
+
     // taco
     if (scene.cue) this.drawCue(scene.cue);
+  }
+
+  drawFx(fx, R) {
+    const { ctx } = this;
+    for (const e of fx) {
+      const u = Math.min(1, e.age / e.dur);
+      const p = this.w2s(e.pos);
+      if (e.kind === 'sink') {
+        const k = 1 - u;
+        ctx.save(); ctx.globalAlpha = k;
+        this.drawBall(p.x, p.y, R * (0.35 + 0.65 * k), ballLook(e.ballKind), e.q);
+        ctx.restore();
+      } else if (e.kind === 'burst') {
+        ctx.save();
+        for (const pt of e.parts) {
+          const d = pt.v * (1 - (1 - u) * (1 - u)) * R * 3;
+          ctx.globalAlpha = (1 - u) * pt.a;
+          ctx.fillStyle = e.color;
+          ctx.beginPath(); ctx.arc(p.x + Math.cos(pt.ang) * d, p.y + Math.sin(pt.ang) * d, pt.r * (1 - u * 0.5), 0, 7); ctx.fill();
+        }
+        ctx.restore();
+      } else if (e.kind === 'ring') {
+        ctx.save(); ctx.globalAlpha = (1 - u) * 0.8;
+        ctx.strokeStyle = e.color; ctx.lineWidth = 2.5 * (1 - u) + 0.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, R * (1 + 2.2 * u), 0, 7); ctx.stroke();
+        ctx.restore();
+      } else if (e.kind === 'text') {
+        ctx.save();
+        ctx.globalAlpha = u < 0.7 ? 1 : (1 - u) / 0.3;
+        const y = p.y - 18 - 30 * u;
+        const size = Math.round(e.size || 22) * (u < 0.12 ? 0.6 + u / 0.3 : 1);
+        ctx.font = `900 ${size}px system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(e.text, p.x, y);
+        ctx.fillStyle = e.color || '#ffd75e'; ctx.fillText(e.text, p.x, y);
+        ctx.restore();
+      }
+    }
   }
 
   drawZone(zone, t) {
@@ -514,6 +601,20 @@ export class Renderer {
   }
 }
 
+let _felt = null;
+function feltPattern(c) {
+  if (!_felt) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d'); const im = g.createImageData(128, 128);
+    for (let i = 0; i < im.data.length; i += 4) {
+      const v = Math.random() < 0.5 ? 0 : 255;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 40 + Math.random() * 120;
+    }
+    g.putImageData(im, 0, 0); _felt = cv;
+  }
+  return c.createPattern(_felt, 'repeat');
+}
+
 function roundRect(c, x, y, w, h, r) {
   c.beginPath();
   c.moveTo(x + r, y);
@@ -524,3 +625,45 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 export { vdist };
+
+
+/** Polígonos de las bandas a partir de la geometría de colisión (segmentos + narices + mandíbulas). */
+export function cushionPolygons(table) {
+  const near = (p, jaw) => Math.abs(Math.hypot(p.x - jaw.center.x, p.y - jaw.center.y) - jaw.radius) < 1e-6;
+  const jawSegs = table.segments.filter((sg) => !sg.isRail);
+  function endChain(E) {
+    const jaw = table.jaws.find((j) => near(E, j));
+    if (!jaw) return [E];
+    let nose = null, far = null;
+    for (const sg of jawSegs) {
+      if (near(sg.a, jaw)) { nose = sg.a; far = sg.b; break; }
+      if (near(sg.b, jaw)) { nose = sg.b; far = sg.a; break; }
+    }
+    if (!nose) return [E];
+    const c = jaw.center;
+    const a0 = Math.atan2(E.y - c.y, E.x - c.x);
+    let da = Math.atan2(nose.y - c.y, nose.x - c.x) - a0;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    const chain = [];
+    const n = 10;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (da * i) / n;
+      chain.push({ x: c.x + jaw.radius * Math.cos(a), y: c.y + jaw.radius * Math.sin(a) });
+    }
+    chain.push(far);
+    return chain; // desde el extremo del tramo hasta el extremo exterior de la mandíbula
+  }
+  const out = [];
+  for (const sg of table.segments) {
+    if (!sg.isRail) continue;
+    const ca = endChain(sg.a), cb = endChain(sg.b);
+    const pts = [...ca.slice().reverse(), ...cb];
+    const ux = sg.b.x - sg.a.x, uy = sg.b.y - sg.a.y, L = Math.hypot(ux, uy);
+    let n = { x: -uy / L, y: ux / L };
+    const mid = { x: (sg.a.x + sg.b.x) / 2, y: (sg.a.y + sg.b.y) / 2 };
+    if (n.x * mid.x + n.y * mid.y < 0) n = { x: -n.x, y: -n.y };
+    out.push({ pts, nose: sg.a, n });
+  }
+  return out;
+}

@@ -205,6 +205,36 @@ export class GameState {
     return report;
   }
 
+  /** Falta por agotar el tiempo de tiro (reloj de tiro, como en el Shoot Out y en el pool profesional). */
+  applyTimeFoul() {
+    const rep = { foul: true, foulReason: 'Tiempo agotado', foulPoints: 0, messages: [], turnContinues: false, pointsScored: 0, pottedIDs: [], frameOver: false, winner: null };
+    const me = this.current, opp = 1 - me;
+    if (this.isSnooker) {
+      const ph = this.snookerPhase;
+      const pts = ph.kind === 'clearance' ? Math.max(4, ph.colour) : 4;
+      rep.foulPoints = pts;
+      this.players[opp].score += pts;
+      this.players[me].consecutiveFouls += 1;
+      rep.messages.push(`Falta: tiempo agotado. ${pts} puntos para ${this.players[opp].name}`);
+      this._endBreak();
+      if (ph.kind !== 'clearance') this.snookerPhase = this.redsOnTable > 0 ? { kind: 'red', colour: 0 } : { kind: 'clearance', colour: this.lowestColourOnTable() ?? 7 };
+      this.freeBall = false;
+      this.switchTurn();
+      this.ballInHand = this.ballInHand === 'inD' ? 'inD' : 'none';
+      this.pendingDecision = { kind: 'snookerFoul', freeBallAvailable: false };
+    } else {
+      this._foulPool(rep, 'Tiempo agotado', 'anywhere');
+      if (this.mode === 'nineBall' && this.players[me].consecutiveFouls >= 3) {
+        rep.frameOver = true; rep.winner = opp;
+        rep.messages.push(`${this.players[me].name} hace tres faltas seguidas y pierde`);
+      }
+    }
+    this.isBreakShot = false;
+    if (rep.frameOver) { this.frameOver = true; this.winner = rep.winner; this.players[rep.winner].framesWon += 1; }
+    this.lastReport = rep;
+    return rep;
+  }
+
   respotPoolBall(id) {
     const i = this.indexOf(id);
     if (i < 0) return;

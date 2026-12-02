@@ -12,6 +12,8 @@ final class TableScene: SKScene {
     private let ballLayer = SKNode()
     private let overlayLayer = SKNode()
     private let cueNode = SKNode()
+    private let clockRing = SKShapeNode()
+    private let fxLayer = SKNode()
     private let cueStick = SKNode()
 
     private var spec: TableSpec = .pool9ft
@@ -52,7 +54,7 @@ final class TableScene: SKScene {
 
     override init(size: CGSize) {
         super.init(size: size)
-        backgroundColor = UIColor(red: 0.07, green: 0.08, blue: 0.1, alpha: 1)
+        backgroundColor = UIColor(red: 0.06, green: 0.045, blue: 0.035, alpha: 1)
         anchorPoint = CGPoint(x: 0.5, y: 0.5)
         addChild(world)
         for (i, layer) in [tableLayer, guideLayer, ballLayer, overlayLayer].enumerated() {
@@ -61,6 +63,12 @@ final class TableScene: SKScene {
         }
         cueNode.zPosition = 35
         world.addChild(cueNode)
+        clockRing.zPosition = 34
+        clockRing.lineCap = .round
+        clockRing.isHidden = true
+        world.addChild(clockRing)
+        fxLayer.zPosition = 36
+        world.addChild(fxLayer)
         cueNode.addChild(cueStick)
         for n in [cueLine, ghostCircle, objLine, deflLine, physCue, physObj, bounceDots] {
             n.lineCap = .round
@@ -115,6 +123,36 @@ final class TableScene: SKScene {
         CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h)
     }
 
+    /// Polígonos de las bandas a partir de la geometría de colisión.
+    private func cushionPolygons() -> [[Vec2]] {
+        func on(_ p: Vec2, _ j: JawArc) -> Bool { abs(p.distance(to: j.center) - j.radius) < 1e-6 }
+        let jawSegs = geometry.segments.filter { !$0.isRail }
+        func chain(_ e: Vec2) -> [Vec2] {
+            guard let jaw = geometry.jaws.first(where: { on(e, $0) }) else { return [e] }
+            var nose: Vec2? = nil, far: Vec2? = nil
+            for sg in jawSegs {
+                if on(sg.a, jaw) { nose = sg.a; far = sg.b; break }
+                if on(sg.b, jaw) { nose = sg.b; far = sg.a; break }
+            }
+            guard let nz = nose, let fr = far else { return [e] }
+            let c = jaw.center
+            let a0 = atan2(e.y - c.y, e.x - c.x)
+            var da = atan2(nz.y - c.y, nz.x - c.x) - a0
+            while da > .pi { da -= 2 * .pi }
+            while da < -.pi { da += 2 * .pi }
+            var pts: [Vec2] = []
+            for i in 0...10 {
+                let a = a0 + da * Double(i) / 10
+                pts.append(Vec2(c.x + jaw.radius * cos(a), c.y + jaw.radius * sin(a)))
+            }
+            pts.append(fr)
+            return pts
+        }
+        return geometry.segments.filter { $0.isRail }.map { sg in
+            Array(chain(sg.a).reversed()) + chain(sg.b)
+        }
+    }
+
     private func buildTable(skin: TableSkin, markings m: TableMarkings) {
         let L = spec.length, W = spec.width, cw = spec.cushionWidth, ww = woodWidth
         let rail = skin.railColor
@@ -165,47 +203,38 @@ final class TableScene: SKScene {
             tableLayer.addChild(cloth)
         }
 
-        // Bandas: franja más oscura alrededor de la superficie de juego
-        let cushionColor = (skin.image == nil ? skin.clothColor : rail).darker(0.72)
-        let ring = SKShapeNode()
-        let path = CGMutablePath()
-        path.addRect(clothRect)
-        path.addRect(rect(0, 0, L, W))
-        ring.path = path
-        ring.fillColor = cushionColor.withAlphaComponent(skin.image == nil ? 1 : 0.92)
-        ring.strokeColor = .clear
-        ring.zPosition = 2
-        tableLayer.addChild(ring)
-        // Sombra interior de las bandas
-        let lip = SKShapeNode(rect: rect(0, 0, L, W))
-        lip.fillColor = .clear
-        lip.strokeColor = UIColor.black.withAlphaComponent(0.25)
-        lip.lineWidth = 0.006
-        lip.zPosition = 2.5
-        tableLayer.addChild(lip)
+        // Hueco negro bajo las bandas: lo que no tapa una banda es la boca de una tronera.
+        let under = SKShapeNode()
+        let up = CGMutablePath()
+        up.addRect(clothRect)
+        up.addRect(rect(0, 0, L, W))
+        under.path = up
+        under.fillColor = UIColor(white: 0.02, alpha: 1)
+        under.strokeColor = .clear
+        under.zPosition = 1.5
+        tableLayer.addChild(under)
 
-        // Troneras: agujero + garganta entre las mandíbulas
-        let jawSegments = geometry.segments.filter { !$0.isRail }
+        // Troneras: cazoleta en la madera + agujero con el radio de captura de la física
         for pk in geometry.pockets {
-            let mine = jawSegments.sorted { mid($0).distance(to: pk.center) < mid($1).distance(to: pk.center) }.prefix(2)
-            if mine.count == 2 {
-                let s1 = mine[mine.startIndex], s2 = mine[mine.startIndex + 1]
-                let (n1, f1) = noseFar(s1), (n2, f2) = noseFar(s2)
-                let throat = CGMutablePath()
-                throat.move(to: n1.cg); throat.addLine(to: f1.cg); throat.addLine(to: f2.cg); throat.addLine(to: n2.cg)
-                throat.closeSubpath()
-                let tn = SKShapeNode(path: throat)
-                tn.fillColor = UIColor(white: 0.03, alpha: 1)
-                tn.strokeColor = .clear
-                tn.zPosition = 3
-                tableLayer.addChild(tn)
-            }
+            let plate = SKShapeNode(circleOfRadius: CGFloat(pk.radius * 1.5))
+            plate.position = pk.center.cg
+            plate.fillColor = spec.style == .snooker ? UIColor(red: 0.78, green: 0.6, blue: 0.27, alpha: 1) : UIColor(white: 0.7, alpha: 1)
+            plate.strokeColor = UIColor.white.withAlphaComponent(0.35)
+            plate.lineWidth = 0.003
+            plate.zPosition = 0.8
+            tableLayer.addChild(plate)
+            let cup = SKShapeNode(circleOfRadius: CGFloat(pk.radius * 1.12))
+            cup.position = pk.center.cg
+            cup.fillColor = UIColor(red: 0.16, green: 0.12, blue: 0.08, alpha: 0.85)
+            cup.strokeColor = .clear
+            cup.zPosition = 1.6
+            tableLayer.addChild(cup)
             let hole = SKShapeNode(circleOfRadius: CGFloat(pk.radius))
             hole.position = pk.center.cg
             hole.fillColor = UIColor(white: 0.02, alpha: 1)
-            hole.strokeColor = UIColor(white: 0.25, alpha: 0.6)
-            hole.lineWidth = 0.004
-            hole.zPosition = 3
+            hole.strokeColor = UIColor(white: 0, alpha: 0.8)
+            hole.lineWidth = 0.003
+            hole.zPosition = 1.7
             tableLayer.addChild(hole)
 
             let marker = SKShapeNode(circleOfRadius: CGFloat(max(0.045, R * 1.6)))
@@ -218,6 +247,27 @@ final class TableScene: SKScene {
             overlayLayer.addChild(marker)
             pocketMarkers[pk.id] = marker
         }
+
+        // Bandas con la forma exacta de la física: tramo recto, nariz redondeada y mandíbula
+        let cushionColor = (skin.image == nil ? skin.clothColor : rail).darker(0.72)
+        for poly in cushionPolygons() {
+            let path = CGMutablePath()
+            path.addLines(between: poly.map { $0.cg })
+            path.closeSubpath()
+            let n = SKShapeNode(path: path)
+            n.fillColor = cushionColor
+            n.strokeColor = UIColor.black.withAlphaComponent(0.35)
+            n.lineWidth = 0.003
+            n.zPosition = 2
+            tableLayer.addChild(n)
+        }
+        // Sombra interior de las bandas
+        let lip = SKShapeNode(rect: rect(0, 0, L, W))
+        lip.fillColor = .clear
+        lip.strokeColor = UIColor.black.withAlphaComponent(0.18)
+        lip.lineWidth = 0.004
+        lip.zPosition = 2.5
+        tableLayer.addChild(lip)
 
         // Diamantes
         let diamondColor = UIColor(white: 0.95, alpha: 0.9)
@@ -569,6 +619,79 @@ final class TableScene: SKScene {
         }
     }
 
+    // MARK: - Reloj y efectos
+
+    /// Anillo del reloj de tiro alrededor de la blanca (nil lo oculta).
+    func setClock(_ fraction: Double?) {
+        guard let f = fraction else { clockRing.isHidden = true; return }
+        clockRing.isHidden = false
+        let r = CGFloat(R * 1.55)
+        let path = CGMutablePath()
+        path.addArc(center: .zero, radius: r, startAngle: .pi / 2, endAngle: .pi / 2 - CGFloat(2 * .pi * f), clockwise: true)
+        clockRing.path = path
+        clockRing.position = cuePos.cg
+        clockRing.lineWidth = CGFloat(R * 0.22)
+        clockRing.fillColor = .clear
+        clockRing.strokeColor = f > 0.5 ? UIColor(red: 0.35, green: 0.85, blue: 0.54, alpha: 1)
+            : f > 0.25 ? UIColor(red: 0.95, green: 0.76, blue: 0.31, alpha: 1)
+            : UIColor(red: 1, green: 0.35, blue: 0.31, alpha: 1)
+    }
+
+    private func fxColor(for id: Int) -> UIColor {
+        guard let b = currentBalls.first(where: { $0.id == id }) else { return .white }
+        switch b.kind {
+        case .red: return UIColor(red: 1, green: 0.32, blue: 0.32, alpha: 1)
+        case .colour(let c):
+            switch c {
+            case .yellow: return UIColor(red: 1, green: 0.88, blue: 0.3, alpha: 1)
+            case .green: return UIColor(red: 0.24, green: 0.81, blue: 0.43, alpha: 1)
+            case .brown: return UIColor(red: 0.79, green: 0.55, blue: 0.3, alpha: 1)
+            case .blue: return UIColor(red: 0.36, green: 0.55, blue: 1, alpha: 1)
+            case .pink: return UIColor(red: 1, green: 0.62, blue: 0.77, alpha: 1)
+            case .black: return UIColor(white: 0.85, alpha: 1)
+            }
+        case .cue: return .white
+        default: return UIColor(red: 1, green: 0.84, blue: 0.37, alpha: 1)
+        }
+    }
+
+    /// Chispas y puntos flotantes al meter una bola.
+    private func potFX(ball id: Int, pocket: PocketID) {
+        guard let pk = geometry.pockets.first(where: { $0.id == pocket }) else { return }
+        let color = fxColor(for: id)
+        let c = pk.center.cg
+        for _ in 0..<16 {
+            let dot = SKShapeNode(circleOfRadius: CGFloat(R * Double.random(in: 0.08...0.18)))
+            dot.fillColor = color
+            dot.strokeColor = .clear
+            dot.position = c
+            fxLayer.addChild(dot)
+            let a = Double.random(in: 0..<(2 * .pi)), d = R * Double.random(in: 1.5...4)
+            dot.run(.sequence([
+                .group([.move(by: CGVector(dx: cos(a) * d, dy: sin(a) * d), duration: 0.6), .fadeOut(withDuration: 0.6)]),
+                .removeFromParent(),
+            ]))
+        }
+        guard id != 0, let b = currentBalls.first(where: { $0.id == id }) else { return }
+        SoundEngine.shared.play(.chime, volume: 0.35)
+        var value = 0
+        if case .red = b.kind { value = 1 }
+        if case .colour(let col) = b.kind { value = col.value }
+        guard value > 0 else { return }
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.text = "+\(value)"
+        label.fontSize = 48
+        label.fontColor = color
+        label.setScale(CGFloat(R * 2.2 / 48))
+        label.position = CGPoint(x: c.x, y: c.y + CGFloat(R * 2))
+        label.verticalAlignmentMode = .center
+        fxLayer.addChild(label)
+        label.run(.sequence([
+            .group([.moveBy(x: 0, y: CGFloat(R * 3), duration: 1.2), .sequence([.wait(forDuration: 0.8), .fadeOut(withDuration: 0.4)])]),
+            .removeFromParent(),
+        ]))
+    }
+
     // MARK: - Reproducción
 
     func play(_ result: SimulationResult, completion: @escaping () -> Void) {
@@ -592,9 +715,10 @@ final class TableScene: SKScene {
             switch r.events[nextEvent] {
             case .ballBall: SoundEngine.shared.play(.click, volume: 0.7)
             case .cushion: SoundEngine.shared.play(.cushion, volume: 0.5)
-            case .pocket:
+            case .pocket(let ball, let pocket, _):
                 SoundEngine.shared.play(.pocket, volume: 0.9)
                 Haptics.impact(.soft, intensity: 0.7)
+                potFX(ball: ball, pocket: pocket)
             }
             nextEvent += 1
         }

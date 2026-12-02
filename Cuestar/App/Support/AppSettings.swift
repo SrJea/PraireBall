@@ -25,6 +25,8 @@ final class AppSettings: ObservableObject {
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
     @Published var skinID: String { didSet { d.set(skinID, forKey: "skinID") } }
     @Published var playerName: String { didSet { d.set(playerName, forKey: "playerName") } }
+    /// Reloj de tiro en segundos (0 = sin reloj).
+    @Published var shotClock: Int { didSet { d.set(shotClock, forKey: "shotClock") } }
 
     init() {
         guideMode = GuideMode(rawValue: d.string(forKey: "guideMode") ?? "") ?? .extended
@@ -36,6 +38,7 @@ final class AppSettings: ObservableObject {
         haptics = d.object(forKey: "haptics") as? Bool ?? true
         skinID = d.string(forKey: "skinID") ?? "classic-green"
         playerName = d.string(forKey: "playerName") ?? "Jugador"
+        shotClock = d.object(forKey: "shotClock") as? Int ?? 30
     }
 
     var physicsOptions: PhysicsOptions {

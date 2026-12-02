@@ -16,7 +16,7 @@ export function el(tag, cls, text) {
 // ---------- Ajustes persistentes ----------
 const KEY = 'cuestar.settings.v2';
 export const defaultSettings = () => ({
-  guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, skin: 'classic-green',
+  guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, skin: 'classic-green', timer: 30,
 });
 export function loadSettings() {
   try {
@@ -51,6 +51,13 @@ function seg(container, options, value, onPick) {
 
 // ---------- Menú ----------
 export function initMenu(onPlay, onSettings) {
+  const MODE_ICON = {
+    snooker15: ['#c8102e', '#c8102e', '#c8102e', '#111'],
+    snooker6: ['#c8102e', '#f2d21b', '#1d4fd1', '#f28bab'],
+    eightBall: ['#f2c400', '#111', '#c8102e', '#1d4fd1'],
+    nineBall: ['#f2c400', '#1d4fd1', '#e8661e', '#f2c400'],
+    heyball: ['#7a2ab8', '#111', '#0f8a3f', '#e8661e'],
+  };
   const st = loadMenuState();
   const save = () => { try { localStorage.setItem(MKEY, JSON.stringify(st)); } catch { /* */ } };
   const modeList = $('mode-list');
@@ -59,7 +66,11 @@ export function initMenu(onPlay, onSettings) {
     for (const id of MODE_IDS) {
       const b = el('button', 'mode' + (st.mode === id ? ' sel' : ''));
       b.type = 'button';
-      b.append(el('b', '', MODES[id].title), el('span', '', MODES[id].subtitle));
+      const icon = el('div', 'micon');
+      for (const c of MODE_ICON[id] || []) { const d = el('i'); d.style.setProperty('--c', c); icon.appendChild(d); }
+      const txt = el('div', 'mtxt');
+      txt.append(el('b', '', MODES[id].title), el('span', '', MODES[id].subtitle));
+      b.append(icon, txt);
       b.onclick = () => { st.mode = id; save(); renderModes(); renderOpp(); };
       modeList.appendChild(b);
     }
@@ -161,6 +172,7 @@ export function initSettings(getS, onChange) {
     const onoff = [[true, 'Sí'], [false, 'No']];
     seg($('set-squirt'), onoff, s.squirt, set('squirt'));
     seg($('set-ghost'), onoff, s.ghost, set('ghost'));
+    seg($('set-timer'), [[0, 'No'], [20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], s.timer, set('timer'));
     seg($('set-sound'), onoff, s.sound, (v) => { audioState.enabled = v; set('sound')(v); });
     renderSkins(s, set('skin'));
   };
@@ -344,5 +356,21 @@ export function updateHUD(gs) {
     } else {
       mid.appendChild(el('div', '', gs.tableOpen ? 'Mesa abierta' : gs.isShootingEight ? 'Tira a la 8' : `${cur.group === 'solids' ? 'Lisas' : 'Rayadas'}`));
     }
+  }
+}
+
+/** Barra del reloj de tiro en la tarjeta del jugador activo. */
+let _clockKey = '';
+export function setClockBar(current, clock) {
+  const key = clock ? current + ':' + clock.frac.toFixed(3) : 'off';
+  if (key === _clockKey) return;
+  _clockKey = key;
+  for (let i = 0; i < 2; i++) {
+    const c = document.getElementById('p' + i);
+    if (!c) continue;
+    const on = clock && i === current;
+    c.classList.toggle('timed', !!on);
+    c.style.setProperty('--clock', on ? clock.frac.toFixed(3) : '0');
+    c.classList.toggle('hurry', !!(on && clock.frac < 0.25));
   }
 }

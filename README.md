@@ -23,6 +23,7 @@ Vista cenital y controles al estilo de los juegos de billar para móvil, centrad
 - **Bola en mano**: arrastra la blanca. La zona permitida se resalta (D en snooker, detrás de la línea de cabecera en el saque de pool, toda la mesa tras falta).
 - **Cantar la 8**: toca la tronera antes de tirar.
 - Durante la animación, toca la pantalla para acelerar ×4.
+- **Reloj de tiro** (Ajustes: sin reloj, 20, 30, 45 o 60 s; por defecto 30 s, +10 s con bola en mano). Un anillo alrededor de la blanca marca el tiempo y avisa en los últimos 5 s. Si se agota es falta: en snooker 4 puntos (o el valor del color en la fase final) y decide el rival; en pool, bola en mano para el rival (en 9 bolas cuenta para las tres faltas).
 
 ## Guía de apuntado
 
@@ -40,11 +41,19 @@ Motor propio por subpasos con detección continua de colisiones. Usa modelos de 
 - Choque bola-bola inelástico con fricción variable (curva de Alciatore). Produce "throw" en cortes y con efecto.
 - Banda: modelo de Han (2005), con efecto lateral y altura de la banda.
 - Golpe de taco de punto instantáneo (TP A-30 de Dr. Dave) con squirt (TP A-31), desactivable.
-- Geometría de troneras con mandíbulas rectas y narices redondeadas, con medidas distintas para pool, snooker y Heyball.
+- Geometría de troneras con mandíbulas rectas y narices redondeadas, con medidas distintas para cada modo. Las bandas y troneras se dibujan con esa misma geometría.
+
+| Mesa | Boca esquina | Boca central | Fuente |
+|---|---|---|---|
+| Pool 9 pies (8 y 9 bolas) | 116 mm | 129 mm | Especificación WPA: esquina 4,5–4,625", central 5–5,125" |
+| Snooker 12 pies | 88,9 mm (3,5") | 101,6 mm (4") | Las plantillas de la WPBSA no son públicas; son las medidas que se citan habitualmente |
+| Heyball (mesa china) | 85 mm | 88 mm | Fichas de mesas Heyball de fabricantes; no hay una norma oficial publicada |
 
 ## Rivales CPU
 
-La IA genera tiros a tronera, los simula con el motor físico completo y las reglas reales, puntúa el resultado (bola metida, posición de la blanca para el siguiente tiro, faltas) y recurre a jugadas defensivas si no ve un tiro claro. Tiene error de apuntado según el nivel.
+La IA genera tiros a tronera, los simula con el motor físico completo y las reglas reales, puntúa el resultado (bola metida, posición de la blanca para el siguiente tiro, faltas) y recurre a jugadas defensivas si no ve un tiro claro: tiros finos para dejar la blanca lejos, snookers y salidas a una banda cuando está snookerada. En snooker hace el saque desde la D buscando la roja del extremo. Las faltas siempre puntúan peor que cualquier jugada legal.
+
+Antes de tirar repite los mejores tiros con su propio error de puntería y elige el más fiable. Tiene dispersión según el nivel y, de vez en cuando, un fallo claro (incluso el nivel Pro), así que no limpia la mesa siempre.
 
 Puedes elegir entre niveles Fácil, Media, Difícil y Pro, o un rival de la plantilla (`web/assets/roster.json`). Son personajes ficticios con nombres alterados a propósito, al estilo de los juegos sin licencia, y cada uno tiene su precisión, agresividad, potencia y ritmo.
 

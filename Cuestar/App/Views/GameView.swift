@@ -80,6 +80,7 @@ struct GameView: View {
             Button("Salir al menú", role: .destructive) { onExit() }
             Button("Seguir", role: .cancel) {}
         }
+        .onChange(of: showSettings || showPauseMenu) { _, paused in controller.clockPaused = paused }
     }
 }
 

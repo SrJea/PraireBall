@@ -28,6 +28,11 @@ final class GameController: ObservableObject {
     @Published var calledPocket: PocketID? = nil { didSet { scene.setCalledPocket(calledPocket) } }
     @Published var toasts: [String] = []
     @Published var lastReport: ShotReport? = nil
+    /// Fracción de tiempo restante del reloj de tiro (nil = sin reloj).
+    @Published private(set) var clockFraction: Double? = nil
+    @Published private(set) var clockSeconds: Int = 0
+    /// La interfaz lo activa mientras hay hojas abiertas (efecto, ajustes).
+    var clockPaused = false
 
     let settings: AppSettings
     let opponent: Opponent?
@@ -35,6 +40,11 @@ final class GameController: ObservableObject {
 
     private var physicsGuideWork: DispatchWorkItem?
     private var lastPower: Double = 0.5
+    private var clockTimer: Timer?
+    private var clockLimit: Double = 0
+    private var clockUsed: Double = 0
+    private var lastTickSecond = -1
+    private var potStreak = 0
     private var rng = SeededRNG(seed: UInt64(Date().timeIntervalSince1970))
 
     var isHumanTurn: Bool { !state.players[state.current].isCPU }
@@ -58,6 +68,7 @@ final class GameController: ObservableObject {
     // MARK: - Turnos
 
     func beginTurn() {
+        stopClock()
         calledPocket = nil
         power = 0
         if state.frameOver {
@@ -90,6 +101,60 @@ final class GameController: ObservableObject {
         phase = .aiming
         scene.showCue(true)
         aimChanged()
+        startClock()
+    }
+
+    // MARK: - Reloj de tiro
+
+    private func startClock() {
+        stopClock()
+        guard settings.shotClock > 0 else { return }
+        clockLimit = Double(settings.shotClock) + (state.ballInHand != .none ? 10 : 0)
+        clockUsed = 0
+        lastTickSecond = -1
+        clockFraction = 1
+        clockSeconds = Int(clockLimit)
+        scene.setClock(1)
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tickClock(0.1) }
+        RunLoop.main.add(t, forMode: .common)
+        clockTimer = t
+    }
+
+    private func stopClock() {
+        clockTimer?.invalidate()
+        clockTimer = nil
+        clockFraction = nil
+        scene.setClock(nil)
+    }
+
+    private func tickClock(_ dt: Double) {
+        guard phase == .aiming, isHumanTurn, !clockPaused else { return }
+        clockUsed += dt
+        let left = max(0, clockLimit - clockUsed)
+        let sec = Int(left.rounded(.up))
+        clockFraction = left / clockLimit
+        clockSeconds = sec
+        scene.setClock(left / clockLimit)
+        if left <= 5 && sec != lastTickSecond && sec > 0 {
+            SoundEngine.shared.play(.tick, volume: sec <= 1 ? 0.9 : 0.6)
+            Haptics.selection()
+        }
+        lastTickSecond = sec
+        if left <= 0 { timeOut() }
+    }
+
+    private func timeOut() {
+        stopClock()
+        power = 0
+        SoundEngine.shared.play(.buzzer, volume: 0.8)
+        Haptics.impact(.heavy)
+        var s = state
+        let rep = s.applyTimeFoul()
+        state = s
+        lastReport = rep
+        for m in rep.messages { toast(m) }
+        potStreak = 0
+        beginTurn()
     }
 
     private func defaultCueSpot() -> Vec2 {
@@ -167,6 +232,7 @@ final class GameController: ObservableObject {
     }
 
     private func perform(_ shot: Shot, called: PocketID?) {
+        stopClock()
         phase = .animating
         lastPower = shot.power
         scene.clearGuide()
@@ -193,16 +259,21 @@ final class GameController: ObservableObject {
 
     private func finish(_ result: SimulationResult, called: PocketID?) {
         var s = state
+        let shooter = s.current
+        let prevBreak = s.currentBreak
         let rep = s.apply(result, calledPocket: called)
         state = s
         lastReport = rep
         for m in rep.messages { toast(m) }
+        commentary(rep, result: result, shooter: shooter, prevBreak: prevBreak)
         if rep.foul { Haptics.impact(.heavy) }
         spinSide = 0
         spinVertical = 0
         elevation = 0
         beginTurn()
     }
+
+    deinit { clockTimer?.invalidate() }
 
     func nextFrame() {
         var s = state
@@ -320,6 +391,37 @@ final class GameController: ObservableObject {
 
     func powerChanged() {
         if settings.guideMode == .physics { schedulePhysicsGuide() }
+    }
+
+    // MARK: - Ambiente
+
+    private func commentary(_ rep: ShotReport, result: SimulationResult, shooter: Int, prevBreak: Int) {
+        if state.frameOver { SoundEngine.shared.play(.applauseBig, volume: 0.8); return }
+        if rep.foul { potStreak = 0; return }
+        let pots = result.pocketedIDs.filter { $0 != 0 }
+        if pots.count == 2 { toast("¡Doblete!") } else if pots.count > 2 { toast("¡\(pots.count) bolas de una!") }
+        if pots.isEmpty { potStreak = 0 } else {
+            potStreak += pots.count
+            if potStreak >= 3 && Double.random(in: 0..<1) < 0.35 {
+                toast(["¡Bien metida!", "¡Limpia!", "¡Qué precisión!", "¡Al fondo!", "¡Perfecta!"].randomElement()!)
+            }
+        }
+        guard state.mode.isSnooker else { return }
+        let br = state.currentBreak
+        func crossed(_ n: Int) -> Bool { prevBreak < n && br >= n }
+        if crossed(100) {
+            toast("¡Tacada centenaria de \(state.players[shooter].name)!")
+            SoundEngine.shared.play(.applauseBig, volume: 0.9)
+        } else if crossed(50) {
+            toast("¡Tacada de \(br)!")
+            SoundEngine.shared.play(.applause, volume: 0.8)
+        } else if crossed(30) {
+            SoundEngine.shared.play(.applause, volume: 0.5)
+        }
+        if pots.isEmpty && state.current != shooter && state.isSnookered() {
+            toast("¡Snooker!")
+            SoundEngine.shared.play(.applause, volume: 0.6)
+        }
     }
 
     // MARK: - Mensajes

@@ -22,7 +22,7 @@ button:active { filter: brightness(0.9); }
   background: linear-gradient(#0a1510f2, #0a1510b0); border-bottom: 1px solid #25402f; z-index: 5; }
 .pcard { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 2px 10px;
   border-radius: 9px; background: #17291f; border: 1px solid #284536; position: relative; overflow: hidden; }
-.pcard.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 12px #f2c14e55; background: #223a2c; }
+.pcard.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 14px #f2c14e66; background: linear-gradient(135deg, #2a4634, #1c3226); }
 .pcard .nm { font-weight: 700; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pcard .sub { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
 .pcard .sc { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -67,14 +67,20 @@ button:active { filter: brightness(0.9); }
 /* Pantallas */
 .screen { position: absolute; inset: 0; z-index: 20; }
 .modal { background: #04100acc; display: flex; align-items: center; justify-content: center; z-index: 30; }
-#menu { background: radial-gradient(ellipse at 50% 20%, #1d4a35, #0b1812 70%); overflow-y: auto; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
+#menu { background: radial-gradient(ellipse 70% 55% at 50% 0%, #ffcf8a22, transparent 70%), radial-gradient(ellipse at 50% 30%, #1f5a3e, #0c1d15 62%, #070d0a); overflow-y: auto; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
 .menu-inner { width: min(980px, 96vw); padding: 10px 8px; }
-#menu h1 { margin: 0; text-align: center; letter-spacing: 0.35em; font-size: clamp(1.4rem, 5vh, 2.6rem); color: var(--accent); text-shadow: 0 2px 12px #000a; }
+#menu h1 { margin: 0; text-align: center; letter-spacing: 0.35em; font-size: clamp(1.4rem, 5vh, 2.6rem); font-weight: 900; background: linear-gradient(180deg, #ffe7a3, #f2c14e 50%, #b07a1c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 10px #000c); animation: glow 4s ease-in-out infinite alternate; }
+@keyframes glow { from { filter: drop-shadow(0 3px 10px #000c); } to { filter: drop-shadow(0 3px 10px #000c) drop-shadow(0 0 14px #f2c14e55); } }
 #menu .tag { text-align: center; margin: 2px 0 10px; color: var(--muted); font-size: 0.85rem; }
 .menu-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
 .menu-col h2 { margin: 6px 0 6px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 #mode-list { display: grid; gap: 6px; }
-.mode { display: block; width: 100%; text-align: left; background: #17291f; border: 2px solid #284536; border-radius: 10px; padding: 7px 12px; }
+.mode { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: linear-gradient(135deg, #1a3125, #132219); border: 2px solid #284536; border-radius: 12px; padding: 7px 12px; transition: transform 0.12s, border-color 0.12s; box-shadow: 0 2px 8px #0005; }
+.mode:hover { transform: translateY(-1px); border-color: #3f6b55; }
+.micon { position: relative; width: 38px; height: 30px; flex: none; }
+.micon i { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff9 0 12%, var(--c) 45%, #000 140%); box-shadow: 0 2px 3px #0008; }
+.micon i:nth-child(1) { left: 0; top: 7px; } .micon i:nth-child(2) { left: 11px; top: 0; } .micon i:nth-child(3) { left: 11px; top: 14px; } .micon i:nth-child(4) { left: 22px; top: 7px; }
+.mtxt { min-width: 0; }
 .mode b { display: block; font-size: 0.95rem; }
 .mode span { font-size: 0.72rem; color: var(--muted); }
 .mode.sel { border-color: var(--accent); background: #223a2c; }
@@ -143,3 +149,9 @@ button:active { filter: brightness(0.9); }
 #skin-credit a, .cred a { color: var(--accent); }
 .cred { font-size: 0.78rem; color: var(--muted); margin: 3px 0; }
 #credits-body h3 { margin: 8px 0 4px; font-size: 0.85rem; }
+
+/* Reloj de tiro en la tarjeta del jugador */
+.pcard.timed::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--clock, 0) * 100%);
+  background: linear-gradient(90deg, #59d98a, #f2c14e); border-radius: 0 2px 2px 0; }
+.pcard.hurry::after { background: #ff5a4f; animation: hurry 0.5s ease-in-out infinite alternate; }
+@keyframes hurry { from { opacity: 1; } to { opacity: 0.35; } }

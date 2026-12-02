@@ -7,6 +7,7 @@ import * as AimGuide from './aim-guide.js';
 import { isOnTable } from './ball.js';
 import { POCKET_NAMES } from './table.js';
 import { Renderer, clipPolyline } from './renderer.js';
+import { snookerValue } from './ball.js';
 import { loadData, resolveSkin } from './data.js';
 import { resolveProfile } from './ai.js';
 import * as UI from './ui.js';
@@ -25,6 +26,7 @@ const app = {
   placing: false, dragCue: null, dragAim: false,
   guide: null, guideKey: '', lastGuideCalc: 0,
   time: 0,
+  fx: [], clock: null, potStreak: 0,
 };
 window.__cuestar = app; window.__renderer = renderer; // depuración y pruebas
 
@@ -73,7 +75,7 @@ function layoutConfig() {
 
 function startGame(cfg) {
   Sound.unlockAudio();
-  app.reqId++; app.playback = null; app.cpuAnim = null;
+  app.reqId++; app.playback = null; app.cpuAnim = null; app.fx = []; app.clock = null; app.potStreak = 0;
   UI.thinking(false); UI.closeDialog();
   const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
   app.gs = new GameState(cfg.mode, players);
@@ -87,6 +89,7 @@ function startGame(cfg) {
 }
 
 function toMenu() {
+  app.clock = null; app.fx = [];
   app.reqId++; app.phase = 'menu'; app.playback = null; app.cpuAnim = null;
   UI.thinking(false); UI.hint(''); UI.ffHint(false); UI.closeDialog();
   setControls(false);
@@ -136,8 +139,11 @@ function beginTurn() {
   app.calledPocket = null;
   app.guideKey = '';
   if (cur.isCPU) {
+    app.clock = null;
     app.phase = 'cpu'; setControls(false); startCPU();
   } else {
+    const lim = app.settings.timer | 0;
+    app.clock = lim > 0 ? { limit: lim + (gs.ballInHand !== 'none' ? 10 : 0), used: 0, lastSec: null } : null;
     app.phase = 'aim'; setControls(true);
     app.aim.angle = defaultAim();
     updatePowerUI(); updateWheelUI(); spinUI.redrawMini();
@@ -169,6 +175,80 @@ function showGameOver() {
     { label: 'Otra partida', primary: true, onClick: () => { gs.nextFrame(); app.lastPlayer = -1; beginTurn(); } },
     { label: 'Menú', onClick: toMenu },
   ]);
+}
+
+
+// ---------- Efectos y ambiente ----------
+function addFx(e) { app.fx.push({ age: 0, ...e }); }
+function burst(pos, color, n = 14, dur = 0.6) {
+  const parts = [];
+  for (let i = 0; i < n; i++) parts.push({ ang: Math.random() * Math.PI * 2, v: 0.4 + Math.random(), r: 1 + Math.random() * 2.2, a: 0.5 + Math.random() * 0.5 });
+  addFx({ kind: 'burst', pos, color, parts, dur });
+}
+function floatText(pos, text, color, size, dur = 1.3) { addFx({ kind: 'text', pos, text, color, size, dur }); }
+const BALL_FX_COLOR = { 1: '#ff5252', 2: '#ffe14d', 3: '#3ccf6e', 4: '#c98b4c', 5: '#5b8cff', 6: '#ff9ec4', 7: '#cfcfcf' };
+function stepFx(dt) {
+  for (const e of app.fx) e.age += dt;
+  app.fx = app.fx.filter((e) => e.age < e.dur);
+}
+function dialogOpen() {
+  return !!document.querySelector('.screen.modal:not([hidden]), #dialog:not([hidden]), #spin-modal:not([hidden])');
+}
+function stepClock(dt) {
+  const c = app.clock;
+  if (!c || app.phase !== 'aim' || dialogOpen()) return;
+  if (app.dragCue) return; // colocar la blanca no consume tiempo extra de forma injusta
+  c.used += dt;
+  const left = c.limit - c.used;
+  const sec = Math.ceil(left);
+  if (left <= 5 && sec !== c.lastSec && sec > 0) Sound.soundTick(sec <= 1);
+  c.lastSec = sec;
+  if (left <= 0) timeOut();
+}
+function timeOut() {
+  const gs = app.gs;
+  app.clock = null;
+  app.aim.power = 0; updatePowerUI();
+  Sound.soundBuzzer();
+  const rep = gs.applyTimeFoul();
+  for (const m of rep.messages) UI.toast(m, true);
+  app.potStreak = 0;
+  beginTurn();
+}
+function clockScene() {
+  const c = app.clock;
+  if (!c || app.phase !== 'aim') return null;
+  const left = Math.max(0, c.limit - c.used);
+  return { frac: left / c.limit, secs: Math.ceil(left) };
+}
+const PRAISE = ['¡Bien metida!', '¡Limpia!', '¡Qué precisión!', '¡Al fondo!', '¡Perfecta!'];
+function commentary(gs, report, res, shooter, prevBreak) {
+  const pots = res.pocketedIDs.filter((i) => i !== 0);
+  const me = gs.players[shooter];
+  if (report.foul) { app.potStreak = 0; return; }
+  if (pots.length >= 2) UI.toast(pots.length === 2 ? '¡Doblete!' : `¡${pots.length} bolas de una!`);
+  if (pots.length && res.paths) {
+    // tiro largo: la bola metida recorrió más de media mesa
+    const id = pots[0], idx = res.finalBalls.findIndex((b) => b.id === id);
+    const path = idx >= 0 ? res.paths[idx] : null;
+    if (path && path.length > 1) {
+      let L = 0; for (let i = 1; i < path.length; i++) L += vdist(path[i - 1], path[i]);
+      if (L > gs.table.spec.length * 0.6) UI.toast('¡Tiro largo!');
+    }
+  }
+  if (pots.length) {
+    app.potStreak += pots.length;
+    if (app.potStreak >= 3 && Math.random() < 0.35) UI.toast(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+  } else app.potStreak = 0;
+  if (gs.isSnooker) {
+    const br = gs.currentBreak, cross = (n) => prevBreak < n && br >= n;
+    if (cross(100)) { UI.toast(`¡Tacada centenaria de ${me.name}!`); Sound.soundApplause(1); }
+    else if (cross(50)) { UI.toast(`¡Tacada de ${br}!`); Sound.soundApplause(0.6); }
+    else if (cross(30)) Sound.soundApplause(0.3);
+    if (!pots.length && report.turnContinues === false && gs.current !== shooter && gs.isSnookered && gs.isSnookered()) {
+      UI.toast('¡Snooker!'); Sound.soundApplause(0.4);
+    }
+  }
 }
 
 // ---------- CPU ----------
@@ -235,7 +315,7 @@ function shoot(shot, calledPocket) {
     res, shot, calledPocket, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
     started: false, ev: 0, fi: 0, lastTime: app.time,
   };
-  app.phase = 'playing';
+  app.phase = 'playing'; app.clock = null;
   setControls(false); UI.hint(''); UI.ffHint(true);
 }
 
@@ -259,15 +339,43 @@ function stepPlayback(dtReal) {
     if (u < 1) { app.aim.power = pb.stroke.pull * (1 - u * u); return; }
     app.aim.power = 0; pb.started = true;
     Sound.soundCue(pb.shot.power);
+    if (pb.shot.power > 0.6) burst(app.gs.cueBall.pos, 'rgba(120,170,255,0.8)', 10, 0.45);
   }
   const last = pb.ev >= pb.res.events.length;
   pb.simT += dtReal * (last ? Math.max(pb.speed, 3) : pb.speed);
   const evs = pb.res.events;
   while (pb.ev < evs.length && evs[pb.ev].time <= pb.simT) {
     const e = evs[pb.ev++];
-    if (e.type === 'ballBall') Sound.soundBall(e.speed);
-    else if (e.type === 'cushion') Sound.soundCushion(e.speed);
-    else Sound.soundPocket();
+    if (e.type === 'ballBall') {
+      Sound.soundBall(e.speed);
+      if (e.speed > 2.2) {
+        const bi = pb.balls.findIndex((b) => b.id === e.b);
+        const f = pb.res.frames[pb.fi];
+        if (bi >= 0 && f) addFx({ kind: 'ring', pos: f.positions[bi], color: 'rgba(255,255,255,0.9)', dur: 0.35 });
+      }
+    } else if (e.type === 'cushion') Sound.soundCushion(e.speed);
+    else {
+      Sound.soundPocket();
+      const pk = app.gs.table.pockets.find((p) => p.id === e.pocket);
+      const bi = pb.balls.findIndex((b) => b.id === e.ball);
+      if (pk && bi >= 0) {
+        const b = pb.balls[bi];
+        const f = pb.res.frames[pb.fi];
+        addFx({ kind: 'sink', pos: pk.center, ballKind: b.kind, q: f ? f.orientations[bi] : b.orientation, dur: 0.3 });
+        if (e.ball !== 0) {
+          pb.pots = (pb.pots || 0) + 1;
+          Sound.soundChime(pb.pots + app.potStreak);
+          const col = app.gs.isSnooker ? (BALL_FX_COLOR[snookerValue(b) || 1]) : '#ffd75e';
+          burst(pk.center, col, 18, 0.7);
+          if (app.gs.isSnooker) {
+            const v = snookerValue(b);
+            if (v) floatText(pk.center, '+' + v, col, 26);
+          }
+        } else {
+          burst(pk.center, 'rgba(255,255,255,0.8)', 10, 0.5);
+        }
+      }
+    }
   }
   if (pb.simT >= pb.res.duration + 0.15) finishPlayback();
 }
@@ -277,8 +385,11 @@ function finishPlayback() {
   app.playback = null;
   UI.ffHint(false);
   const gs = app.gs;
+  const shooter = gs.current, prevBreak = gs.currentBreak || 0;
   const report = gs.apply(pb.res, pb.calledPocket);
   for (const m of report.messages) UI.toast(m, report.foul);
+  commentary(gs, report, pb.res, shooter, prevBreak);
+  if (gs.frameOver) Sound.soundApplause(0.9);
   if (report.foul && !report.messages.length) UI.toast('Falta', true);
   app.aim.power = 0;
   beginTurn();
@@ -360,6 +471,8 @@ function buildScene() {
     placeValid: gs.isValidCuePlacement(cueB.pos),
     callPockets: humanAim && gs.requiresCalledPocket,
     calledPocket: app.calledPocket,
+    clock: clockScene(),
+    fx: app.fx,
   };
 }
 
@@ -372,6 +485,9 @@ function frame(now) {
   if (app.gs && app.phase !== 'menu') {
     if (app.phase === 'playing') stepPlayback(dt);
     else if (app.phase === 'cpuAim') updateCPUAnim();
+    else if (app.phase === 'aim') stepClock(dt);
+    stepFx(dt);
+    UI.setClockBar(app.gs.current, clockScene());
     if (app.phase === 'aim' || app.phase === 'cpuAim' || app.phase === 'playing') {
       if (app.phase !== 'playing') { /* sin pila */ }
     }

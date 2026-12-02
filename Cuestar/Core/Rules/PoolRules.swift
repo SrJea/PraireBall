@@ -111,7 +111,7 @@ extension GameState {
         return !before.contains { $0.id != 0 && $0.isOnTable && g.contains($0.id) }
     }
 
-    private mutating func foulPool(_ rep: inout ShotReport, reason: String?, zone: BallInHandZone) -> ShotReport {
+    mutating func foulPool(_ rep: inout ShotReport, reason: String?, zone: BallInHandZone) -> ShotReport {
         rep.foul = true
         rep.foulReason = reason
         players[current].consecutiveFouls += 1

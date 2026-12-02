@@ -28,6 +28,15 @@ struct SettingsView: View {
                     }
                     Toggle("Mostrar bola fantasma", isOn: $settings.showGhostBall)
                 }
+                Section("Reloj de tiro") {
+                    Picker("Tiempo por tiro", selection: $settings.shotClock) {
+                        Text("Sin reloj").tag(0)
+                        Text("20 s").tag(20)
+                        Text("30 s").tag(30)
+                        Text("45 s").tag(45)
+                        Text("60 s").tag(60)
+                    }
+                }
                 Section("Física") {
                     Toggle("Squirt (desvío por efecto lateral)", isOn: $settings.squirt)
                 }

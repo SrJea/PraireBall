@@ -16,19 +16,38 @@ enum AIDifficulty: String, CaseIterable, Codable, Identifiable {
     /// Desviación típica del error de apuntado (grados).
     var aimNoiseDegrees: Double {
         switch self {
-        case .easy: return 1.2
-        case .medium: return 0.5
-        case .hard: return 0.15
-        case .pro: return 0.04
+        case .easy: return 1.6
+        case .medium: return 0.7
+        case .hard: return 0.32
+        case .pro: return 0.18
         }
     }
 
     var candidates: Int {
         switch self {
         case .easy: return 4
-        case .medium: return 8
-        case .hard: return 12
-        case .pro: return 16
+        case .medium: return 10
+        case .hard: return 16
+        case .pro: return 24
+        }
+    }
+
+    /// Probabilidad de un fallo claro en un tiro (nadie limpia todas las mesas).
+    var slipChance: Double {
+        switch self {
+        case .easy: return 0.2
+        case .medium: return 0.12
+        case .hard: return 0.08
+        case .pro: return 0.05
+        }
+    }
+
+    var safetyBudget: Int {
+        switch self {
+        case .easy: return 40
+        case .medium: return 90
+        case .hard: return 160
+        case .pro: return 240
         }
     }
 }
@@ -114,7 +133,8 @@ struct AIPlayer {
         return out.sorted { $0.ease > $1.ease }
     }
 
-    func decide(state: GameState, rng: inout SeededRNG) -> AIDecision {
+    func decide(state: GameState, rng: inout SeededRNG, timeBudget: Double = 4) -> AIDecision {
+        let deadline = Date().addingTimeInterval(timeBudget)
         var work = state
         var decision = AIDecision(shot: Shot(angle: 0, power: 0.5))
 
@@ -127,31 +147,22 @@ struct AIPlayer {
 
         let sim = Simulator(table: work.table, physics: work.mode.physics, cue: work.mode.cue, options: options)
 
-        // Saque
-        if work.isBreakShot {
+        // Saque de pool: potente contra la bola de cabeza. (El de snooker se busca como jugada de seguridad.)
+        if work.isBreakShot && !work.mode.isSnooker {
             if work.ballInHand != .none {
                 let m = work.markings
-                let p = work.mode.isSnooker ? Vec2(m.baulkLineX, m.dRadius * 0.6) : Vec2(m.headStringX - 0.05, Double.random(in: -0.2...0.2, using: &rng))
+                let p = Vec2(m.headStringX - 0.05, Double.random(in: -0.2...0.2, using: &rng))
                 work.balls[work.cueIndex].pos = work.findFreeSpot(near: p)
                 decision.cuePlacement = work.balls[work.cueIndex].pos
             }
             let cue = work.cueBall.pos
-            if work.mode.isSnooker {
-                // Saque de snooker: fino a la roja de la esquina trasera con efecto.
-                let reds = work.balls.filter { $0.isRed }
-                let back = reds.max { a, b in a.pos.x - abs(a.pos.y) * 0.01 < b.pos.x - abs(b.pos.y) * 0.01 }!
-                let edge = reds.max { abs($0.pos.y) < abs($1.pos.y) && $0.pos.x <= back.pos.x }!
-                let target = edge.pos + Vec2(0, (edge.pos.y >= 0 ? 1 : -1) * 2 * work.R * 0.9)
-                decision.shot = Shot(angle: (target - cue).angle, power: 0.45, side: 0.6, vertical: 0)
-            } else {
-                let apex = work.objectBallsOnTable.min { $0.pos.x < $1.pos.x }!
-                decision.shot = Shot(angle: (apex.pos - cue).angle, power: 1.0, vertical: -0.1)
-            }
+            let apex = work.objectBallsOnTable.min { $0.pos.x < $1.pos.x }!
+            decision.shot = Shot(angle: (apex.pos - cue).angle, power: 1.0, vertical: -0.1)
             decision.shot.angle += noise(&rng) * 0.5
             return decision
         }
 
-        // Bola en mano: elegir la mejor colocación.
+        // Bola en mano: colocaciones detrás de la bola fantasma.
         var placements: [Vec2?] = [nil]
         if work.ballInHand != .none {
             placements = []
@@ -167,70 +178,133 @@ struct AIPlayer {
                     }
                 }
             }
-            if placements.isEmpty { placements = [work.findFreeSpot(near: work.cueBall.pos)] }
         }
 
-        struct Scored { var score: Double; var shot: Shot; var placement: Vec2?; var called: PocketID? }
-        var best: Scored? = nil
+        struct Scored { var score: Double; var shot: Shot; var placement: Vec2?; var called: PocketID?; var state: GameState }
+        var pool: [Scored] = []
+        func consider(_ sc: Double, _ shot: Shot, _ placement: Vec2?, _ called: PocketID?, _ st: GameState) {
+            pool.append(Scored(score: sc, shot: shot, placement: placement, called: called, state: st))
+        }
+        func withCue(_ p: Vec2?) -> GameState {
+            var s = work
+            if let p = p { s.balls[s.cueIndex].pos = p; s.balls[s.cueIndex].state = .stationary }
+            return s
+        }
 
-        // Evaluar colocaciones (limitado) y tiros
+        // Tiros a tronera
         var evaluatedPlacements = 0
         for placement in placements {
-            var s = work
-            if let p = placement {
-                s.balls[s.cueIndex].pos = p
-                s.balls[s.cueIndex].state = .stationary
-            }
+            let s = withCue(placement)
             let cands = Self.potCandidates(state: s).prefix(placement == nil ? difficulty.candidates : 2)
             if placement != nil {
                 evaluatedPlacements += 1
-                if evaluatedPlacements > 12 { break }
+                if evaluatedPlacements > 16 { break }
                 if cands.isEmpty { continue }
             }
-            for c in cands {
-                for basePower in [0.2, 0.35, 0.55, 0.8] {
+            let minEase = (1 - profile.aggression) * 0.12
+            for c in cands where c.ease >= minEase || placement != nil {
+                if Date() > deadline { break }
+                for basePower in [0.18, 0.28, 0.4, 0.55, 0.75] {
                     let power = min(1, basePower * profile.power)
-                    for vert in [-0.6, 0.0, 0.6] {
+                    for vert in [-0.6, -0.25, 0.0, 0.3, 0.6] {
                         let shot = Shot(angle: c.angle, power: power, side: 0, vertical: vert)
-                        let score = evaluate(state: s, sim: sim, shot: shot, called: c.pocket.id)
-                        if best == nil || score > best!.score {
-                            best = Scored(score: score, shot: shot, placement: placement, called: c.pocket.id)
-                        }
+                        consider(evaluate(state: s, sim: sim, shot: shot, called: c.pocket.id), shot, placement, c.pocket.id, s)
                     }
                 }
             }
         }
 
-        // Defensa si no hay tiro bueno
-        // Jugadores defensivos exigen más margen antes de atacar.
-        let attackThreshold = 100 + (1 - profile.aggression) * 400
-        if best == nil || best!.score < attackThreshold {
-            var s = work
-            let placement: Vec2? = placements.first ?? nil
-            if let p = placement { s.balls[s.cueIndex].pos = p }
-            let cue = s.cueBall.pos
-            for id in s.legalTargets.prefix(8) {
-                guard let obj = s.ball(id) else { continue }
-                let base = (obj.pos - cue).angle
-                for off in [-0.6, -0.3, 0.0, 0.3, 0.6] {
-                    let a = base + off * asin(min(1, 2 * s.R / max(cue.distance(to: obj.pos), 2 * s.R)))
-                    for power in [0.12, 0.22, 0.35] {
-                        let shot = Shot(angle: a, power: power, vertical: -0.2)
-                        let score = evaluate(state: s, sim: sim, shot: shot, called: nil, safety: true)
-                        if best == nil || score > best!.score {
-                            best = Scored(score: score, shot: shot, placement: placement, called: nil)
+        // Defensa: si no hay un tiro que siga el turno con seguridad
+        let bestPot = pool.max { $0.score < $1.score }
+        if bestPot == nil || bestPot!.score < 450 {
+            var origins: [(GameState, Vec2?)] = []
+            if work.ballInHand == .inD {
+                let m = work.markings
+                for fy in [-0.9, -0.65, -0.4, -0.15, 0.15, 0.4, 0.65, 0.9] {
+                    let p = Vec2(m.baulkLineX - 0.07, fy * m.dRadius * 0.9)
+                    if work.isValidCuePlacement(p) { origins.append((withCue(p), p)) }
+                }
+            }
+            if origins.isEmpty {
+                if work.ballInHand != .none {
+                    let p = bestPot?.placement ?? work.findFreeSpot(near: work.cueBall.pos)
+                    origins.append((withCue(p), p))
+                } else {
+                    origins.append((work, nil))
+                }
+            }
+            var safeties: [(GameState, Vec2?, Shot)] = []
+            var kicks: [(GameState, Vec2?, Shot)] = []
+            let R = work.R
+            for (st, placement) in origins {
+                let cue = st.cueBall.pos
+                let targets = st.legalTargets.compactMap { st.ball($0) }.filter { $0.isOnTable }
+                    .sorted { $0.pos.distance(to: cue) < $1.pos.distance(to: cue) }.prefix(10)
+                let hl = st.table.halfLength - R, hw = st.table.halfWidth - R
+                for t in targets {
+                    // Escapes a una banda: imagen especular de la bola respecto a cada banda.
+                    for m in [Vec2(2 * hl - t.pos.x, t.pos.y), Vec2(-2 * hl - t.pos.x, t.pos.y),
+                              Vec2(t.pos.x, 2 * hw - t.pos.y), Vec2(t.pos.x, -2 * hw - t.pos.y)] {
+                        for p in [0.3, 0.45, 0.6] { kicks.append((st, placement, Shot(angle: (m - cue).angle, power: p))) }
+                    }
+                    let toT = t.pos - cue
+                    let perp = Vec2(-toT.y, toT.x).normalized
+                    if st.pathBlocked(from: cue, to: t.pos, ignoring: [0, t.id])
+                        && st.pathBlocked(from: cue, to: t.pos + perp * (1.6 * R), ignoring: [0, t.id])
+                        && st.pathBlocked(from: cue, to: t.pos - perp * (1.6 * R), ignoring: [0, t.id]) { continue }
+                    let d = max(toT.length, 0.1)
+                    for f in [0.0, 0.4, -0.4, 0.75, -0.75, 0.93, -0.93] {
+                        let o = asin((f * 2 * R / d).clamped(-0.99, 0.99))
+                        for p in [0.14, 0.22, 0.32, 0.45] {
+                            let side = abs(f) > 0.7 ? (f > 0 ? -0.3 : 0.3) : 0
+                            safeties.append((st, placement, Shot(angle: toT.angle + o, power: p, side: side, vertical: f == 0 ? -0.3 : 0)))
                         }
                     }
                 }
             }
+            safeties.shuffle(using: &rng)
+            var list = Array(safeties.prefix(difficulty.safetyBudget))
+            if safeties.isEmpty { list = kicks }
+            else if (bestPot?.score ?? -1) < 0 { list += kicks.prefix(30) }
+            for (st, placement, shot) in list {
+                if Date() > deadline.addingTimeInterval(1) { break }
+                consider(evaluate(state: st, sim: sim, shot: shot, called: nil), shot, placement, nil, st)
+            }
         }
 
-        if let b = best {
+        // Robustez: repetir los mejores con el error de puntería del perfil y elegir el más fiable.
+        pool.sort { $0.score > $1.score }
+        var chosen = pool.first
+        if pool.count > 1 && profile.noise > 0.02 {
+            let dA = max(profile.noise, 0.08) * .pi / 180
+            var bestR = -Double.infinity
+            for c in pool.prefix(difficulty == .easy ? 3 : 6) {
+                if Date() > deadline.addingTimeInterval(2) { break }
+                var sum = 0.4 * c.score
+                for sg in [-1.0, 1.0] {
+                    var sh = c.shot
+                    sh.angle += sg * dA
+                    sum += 0.3 * evaluate(state: c.state, sim: sim, shot: sh, called: c.called)
+                }
+                if sum > bestR { bestR = sum; chosen = c }
+            }
+        }
+
+        if let b = chosen {
             decision.shot = b.shot
             decision.cuePlacement = b.placement
             decision.calledPocket = b.called
+        } else {
+            // Último recurso: golpe suave a la bola legal más cercana
+            let cue = work.cueBall.pos
+            if let t = work.legalTargets.compactMap({ work.ball($0) }).min(by: { $0.pos.distance(to: cue) < $1.pos.distance(to: cue) }) {
+                decision.shot = Shot(angle: (t.pos - cue).angle, power: 0.4)
+            }
         }
-        decision.shot.angle += noise(&rng)
+        // Error humano: dispersión normal y, de vez en cuando, un fallo claro.
+        let k = Double.random(in: 0..<1, using: &rng) < difficulty.slipChance ? 3 + Double.random(in: 0..<3, using: &rng) : 1
+        decision.shot.angle += noise(&rng) * k
+        decision.shot.power = (decision.shot.power * (1 + noise(&rng) / max(profile.noise * .pi / 180, 1e-9) * 0.04 * k)).clamped(0.05, 1)
         return decision
     }
 
@@ -242,7 +316,22 @@ struct AIPlayer {
         return z * profile.noise * .pi / 180
     }
 
-    func evaluate(state: GameState, sim: Simulator, shot: Shot, called: PocketID?, safety: Bool = false) -> Double {
+    /// Tiros fáciles (corte ≤ 45º) disponibles para quien tenga el turno.
+    static func easyPots(_ s: GameState) -> Int {
+        if s.frameOver { return 0 }
+        if !s.cueBall.isOnTable || s.ballInHand != .none { return 6 }
+        return potCandidates(state: s, maxCut: 45).count
+    }
+
+    static func nearestTargetDistance(_ s: GameState) -> Double {
+        guard s.cueBall.isOnTable else { return 0 }
+        let cue = s.cueBall.pos
+        let d = s.legalTargets.compactMap { s.ball($0) }.filter { $0.isOnTable }.map { $0.pos.distance(to: cue) }.min()
+        return d ?? 0
+    }
+
+    /// Puntúa el resultado de un tiro. Una falta nunca sale más barata que una jugada legal.
+    func evaluate(state: GameState, sim: Simulator, shot: Shot, called: PocketID?) -> Double {
         var cfg = Simulator.Config()
         cfg.recordFrames = false
         cfg.maxTime = 30
@@ -250,18 +339,22 @@ struct AIPlayer {
         var after = state
         let me = state.current
         let rep = after.apply(res, calledPocket: state.requiresCalledPocket ? called : nil)
-        if rep.frameOver {
-            return rep.winner == me ? 10_000 : -10_000
-        }
+        if rep.frameOver { return rep.winner == me ? 10_000 : -10_000 }
+        if case .snookerFoul(let fb) = after.pendingDecision { after.resolveSnookerFoulDecision(playOn: true, takeFreeBall: fb) }
+        let e = Double(min(Self.easyPots(after), 5))
         if rep.foul {
-            return state.mode.isSnooker ? -200 - Double(rep.foulPoints) * 30 : -500
+            return (state.mode.isSnooker ? -900 - 60 * Double(max(rep.foulPoints, 4)) : -1200) - 40 * e
         }
-        if rep.turnContinues {
-            let next = Self.potCandidates(state: after).prefix(6).reduce(0) { $0 + $1.ease }
-            return 300 + Double(rep.pointsScored) * 20 + 150 * next
+        if rep.turnContinues && after.current == me {
+            let pts = state.mode.isSnooker ? Double(rep.pointsScored) : Double(res.pocketedIDs.filter { $0 != 0 }.count * 3)
+            let d = Self.nearestTargetDistance(after)
+            var s = 500 + pts * 25 + 45 * min(e, 3) + (d > 0.12 && d < 1.2 ? 30 : 0)
+            if e == 0 { s -= 120 }
+            return s
         }
-        // Turno para el rival: minimizar sus opciones.
-        let opp = Self.potCandidates(state: after).prefix(6).reduce(0) { $0 + $1.ease }
-        return (safety ? 50 : 0) - 150 * opp
+        var s = -90 * e + 40 * min(Self.nearestTargetDistance(after), 2.5)
+        if state.mode.isSnooker && after.isSnookered() { s += 260 }
+        if !state.mode.isSnooker && after.ballInHand != .none { s -= 300 }
+        return s
     }
 }

@@ -206,7 +206,7 @@ extension GameState {
         return true
     }
 
-    private mutating func endBreak() {
+    mutating func endBreak() {
         players[current].highestBreak = max(players[current].highestBreak, currentBreak)
         currentBreak = 0
     }

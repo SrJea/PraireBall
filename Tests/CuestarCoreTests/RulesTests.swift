@@ -247,4 +247,35 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(rep.foul, "la IA cometió falta: \(rep.foulReason ?? "")")
         XCTAssertEqual(res.firstContactBallID, 1)
     }
+
+    func testAISnookerBreakOffIsLegal() {
+        let s = GameState(mode: .snooker6, players: players, seed: 3)
+        var rng = SeededRNG(seed: 4)
+        // Sin error de puntería para comprobar que el plan en sí es legal.
+        let ai = AIPlayer(profile: AIProfile(noise: 0, level: .easy))
+        let d = ai.decide(state: s, rng: &rng)
+        var work = s
+        if let p = d.cuePlacement { work.balls[work.cueIndex].pos = p }
+        XCTAssertTrue(work.markings.isInD(work.cueBall.pos))
+        let sim = Simulator(table: work.table, physics: work.mode.physics, cue: work.mode.cue)
+        let res = sim.simulate(balls: work.balls, shot: d.shot, config: .init(recordFrames: false))
+        let rep = work.apply(res)
+        // Un fallo claro aleatorio puede ocurrir; sin él, el saque debe tocar una roja.
+        if !rep.foul { XCTAssertTrue(work.ball(res.firstContactBallID ?? -1)?.isRed ?? false) }
+    }
+
+    func testTimeFoulSnookerAndPool() {
+        var s = GameState(mode: .snooker6, players: players, seed: 1)
+        let rep = s.applyTimeFoul()
+        XCTAssertTrue(rep.foul)
+        XCTAssertEqual(s.players[1].score, 4)
+        XCTAssertEqual(s.current, 1)
+        XCTAssertEqual(s.pendingDecision, .snookerFoul(freeBallAvailable: false))
+
+        var p = GameState(mode: .nineBall, players: players, seed: 1)
+        p.isBreakShot = false
+        p.applyTimeFoul()
+        XCTAssertEqual(p.current, 1)
+        XCTAssertEqual(p.ballInHand, .anywhere)
+    }
 }

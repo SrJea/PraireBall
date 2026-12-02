@@ -28,9 +28,9 @@ struct TableSpec: Equatable, Codable {
     static let pool9ft = TableSpec(
         style: .pool, length: 2.54, width: 1.27,
         cushionWidth: 2 * 2.54 / 100, cushionHeight: 0.64 * 2 * 0.028575,
-        cornerPocketWidth: 0.118, cornerPocketAngle: 5.3, cornerPocketDepth: 0.0417,
+        cornerPocketWidth: 0.116, cornerPocketAngle: 5.3, cornerPocketDepth: 0.0417,
         cornerPocketRadius: 0.062, cornerJawRadius: 0.02095,
-        sidePocketWidth: 0.137, sidePocketAngle: 7.14, sidePocketDepth: 0.0685,
+        sidePocketWidth: 0.129, sidePocketAngle: 7.14, sidePocketDepth: 0.0685,
         sidePocketRadius: 0.0645, sideJawRadius: 0.00795
     )
 
@@ -39,9 +39,9 @@ struct TableSpec: Equatable, Codable {
     static let snooker12ft = TableSpec(
         style: .snooker, length: 3.569, width: 1.778,
         cushionWidth: 1.55 * 25.4 / 1000, cushionHeight: 0.028,
-        cornerPocketWidth: 0.083, cornerPocketAngle: 0, cornerPocketDepth: 0.036,
+        cornerPocketWidth: 0.0889, cornerPocketAngle: 0, cornerPocketDepth: 0.036,
         cornerPocketRadius: 4 * 25.4 / 1000, cornerJawRadius: 4 * 25.4 / 1000,
-        sidePocketWidth: 0.087, sidePocketAngle: 0, sidePocketDepth: 0.95 * 25.4 / 1000,
+        sidePocketWidth: 0.1016, sidePocketAngle: 0, sidePocketDepth: 0.95 * 25.4 / 1000,
         sidePocketRadius: 1.68 * 25.4 / 1000, sideJawRadius: 2.5 * 25.4 / 1000
     )
 
@@ -50,9 +50,9 @@ struct TableSpec: Equatable, Codable {
     static let heyball = TableSpec(
         style: .pool, length: 2.54, width: 1.27,
         cushionWidth: 1.75 * 25.4 / 1000, cushionHeight: 0.64 * 2 * 0.028575,
-        cornerPocketWidth: 0.088, cornerPocketAngle: 0, cornerPocketDepth: 0.036,
+        cornerPocketWidth: 0.085, cornerPocketAngle: 0, cornerPocketDepth: 0.036,
         cornerPocketRadius: 0.1, cornerJawRadius: 0.1,
-        sidePocketWidth: 0.094, sidePocketAngle: 0, sidePocketDepth: 0.025,
+        sidePocketWidth: 0.088, sidePocketAngle: 0, sidePocketDepth: 0.025,
         sidePocketRadius: 0.045, sideJawRadius: 0.065
     )
 }
