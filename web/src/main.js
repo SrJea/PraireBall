@@ -327,17 +327,17 @@ function guideFor() {
   const basic = s.guide === 'basic';
   const cb = s.guide === 'extended' ? s.cueBounces : 0;
   const ob = s.guide === 'extended' ? s.objBounces : 0;
-  const g = AimGuide.geometric(gs, a.angle, cb, ob);
+  const g = AimGuide.geometric(gs, a.angle, cb, ob, cb);
   if (s.ghost) ghost = g.ghost;
   if (physical) {
     const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
     const p = AimGuide.physical(gs, shot, options(), 4);
-    lines.push({ pts: p.cue, color: 'rgba(255,255,255,0.85)', width: 1.7 });
-    if (p.object.length > 1) lines.push({ pts: p.object, color: 'rgba(255,214,102,0.95)', width: 1.7 });
+    lines.push({ pts: p.cue, color: 'rgba(255,255,255,0.85)', width: 1.7, bounces: true });
+    if (p.object.length > 1) lines.push({ pts: p.object, color: 'rgba(255,214,102,0.95)', width: 1.7, bounces: true });
   } else {
-    lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, dash: basic ? [] : [] });
-    if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.5) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7 });
-    if (g.cueDeflection.length) lines.push({ pts: basic ? clipPolyline(g.cueDeflection, 0.22) : g.cueDeflection, color: 'rgba(255,255,255,0.55)', width: 1.3, dash: [4, 4] });
+    lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
+    if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.5) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: !basic });
+    if (g.cueDeflection.length) lines.push({ pts: basic ? clipPolyline(g.cueDeflection, 0.22) : g.cueDeflection, color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4], vertices: !basic });
   }
   app.guide = { lines, ghost };
   return app.guide;

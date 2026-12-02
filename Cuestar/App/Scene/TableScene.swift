@@ -30,6 +30,7 @@ final class TableScene: SKScene {
     private let deflLine = SKShapeNode()
     private let physCue = SKShapeNode()
     private let physObj = SKShapeNode()
+    private let bounceDots = SKShapeNode()
 
     // Superposiciones
     private let zoneNode = SKShapeNode()
@@ -61,7 +62,7 @@ final class TableScene: SKScene {
         cueNode.zPosition = 35
         world.addChild(cueNode)
         cueNode.addChild(cueStick)
-        for n in [cueLine, ghostCircle, objLine, deflLine, physCue, physObj] {
+        for n in [cueLine, ghostCircle, objLine, deflLine, physCue, physObj, bounceDots] {
             n.lineCap = .round
             n.isAntialiased = true
             guideLayer.addChild(n)
@@ -399,7 +400,38 @@ final class TableScene: SKScene {
     // MARK: - Guías
 
     func clearGuide() {
-        for n in [cueLine, ghostCircle, objLine, deflLine, physCue, physObj] { n.path = nil }
+        for n in [cueLine, ghostCircle, objLine, deflLine, physCue, physObj, bounceDots] { n.path = nil }
+        guideMarks = []
+        physicsMarks = []
+    }
+
+    private var guideMarks: [Vec2] = []
+    private var physicsMarks: [Vec2] = []
+
+    /// Dibuja un punto en cada rebote (vértice intermedio de las trayectorias).
+    private func updateBounceDots() {
+        let marks = guideMarks + physicsMarks
+        guard !marks.isEmpty else { bounceDots.path = nil; return }
+        let p = CGMutablePath()
+        let r = 0.012
+        for m in marks { p.addEllipse(in: rect(m.x, m.y, 2 * r, 2 * r)) }
+        bounceDots.path = p
+        bounceDots.fillColor = UIColor(white: 1, alpha: 0.9)
+        bounceDots.strokeColor = UIColor.black.withAlphaComponent(0.5)
+        bounceDots.lineWidth = 0.002
+        bounceDots.zPosition = 3
+    }
+
+    private static func corners(_ pts: [Vec2], minTurn: Double = 0.94) -> [Vec2] {
+        guard pts.count > 2 else { return [] }
+        var out: [Vec2] = []
+        for i in 1..<(pts.count - 1) {
+            let u = pts[i] - pts[i - 1], v = pts[i + 1] - pts[i]
+            let lu = u.length, lv = v.length
+            guard lu > 1e-6, lv > 1e-6 else { continue }
+            if u.dot(v) / (lu * lv) < minTurn { out.append(pts[i]) }
+        }
+        return out
     }
 
     func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool) {
@@ -443,18 +475,26 @@ final class TableScene: SKScene {
             objLine.path = nil
         }
 
-        if g.cueDeflection.count == 2 {
-            let a = g.cueDeflection[0]
-            var b = g.cueDeflection[1]
-            if basic { b = a + (b - a) * 0.5 }
+        if g.cueDeflection.count >= 2 {
+            var pts = g.cueDeflection
+            if basic { pts = [pts[0], pts[0] + (pts[1] - pts[0]) * 0.5] }
             let dp = CGMutablePath()
-            dp.move(to: a.cg); dp.addLine(to: b.cg)
-            deflLine.path = dp
-            deflLine.strokeColor = UIColor(white: 1, alpha: 0.55)
-            deflLine.lineWidth = w * 0.8
+            dp.move(to: pts[0].cg)
+            for q in pts.dropFirst() { dp.addLine(to: q.cg) }
+            deflLine.path = dp.copy(dashingWithPhase: 0, lengths: [0.018, 0.012])
+            deflLine.strokeColor = UIColor(white: 1, alpha: 0.6)
+            deflLine.lineWidth = w * 0.85
         } else {
             deflLine.path = nil
         }
+
+        guideMarks = []
+        if !basic {
+            guideMarks += g.cueRay.points.dropFirst().dropLast()
+            if legal, let ray = g.objectRay { guideMarks += ray.points.dropFirst().dropLast() }
+            if g.cueDeflection.count > 2 { guideMarks += g.cueDeflection.dropFirst().dropLast() }
+        }
+        updateBounceDots()
     }
 
     func drawPhysicsPaths(cue: [Vec2], object: [Vec2]) {
@@ -471,6 +511,8 @@ final class TableScene: SKScene {
         physObj.path = path(object)
         physObj.strokeColor = UIColor(red: 1, green: 0.8, blue: 0.3, alpha: 0.9)
         physObj.lineWidth = 0.003
+        physicsMarks = Self.corners(cue) + Self.corners(object)
+        updateBounceDots()
     }
 
     // MARK: - Bola en mano y troneras

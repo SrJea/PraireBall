@@ -90,7 +90,7 @@ enum AimGuide {
         return Ray(points: points, end: .open)
     }
 
-    static func geometric(state: GameState, angle: Double, cueBounces: Int, objectBounces: Int) -> Guide {
+    static func geometric(state: GameState, angle: Double, cueBounces: Int, objectBounces: Int, deflectBounces: Int = 0) -> Guide {
         let cue = state.cueBall
         let R = state.R
         let table = state.table
@@ -104,13 +104,20 @@ enum AimGuide {
         let n = (target.pos - ghost).normalized
         let cosCut = incoming.dot(n).clamped(-1, 1)
         let objRay = cast(from: target.pos, direction: n, balls: state.balls, ignoring: [0, id],
-                          table: table, R: R, maxBounces: objectBounces, maxLength: max(0.25, 2.5 * cosCut))
+                          table: table, R: R, maxBounces: objectBounces,
+                          maxLength: objectBounces > 0 ? 1.2 + 3.5 * cosCut : max(0.25, 2.5 * cosCut))
         let tangent = incoming - n * incoming.dot(n)
         let tl = tangent.length
         var deflection: [Vec2] = []
         if tl > 1e-6 {
-            let len = 0.6 * tl + 0.05
-            deflection = [ghost, ghost + tangent / tl * len]
+            if deflectBounces > 0 {
+                // Trayectoria de la blanca tras el choque (regla de los 90º) con rebotes en banda.
+                deflection = cast(from: ghost, direction: tangent, balls: state.balls, ignoring: [0, id],
+                                  table: table, R: R, maxBounces: deflectBounces, maxLength: 0.6 + 2.2 * tl).points
+            } else {
+                let len = 0.6 * tl + 0.05
+                deflection = [ghost, ghost + tangent / tl * len]
+            }
         }
         return Guide(cueRay: ray, targetID: id, ghost: ghost, objectRay: objRay,
                      cueDeflection: deflection, cutAngle: acos(cosCut))

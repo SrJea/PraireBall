@@ -14,12 +14,23 @@ export function el(tag, cls, text) {
 }
 
 // ---------- Ajustes persistentes ----------
-const KEY = 'cuestar.settings.v1';
+const KEY = 'cuestar.settings.v2';
 export const defaultSettings = () => ({
-  guide: 'basic', cueBounces: 1, objBounces: 1, squirt: true, ghost: true, sound: true, skin: 'classic-green',
+  guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, skin: 'classic-green',
 });
 export function loadSettings() {
-  try { return { ...defaultSettings(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return defaultSettings(); }
+  try {
+    let saved = localStorage.getItem(KEY);
+    if (!saved) {
+      // Migración desde v1: conservar preferencias pero activar los rebotes en la guía.
+      const old = JSON.parse(localStorage.getItem('cuestar.settings.v1') || '{}');
+      if (old.guide === 'basic') old.guide = 'extended';
+      if (!old.cueBounces) old.cueBounces = 2;
+      if (!old.objBounces) old.objBounces = 2;
+      saved = JSON.stringify(old);
+    }
+    return { ...defaultSettings(), ...JSON.parse(saved) };
+  } catch { return defaultSettings(); }
 }
 export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignorar */ } }
 const MKEY = 'cuestar.menu.v1';

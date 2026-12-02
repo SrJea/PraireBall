@@ -59,7 +59,7 @@ export function cast(start, direction, balls, ignoring, table, R, maxBounces, ma
   return { points, end: { type: 'open' } };
 }
 
-export function geometric(state, angle, cueBounces, objectBounces) {
+export function geometric(state, angle, cueBounces, objectBounces, deflectBounces = 0) {
   const cue = state.cueBall;
   const R = state.R, table = state.table;
   const dir = v2angle(angle);
@@ -71,13 +71,19 @@ export function geometric(state, angle, cueBounces, objectBounces) {
   const incoming = vnorm(vsub(pts[pts.length - 1], pts[pts.length - 2]));
   const n = vnorm(vsub(target.pos, ghost));
   const cosCut = clamp(vdot(incoming, n), -1, 1);
-  const objRay = cast(target.pos, n, state.balls, new Set([0, target.id]), table, R, objectBounces, Math.max(0.25, 2.5 * cosCut));
+  const objLen = objectBounces > 0 ? 1.2 + 3.5 * cosCut : Math.max(0.25, 2.5 * cosCut);
+  const objRay = cast(target.pos, n, state.balls, new Set([0, target.id]), table, R, objectBounces, objLen);
   const tangent = vsub(incoming, vscale(n, vdot(incoming, n)));
   const tl = vlen(tangent);
   let deflection = [];
   if (tl > 1e-6) {
-    const len = 0.6 * tl + 0.05;
-    deflection = [ghost, vadd(ghost, vscale(tangent, len / tl))];
+    if (deflectBounces > 0) {
+      // Trayectoria de la blanca tras el choque (regla de los 90º) con rebotes en banda.
+      deflection = cast(ghost, tangent, state.balls, new Set([0, target.id]), table, R, deflectBounces, 0.6 + 2.2 * tl).points;
+    } else {
+      const len = 0.6 * tl + 0.05;
+      deflection = [ghost, vadd(ghost, vscale(tangent, len / tl))];
+    }
   }
   return { cueRay: ray, targetID: target.id, ghost, objectRay: objRay, cueDeflection: deflection, cutAngle: Math.acos(cosCut) };
 }

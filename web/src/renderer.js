@@ -368,6 +368,26 @@ export class Renderer {
       ctx.setLineDash(ln.dash || []);
       ctx.strokeStyle = ln.color; ctx.lineWidth = ln.width || 1.6;
       ctx.stroke();
+      // Puntos de rebote: vértices intermedios (guía geométrica) o cambios bruscos de dirección (guía física).
+      const marks = [];
+      if (ln.vertices) {
+        for (let i = 1; i < ln.pts.length - 1; i++) marks.push(ln.pts[i]);
+      } else if (ln.bounces) {
+        for (let i = 1; i < ln.pts.length - 1; i++) {
+          const a = ln.pts[i - 1], b = ln.pts[i], c = ln.pts[i + 1];
+          const ux = b.x - a.x, uy = b.y - a.y, vx = c.x - b.x, vy = c.y - b.y;
+          const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+          if (lu < 1e-6 || lv < 1e-6) continue;
+          if ((ux * vx + uy * vy) / (lu * lv) < 0.94) marks.push(b);
+        }
+      }
+      ctx.setLineDash([]);
+      for (const m of marks) {
+        const q = this.w2s(m);
+        ctx.beginPath(); ctx.arc(q.x, q.y, 3.2, 0, 7);
+        ctx.fillStyle = ln.color; ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke();
+      }
     }
     ctx.restore();
   }

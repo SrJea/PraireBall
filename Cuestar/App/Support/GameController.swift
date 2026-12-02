@@ -286,7 +286,7 @@ final class GameController: ObservableObject {
             scene.drawPhysicsPaths(cue: [], object: [])
         case .extended:
             let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: settings.cueBounces,
-                                       objectBounces: settings.objectBounces)
+                                       objectBounces: settings.objectBounces, deflectBounces: settings.cueBounces)
             scene.drawGuide(g, basic: false, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
             scene.drawPhysicsPaths(cue: [], object: [])
         case .physics:

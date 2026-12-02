@@ -28,8 +28,8 @@ final class AppSettings: ObservableObject {
 
     init() {
         guideMode = GuideMode(rawValue: d.string(forKey: "guideMode") ?? "") ?? .extended
-        cueBounces = d.object(forKey: "cueBounces") as? Int ?? 1
-        objectBounces = d.object(forKey: "objectBounces") as? Int ?? 1
+        cueBounces = d.object(forKey: "cueBounces") as? Int ?? 2
+        objectBounces = d.object(forKey: "objectBounces") as? Int ?? 2
         showGhostBall = d.object(forKey: "showGhostBall") as? Bool ?? true
         squirt = d.object(forKey: "squirt") as? Bool ?? true
         sound = d.object(forKey: "sound") as? Bool ?? true

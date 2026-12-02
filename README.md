@@ -29,7 +29,7 @@ Vista cenital y controles al estilo de los juegos de billar para móvil, centrad
 En Ajustes:
 
 - **Básica**: línea hasta la bola fantasma, dirección corta de la bola objetivo y desvío de la blanca.
-- **Extendida**: igual, con 0 a 3 rebotes en banda de la blanca y de la bola objetivo.
+- **Extendida** (por defecto): trayectoria con rebotes en banda (0 a 3, por defecto 2) de la blanca antes y después del choque y de la bola objetivo, con un punto en cada rebote.
 - **Física real**: simula el golpe con la potencia y el efecto elegidos y dibuja la trayectoria real de la blanca y de la primera bola tocada (incluye retroceso, seguimiento, efecto lateral en banda y massé).
 
 ## Física
