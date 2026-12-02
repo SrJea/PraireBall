@@ -4,6 +4,7 @@ import { tableFor, markingsFor, MODES } from './game-state.js';
 import { isMiddlePocket } from './table.js';
 import { modePhysics } from './game-state.js';
 import { drawRoom, drawFrame, drawCloth, drawPocketPlates, drawPockets, drawCushions, drawMarkings } from './table-art.js';
+import { ballSkinFor, cueSkinFor, ballFinishTexture, cueTexture } from './equipment-art.js';
 export { cushionPolygons } from './table-art.js';
 
 export const CLASSIC_SKIN = { id: 'classic-green', name: 'Clásico verde', cloth: '#1f7a3a', rail: '#5a3418' };
@@ -60,17 +61,21 @@ export class Renderer {
     this.ctx = canvas.getContext('2d');
     this.mode = 'eightBall';
     this.skin = CLASSIC_SKIN; this.skinImg = null;
+    this.ballSkin = ballSkinFor('classic'); this.ballFinish = ballFinishTexture('classic');
+    this.cueSkin = cueSkinFor('ash'); this.cueMaterial = cueTexture('ash');
     this.hudH = 46;
     this.sideM = 66;
     this.W = 0; this.H = 0; this.dpr = 1;
     this.staticCanvas = document.createElement('canvas');
   }
 
-  configure({ mode, skin, skinImg, hudH, sideM }) {
+  configure({ mode, skin, skinImg, hudH, sideM, ballSkin, cueSkin }) {
     if (mode) this.mode = mode;
     if (skin) { this.skin = skin; this.skinImg = skinImg || null; }
     if (hudH != null) this.hudH = hudH;
     if (sideM != null) this.sideM = sideM;
+    if (ballSkin != null) { this.ballSkin = ballSkinFor(ballSkin); this.ballFinish = ballFinishTexture(ballSkin); }
+    if (cueSkin != null) { this.cueSkin = cueSkinFor(cueSkin); this.cueMaterial = cueTexture(cueSkin); }
     this.resize(true);
   }
 
@@ -362,6 +367,7 @@ export class Renderer {
       ctx.fillStyle = look.color; ctx.fill();
     }
 
+    ctx.drawImage(this.ballFinish, -r, -r, 2 * r, 2 * r);
     if (look.number != null) {
       this.disc(r, ez, ex, ey, 0.46, '#f8f6ee', look.number, look.number === 8 || false);
       this.disc(r, neg(ez), ex, neg(ey), 0.46, '#f8f6ee', look.number);
@@ -385,7 +391,7 @@ export class Renderer {
     // Sombreado precalculado y reflejo de la lámpara, independientes de la textura rotada.
     ctx.drawImage(this.ballShade, -r, -r, 2*r, 2*r);
     const light = this.ballLight(cx, cy);
-    ctx.fillStyle = 'rgba(255,249,223,.78)';
+    ctx.fillStyle = `rgba(255,249,223,${this.ballSkin.shine})`;
     ctx.beginPath(); ctx.ellipse(light.x*r*.75,light.y*r*.75,r*.24,r*.1,-.12,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,248,.3)';
     ctx.beginPath(); ctx.ellipse(light.x*r*.75,light.y*r*.75+r*.15,r*.15,r*.035,-.12,0,Math.PI*2); ctx.fill();
@@ -432,18 +438,7 @@ export class Renderer {
     ctx.save(); ctx.translate(4, 6); poly(); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill(); ctx.restore();
     ctx.save();
     poly(); ctx.clip();
-    const g = ctx.createLinearGradient(0, -hwButt, 0, hwButt);
-    g.addColorStop(0, '#c99a62'); g.addColorStop(0.35, '#f4dcae'); g.addColorStop(0.7, '#d4a86c'); g.addColorStop(1, '#8e6334');
-    ctx.fillStyle = g; ctx.fillRect(tipX - Lc, -hwButt, Lc, hwButt * 2);
-    // punta y férula
-    ctx.fillStyle = '#2b6fb6'; ctx.fillRect(tipX - 0.007 * s, -hwButt, 0.007 * s, hwButt * 2);
-    ctx.fillStyle = '#f2f2f2'; ctx.fillRect(tipX - 0.03 * s, -hwButt, 0.023 * s, hwButt * 2);
-    // empuñadura
-    const gr = ctx.createLinearGradient(0, -hwButt, 0, hwButt);
-    gr.addColorStop(0, '#1a1a1a'); gr.addColorStop(0.4, '#4a3a30'); gr.addColorStop(1, '#0e0e0e');
-    ctx.fillStyle = gr; ctx.fillRect(tipX - Lc * 0.8, -hwButt, Lc * 0.28, hwButt * 2);
-    ctx.fillStyle = '#6a2b1b'; ctx.fillRect(tipX - Lc, -hwButt, Lc * 0.2, hwButt * 2);
-    ctx.fillStyle = '#d9b341'; ctx.fillRect(tipX - Lc * 0.8, -hwButt, 2, hwButt * 2);
+    ctx.drawImage(this.cueMaterial, tipX - Lc, -hwButt, Lc, hwButt * 2);
     ctx.restore();
     ctx.restore();
   }

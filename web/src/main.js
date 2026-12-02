@@ -66,7 +66,7 @@ function requestPlan(gs, profile) {
 // ---------- Inicio / fin ----------
 function applySkin() {
   const { skin, img } = resolveSkin(app.settings.skin);
-  renderer.configure({ skin, skinImg: img });
+  renderer.configure({ skin, skinImg: img, ballSkin: app.settings.ballSkin, cueSkin: app.settings.cueSkin });
 }
 function layoutConfig() {
   const sideM = clamp(Math.round(window.innerWidth * 0.075), 58, 84);
@@ -725,7 +725,7 @@ wheel.addEventListener('pointercancel', () => { wheelY = null; });
 
 // ---------- UI global ----------
 const settingsUI = UI.initSettings(() => app.settings, (k) => {
-  if (k === 'skin') applySkin();
+  if (['skin', 'ballSkin', 'cueSkin'].includes(k)) applySkin();
   if (k === 'sound') Sound.audioState.enabled = app.settings.sound;
   app.guideKey = '';
 });

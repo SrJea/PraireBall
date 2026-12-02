@@ -20,13 +20,15 @@ const server = createServer(async (req,res) => {
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser = await chromium.launch({headless:true,args:['--log-file='+resolve(output,'chromium.log')],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
-const report = {views:[], errors:[], performance:[], interactions:[]};
+const report = {views:[], errors:[], performance:[], interactions:[], equipment:[]};
 try {
   for (const viewport of [{width:1280,height:720},{width:844,height:390}]) {
     for (const [mode,skin] of [['snooker15','classic-green'],['eightBall','classic-green'],['heyball','classic-green'],['eightBall','perrito-arches']]) {
       const context=await browser.newContext({viewport,deviceScaleFactor:viewport.width===844?2:1});
       const page=await context.newPage();page.on('pageerror',e=>report.errors.push(String(e)));
       await page.addInitScript(({mode,skin})=>{
+        if(sessionStorage.getItem('capture-initialized'))return;
+        sessionStorage.setItem('capture-initialized','yes');
         localStorage.setItem('cuestar.menu.v1',JSON.stringify({mode,opp:'human',name0:'Jugador 1',name1:'Jugador 2'}));
         localStorage.setItem('cuestar.settings.v2',JSON.stringify({skin,sound:false,timer:0}));
       },{mode,skin});
@@ -59,6 +61,26 @@ try {
         await page.mouse.click(aimTarget.x,aimTarget.y);
         const aimError=await page.evaluate(()=>{const a=window.__cuestar,p=a.gs.cueBall.pos;return Math.abs(a.aim.angle-Math.atan2(.2-p.y,-p.x));});
         assert.ok(aimError<.01);report.interactions.push({mode,viewport,placement:true,aim:true});
+      }
+      if(mode==='eightBall' && skin==='classic-green') {
+        await page.locator('#btn-settings').click();
+        for(const [label,id] of [['Clásicas','classic'],['Nácar','pearl'],['Satinadas','satin'],['Aurora','aurora']]) {
+          const button=page.getByRole('button',{name:'Bolas: '+label,exact:true});
+          await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');
+          assert.equal(await page.evaluate(()=>window.__renderer.ballSkin.id),id);
+        }
+        for(const [label,id] of [['Fresno','ash'],['Nogal','walnut'],['Aurora','aurora'],['Carbono','carbon']]) {
+          const button=page.getByRole('button',{name:'Taco: '+label,exact:true});
+          await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');
+          assert.equal(await page.evaluate(()=>window.__renderer.cueSkin.id),id);
+        }
+        await page.locator('#set-balls').scrollIntoViewIfNeeded();
+        await page.screenshot({path:resolve(output,`equipo-ajustes-${viewport.width}x${viewport.height}.png`),scale:'css'});
+        await page.reload();await page.locator('#btn-play').click();
+        const equipment=await page.evaluate(()=>({balls:window.__renderer.ballSkin.id,cue:window.__renderer.cueSkin.id}));
+        assert.deepEqual(equipment,{balls:'aurora',cue:'carbon'});
+        await page.screenshot({path:resolve(output,`equipo-partida-${viewport.width}x${viewport.height}.png`),scale:'css'});
+        report.equipment.push({viewport,...equipment,persisted:true});
       }
       // Congelar únicamente el harness; el producto conserva su RAF y su interacción.
       await page.evaluate(()=>{

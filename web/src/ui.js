@@ -4,6 +4,7 @@ import { PRESETS } from './ai.js';
 import { data, rosterFor, LEVEL_NAMES } from './data.js';
 import { poolBallColor, snookerBallColor } from './renderer.js';
 import { audioState } from './audio.js';
+import { BALL_SKINS, CUE_SKINS, ballSkinFor, cueSkinFor, drawEquipmentPreview } from './equipment-art.js';
 
 const $ = (id) => document.getElementById(id);
 export function el(tag, cls, text) {
@@ -17,6 +18,7 @@ export function el(tag, cls, text) {
 const KEY = 'cuestar.settings.v2';
 export const defaultSettings = () => ({
   guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, skin: 'classic-green', timer: 30,
+  ballSkin: 'classic', cueSkin: 'ash',
 });
 export function loadSettings() {
   try {
@@ -29,7 +31,10 @@ export function loadSettings() {
       if (!old.objBounces) old.objBounces = 2;
       saved = JSON.stringify(old);
     }
-    return { ...defaultSettings(), ...JSON.parse(saved) };
+    const settings = { ...defaultSettings(), ...JSON.parse(saved) };
+    settings.ballSkin = ballSkinFor(settings.ballSkin).id;
+    settings.cueSkin = cueSkinFor(settings.cueSkin).id;
+    return settings;
   } catch { return defaultSettings(); }
 }
 export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignorar */ } }
@@ -175,9 +180,30 @@ export function initSettings(getS, onChange) {
     seg($('set-timer'), [[0, 'No'], [20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], s.timer, set('timer'));
     seg($('set-sound'), onoff, s.sound, (v) => { audioState.enabled = v; set('sound')(v); });
     renderSkins(s, set('skin'));
+    renderEquipment('set-balls', 'ball', BALL_SKINS, s.ballSkin, set('ballSkin'));
+    renderEquipment('set-cues', 'cue', CUE_SKINS, s.cueSkin, set('cueSkin'));
   };
   $('set-close').onclick = () => { $('settings').hidden = true; };
   return { open() { $('settings').hidden = false; render(); } };
+}
+
+function renderEquipment(hostId, kind, skins, selected, pick) {
+  const host = $(hostId);
+  host.textContent = '';
+  for (const skin of skins) {
+    const button = el('button', 'equipment-card');
+    button.type = 'button';
+    button.setAttribute('aria-label', `${kind === 'ball' ? 'Bolas' : 'Taco'}: ${skin.name}`);
+    button.setAttribute('aria-pressed', String(skin.id === selected));
+    const preview = el('canvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    preview.width = Math.round(140 * dpr); preview.height = Math.round(50 * dpr);
+    preview.setAttribute('aria-hidden', 'true');
+    drawEquipmentPreview(preview, kind, skin.id);
+    button.append(preview, el('b', '', skin.name), el('span', '', skin.description));
+    button.onclick = () => pick(skin.id);
+    host.appendChild(button);
+  }
 }
 
 function renderSkins(s, pick) {
