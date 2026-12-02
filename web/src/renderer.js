@@ -3,6 +3,8 @@ import { v3, qrotate, vdist } from './vector.js';
 import { tableFor, markingsFor, MODES } from './game-state.js';
 import { isMiddlePocket } from './table.js';
 import { modePhysics } from './game-state.js';
+import { drawRoom, drawFrame, drawCloth, drawPocketPlates, drawPockets, drawCushions, drawMarkings } from './table-art.js';
+export { cushionPolygons } from './table-art.js';
 
 export const CLASSIC_SKIN = { id: 'classic-green', name: 'Clásico verde', cloth: '#1f7a3a', rail: '#5a3418' };
 function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -15,12 +17,6 @@ function paletteFor(skin) {
   if (skin.image) return { c: '#1c4a32', hi: '#2c6a48', lo: '#0f2a1c', cush: '#1d3a2a', cushHi: '#33573f' };
   return { c: skin.cloth, hi: shade(skin.cloth, 1.28), lo: shade(skin.cloth, 0.5), cush: shade(skin.cloth, 0.82), cushHi: shade(skin.cloth, 1.18) };
 }
-const CLOTHS_UNUSED = {
-  verde: { name: 'Verde', c: '#1b7d47', hi: '#2fa062', lo: '#0e4a2a', cush: '#15683a', cushHi: '#2c9a5d' },
-  azul: { name: 'Azul', c: '#1c619a', hi: '#2f86c9', lo: '#0f3a5f', cush: '#154f80', cushHi: '#2e7fba' },
-  burdeos: { name: 'Burdeos', c: '#8b2b3b', hi: '#b3425a', lo: '#4f1521', cush: '#701f2e', cushHi: '#a23a4d' },
-  gris: { name: 'Gris', c: '#5d6872', hi: '#7f8c98', lo: '#343b42', cush: '#4a545d', cushHi: '#6f7c88' },
-};
 
 const POOL_COLORS = ['', '#f2c500', '#1b4fb5', '#d62d20', '#5c2a8f', '#f07b16', '#0f8a46', '#8a1f2b', '#161616'];
 const SNOOKER_COLORS = { 2: '#f2d21b', 3: '#0f8a3f', 4: '#7b4a1f', 5: '#1d4fd1', 6: '#f28bab', 7: '#141414' };
@@ -68,7 +64,6 @@ export class Renderer {
     this.sideM = 66;
     this.W = 0; this.H = 0; this.dpr = 1;
     this.staticCanvas = document.createElement('canvas');
-    this.shadeCache = null;
   }
 
   configure({ mode, skin, skinImg, hudH, sideM }) {
@@ -91,7 +86,6 @@ export class Renderer {
     this.staticCanvas.height = this.canvas.height;
     this.computeLayout();
     this.buildStatic();
-    this.shadeCache = null;
   }
 
   computeLayout() {
@@ -113,172 +107,30 @@ export class Renderer {
   // ---------------- Capa estática ----------------
   buildStatic() {
     const c = this.staticCanvas.getContext('2d');
-    const { dpr, s } = this;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.clearRect(0, 0, this.W, this.H);
-    const spec = MODES[this.mode].spec;
-    const table = tableFor(this.mode), m = markingsFor(this.mode);
+    const spec = MODES[this.mode].spec, table = tableFor(this.mode);
     const cl = paletteFor(this.skin);
-    const rail = this.skin.rail || '#5a3418';
-    const photo = !!(this.skin.image && this.skinImg);
-    const hl = spec.length / 2, hw = spec.width / 2, cw = spec.cushionWidth;
-    const P = (x, y) => this.w2s({ x, y });
-
-    // fondo
-    // sala en penumbra con la lámpara sobre la mesa
-    c.fillStyle = '#0a0806'; c.fillRect(0, 0, this.W, this.H);
-    const lamp = c.createRadialGradient(this.cx, this.cy, 10, this.cx, this.cy, Math.max(this.W, this.H) * 0.75);
-    lamp.addColorStop(0, 'rgba(255,214,150,0.20)'); lamp.addColorStop(0.45, 'rgba(120,80,40,0.10)'); lamp.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = lamp; c.fillRect(0, 0, this.W, this.H);
-    // suelo de tarima apenas visible
-    c.save(); c.globalAlpha = 0.05; c.strokeStyle = '#d9b48a'; c.lineWidth = 1;
-    for (let yy = 0; yy < this.H; yy += 26) { c.beginPath(); c.moveTo(0, yy); c.lineTo(this.W, yy); c.stroke(); }
-    c.restore();
-
-    // sombra de la mesa + marco de madera
-    const o = P(-this.hx, this.hy);
-    const fw = 2 * this.hx * s, fh = 2 * this.hy * s;
-    c.save();
-    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 22; c.shadowOffsetY = 8;
-    roundRect(c, o.x, o.y, fw, fh, 0.05 * s);
-    const wood = c.createLinearGradient(o.x, o.y, o.x, o.y + fh);
-    wood.addColorStop(0, shade(rail, 1.12)); wood.addColorStop(0.5, rail); wood.addColorStop(1, shade(rail, 0.7));
-    c.fillStyle = wood; c.fill();
-    c.restore();
-    // vetas
-    c.save();
-    roundRect(c, o.x, o.y, fw, fh, 0.05 * s); c.clip();
-    c.globalAlpha = 0.12;
-    for (let i = 0; i < 46; i++) {
-      const yy = o.y + (i / 46) * fh + Math.sin(i * 12.9898) * 3;
-      c.strokeStyle = i % 2 ? '#2a1507' : '#a0693c';
-      c.lineWidth = 0.6 + (i % 3) * 0.4;
-      c.beginPath(); c.moveTo(o.x, yy); c.bezierCurveTo(o.x + fw * 0.3, yy + 4, o.x + fw * 0.7, yy - 4, o.x + fw, yy); c.stroke();
-    }
-    c.restore();
-    // bisel
-    roundRect(c, o.x + 1.5, o.y + 1.5, fw - 3, fh - 3, 0.05 * s);
-    c.strokeStyle = 'rgba(255,220,170,0.28)'; c.lineWidth = 1.5; c.stroke();
-
-    // diamantes (solo mesas de pool)
-    if (spec.style === 'pool') {
-      c.fillStyle = '#e8d9b0';
-      const off = cw + this.frameW * 0.5;
-      const dia = (x, y) => {
-        const p = P(x, y);
-        c.save(); c.translate(p.x, p.y); c.rotate(Math.PI / 4);
-        const r = Math.max(2.2, 0.0095 * s);
-        c.fillRect(-r * 0.7, -r * 0.7, r * 1.4, r * 1.4);
-        c.restore();
-      };
-      for (const k of [1, 2, 3, 5, 6, 7]) {
-        const x = -hl + (spec.length * k) / 8;
-        dia(x, hw + off); dia(x, -hw - off);
-      }
-      for (const k of [1, 2, 3]) {
-        const y = -hw + (spec.width * k) / 4;
-        dia(-hl - off, y); dia(hl + off, y);
-      }
-    }
-
-    // cantoneras metálicas alrededor de las troneras (quedan solo sobre la madera)
-    for (const pk of table.pockets) {
-      const q = this.w2s(pk.center), r = pk.radius * s;
-      const gold = spec.style === 'snooker';
-      const mg = c.createLinearGradient(q.x - r * 1.6, q.y - r * 1.6, q.x + r * 1.6, q.y + r * 1.6);
-      if (gold) { mg.addColorStop(0, '#f7e3a1'); mg.addColorStop(0.45, '#b8862f'); mg.addColorStop(1, '#5e3f12'); }
-      else { mg.addColorStop(0, '#f4f6f8'); mg.addColorStop(0.45, '#9aa3ab'); mg.addColorStop(1, '#3d4348'); }
-      c.save();
-      c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 6; c.shadowOffsetY = 2;
-      c.fillStyle = mg;
-      c.beginPath(); c.arc(q.x, q.y, r * 1.5, 0, Math.PI * 2); c.fill();
-      c.restore();
-      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1;
-      c.beginPath(); c.arc(q.x, q.y, r * 1.5 - 1, Math.PI * 1.05, Math.PI * 1.6); c.stroke();
-    }
-
-    // hueco negro bajo las bandas: lo que no tape una banda es la boca de una tronera
-    const cushAll = P(-hl - cw, hw + cw);
-    c.fillStyle = '#050607';
-    c.fillRect(cushAll.x, cushAll.y, (spec.length + 2 * cw) * s, (spec.width + 2 * cw) * s);
-
-    // paño
-    const f0 = P(-hl, hw);
-    const cloth = c.createRadialGradient(this.cx, this.cy, 10, this.cx, this.cy, Math.max(spec.length, spec.width) * s * 0.62);
-    cloth.addColorStop(0, cl.hi); cloth.addColorStop(0.55, cl.c); cloth.addColorStop(1, cl.lo);
-    c.fillStyle = cloth;
-    c.fillRect(f0.x, f0.y, spec.length * s, spec.width * s);
-    if (!photo) {
-      c.save();
-      c.globalAlpha = 0.07;
-      c.fillStyle = feltPattern(c);
-      c.fillRect(f0.x, f0.y, spec.length * s, spec.width * s);
-      c.restore();
-    }
-    if (photo) {
-      const img = this.skinImg, pw = spec.length * s, ph = spec.width * s;
-      const k = Math.max(pw / img.naturalWidth, ph / img.naturalHeight);
-      const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-      c.save();
-      c.beginPath(); c.rect(f0.x, f0.y, pw, ph); c.clip();
-      c.drawImage(img, f0.x + (pw - dw) / 2, f0.y + (ph - dh) / 2, dw, dh);
-      c.fillStyle = `rgba(8,40,22,${this.skin.overlay ?? 0.2})`;
-      c.fillRect(f0.x, f0.y, pw, ph);
-      c.restore();
-    }
-    // sombra interior de las bandas
-    c.save();
-    c.beginPath(); c.rect(f0.x, f0.y, spec.length * s, spec.width * s); c.clip();
-    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.035 * s;
-    c.strokeRect(f0.x, f0.y, spec.length * s, spec.width * s);
-    c.restore();
-    // línea de nariz
-    c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1;
-    c.strokeRect(f0.x, f0.y, spec.length * s, spec.width * s);
-
-    // troneras: cazoleta en la madera + agujero (radio de captura de la física)
-    for (const pk of table.pockets) {
-      const q = this.w2s(pk.center);
-      const r = pk.radius * s;
-      const rim = c.createRadialGradient(q.x, q.y, r * 0.97, q.x, q.y, r * 1.14);
-      rim.addColorStop(0, '#0b0b0b'); rim.addColorStop(0.6, '#2a2018'); rim.addColorStop(1, 'rgba(40,28,18,0)');
-      c.fillStyle = rim;
-      c.beginPath(); c.arc(q.x, q.y, r * 1.14, 0, Math.PI * 2); c.fill();
-      const g = c.createRadialGradient(q.x - r * 0.15, q.y - r * 0.15, 1, q.x, q.y, r);
-      g.addColorStop(0, '#000'); g.addColorStop(0.85, '#050607'); g.addColorStop(1, '#14100c');
-      c.fillStyle = g;
-      c.beginPath(); c.arc(q.x, q.y, r, 0, Math.PI * 2); c.fill();
-    }
-
-    // bandas con la forma exacta de la física: tramo recto + nariz redondeada + mandíbula
-    for (const poly of cushionPolygons(table)) {
-      const pts = poly.pts.map((q) => this.w2s(q));
-      c.beginPath();
-      pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
-      c.closePath();
-      const a0 = this.w2s(poly.nose), a1 = this.w2s({ x: poly.nose.x + poly.n.x * cw, y: poly.nose.y + poly.n.y * cw });
-      const gr = c.createLinearGradient(a0.x, a0.y, a1.x, a1.y);
-      gr.addColorStop(0, cl.cushHi); gr.addColorStop(0.3, cl.cush); gr.addColorStop(1, cl.lo);
-      c.fillStyle = gr; c.fill();
-      c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1; c.stroke();
-    }
-
-    // marcas
-    c.strokeStyle = photo ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.5)'; c.fillStyle = photo ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.65)'; c.lineWidth = Math.max(1, 0.0035 * s);
-    const spot = (p, r = 0.0075) => { const q = this.w2s(p); c.beginPath(); c.arc(q.x, q.y, Math.max(1.6, r * s), 0, 7); c.fill(); };
-    if (spec.style === 'snooker') {
-      const a = P(m.baulkLineX, hw), b = P(m.baulkLineX, -hw);
-      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
-      const bc = P(m.baulkLineX, 0);
-      c.beginPath(); c.arc(bc.x, bc.y, m.dRadius * s, Math.PI / 2, Math.PI * 1.5); c.stroke();
-      [m.yellowSpot, m.greenSpot, m.brownSpot, m.blueSpot, m.pinkSpot, m.blackSpot].forEach((p) => spot(p));
-    } else {
-      spot(m.headSpot); spot(m.footSpot);
-      const a = P(m.headStringX, hw), b = P(m.headStringX, -hw);
-      c.save(); c.setLineDash([2, 7]); c.globalAlpha = 0.35;
-      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore();
-    }
-
+    drawRoom(c, this);
+    drawFrame(c, this, spec, this.skin.rail || '#5a3418', shade);
+    drawPocketPlates(c, this, spec, table);
+    drawCloth(c, this, spec, cl);
+    drawPockets(c, this, table);
+    drawCushions(c, this, spec, cl, table);
+    drawMarkings(c, this, spec, markingsFor(this.mode));
+    // Textura de sombra compartida: ninguna generación de ruido o blur por frame.
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+    const g = cv.getContext('2d'), soft = g.createRadialGradient(48,48,3,48,48,48);
+    soft.addColorStop(0, '#0008'); soft.addColorStop(.45, '#0005'); soft.addColorStop(1, '#0000');
+    g.fillStyle = soft; g.fillRect(0,0,96,96); this.shadowSprite = cv;
+    const sphere = document.createElement('canvas'); sphere.width = sphere.height = 96;
+    const sc = sphere.getContext('2d'), shading = sc.createRadialGradient(48,48,2.4,48,48,50.4);
+    shading.addColorStop(0, 'rgba(255,255,255,.1)');
+    shading.addColorStop(.18, 'rgba(255,255,255,.08)');
+    shading.addColorStop(.5, 'rgba(0,0,0,0)');
+    shading.addColorStop(.85, 'rgba(0,0,0,.28)');
+    shading.addColorStop(1, 'rgba(0,0,0,.6)');
+    sc.fillStyle = shading; sc.fillRect(0,0,96,96); this.ballShade = sphere;
   }
 
   // ---------------- Frame dinámico ----------------
@@ -311,16 +163,14 @@ export class Renderer {
 
     // sombras
     const R = this.R * s;
-    ctx.save();
-    const sh = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.25);
-    sh.addColorStop(0, 'rgba(0,0,0,0.5)'); sh.addColorStop(0.7, 'rgba(0,0,0,0.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
     for (const b of scene.balls) {
       if (!b.visible) continue;
-      const p = this.w2s(b.pos);
-      ctx.save(); ctx.translate(p.x + R * 0.28, p.y + R * 0.38);
-      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, R * 1.25, 0, 7); ctx.fill(); ctx.restore();
+      const p = this.w2s(b.pos), light = this.ballLight(p.x, p.y);
+      ctx.save(); ctx.translate(p.x - light.x * R * .8, p.y - light.y * R * .8);
+      ctx.rotate(Math.atan2(-light.y, -light.x));
+      ctx.drawImage(this.shadowSprite, -R*1.6, -R*1.08, R*3.2, R*2.16); ctx.restore();
+      ctx.fillStyle = 'rgba(0,8,5,.42)'; ctx.beginPath(); ctx.ellipse(p.x,p.y+R*.12,R*.94,R*.86,0,0,Math.PI*2); ctx.fill();
     }
-    ctx.restore();
 
     // bolas
     for (const b of scene.balls) {
@@ -479,6 +329,11 @@ export class Renderer {
     ctx.restore();
   }
 
+  // Misma lámpara cenital que ilumina el paño; coordenadas de pantalla.
+  ballLight(x, y) {
+    return { x: (this.cx - this.s * .12 - x) / (this.s * 2.8), y: (this.cy - this.s * .14 - y) / (this.s * 2.8) };
+  }
+
   drawBall(cx, cy, r, look, q) {
     const ctx = this.ctx;
     ctx.save();
@@ -518,29 +373,22 @@ export class Renderer {
         if (a.z < 0.08) continue;
         // elipse: disco tangente aproximado
         const sx = a.x * r, sy = -a.y * r;
-        const mag = Math.hypot(a.x, a.y);
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(Math.atan2(-a.y, a.x));
         ctx.scale(Math.max(a.z, 0.2), 1);
         ctx.beginPath(); ctx.arc(0, 0, dr * r, 0, 7); ctx.fill();
         ctx.restore();
-        void mag;
       }
     }
 
-    // sombreado esférico (fijo respecto a la pantalla)
-    if (!this.shadeCache || this.shadeCache.r !== r) {
-      const g = ctx.createRadialGradient(-r * 0.38, -r * 0.42, r * 0.05, -r * 0.1, -r * 0.1, r * 1.05);
-      g.addColorStop(0, 'rgba(255,255,255,0.75)');
-      g.addColorStop(0.18, 'rgba(255,255,255,0.22)');
-      g.addColorStop(0.5, 'rgba(0,0,0,0)');
-      g.addColorStop(0.85, 'rgba(0,0,0,0.28)');
-      g.addColorStop(1, 'rgba(0,0,0,0.6)');
-      this.shadeCache = { r, g };
-    }
-    ctx.fillStyle = this.shadeCache.g;
-    ctx.fillRect(-r, -r, 2 * r, 2 * r);
+    // Sombreado precalculado y reflejo de la lámpara, independientes de la textura rotada.
+    ctx.drawImage(this.ballShade, -r, -r, 2*r, 2*r);
+    const light = this.ballLight(cx, cy);
+    ctx.fillStyle = 'rgba(255,249,223,.78)';
+    ctx.beginPath(); ctx.ellipse(light.x*r*.75,light.y*r*.75,r*.24,r*.1,-.12,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,248,.3)';
+    ctx.beginPath(); ctx.ellipse(light.x*r*.75,light.y*r*.75+r*.15,r*.15,r*.035,-.12,0,Math.PI*2); ctx.fill();
     ctx.restore();
   }
 
@@ -601,69 +449,4 @@ export class Renderer {
   }
 }
 
-let _felt = null;
-function feltPattern(c) {
-  if (!_felt) {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g = cv.getContext('2d'); const im = g.createImageData(128, 128);
-    for (let i = 0; i < im.data.length; i += 4) {
-      const v = Math.random() < 0.5 ? 0 : 255;
-      im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 40 + Math.random() * 120;
-    }
-    g.putImageData(im, 0, 0); _felt = cv;
-  }
-  return c.createPattern(_felt, 'repeat');
-}
-
-function roundRect(c, x, y, w, h, r) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
-}
 export { vdist };
-
-
-/** Polígonos de las bandas a partir de la geometría de colisión (segmentos + narices + mandíbulas). */
-export function cushionPolygons(table) {
-  const near = (p, jaw) => Math.abs(Math.hypot(p.x - jaw.center.x, p.y - jaw.center.y) - jaw.radius) < 1e-6;
-  const jawSegs = table.segments.filter((sg) => !sg.isRail);
-  function endChain(E) {
-    const jaw = table.jaws.find((j) => near(E, j));
-    if (!jaw) return [E];
-    let nose = null, far = null;
-    for (const sg of jawSegs) {
-      if (near(sg.a, jaw)) { nose = sg.a; far = sg.b; break; }
-      if (near(sg.b, jaw)) { nose = sg.b; far = sg.a; break; }
-    }
-    if (!nose) return [E];
-    const c = jaw.center;
-    const a0 = Math.atan2(E.y - c.y, E.x - c.x);
-    let da = Math.atan2(nose.y - c.y, nose.x - c.x) - a0;
-    while (da > Math.PI) da -= 2 * Math.PI;
-    while (da < -Math.PI) da += 2 * Math.PI;
-    const chain = [];
-    const n = 10;
-    for (let i = 0; i <= n; i++) {
-      const a = a0 + (da * i) / n;
-      chain.push({ x: c.x + jaw.radius * Math.cos(a), y: c.y + jaw.radius * Math.sin(a) });
-    }
-    chain.push(far);
-    return chain; // desde el extremo del tramo hasta el extremo exterior de la mandíbula
-  }
-  const out = [];
-  for (const sg of table.segments) {
-    if (!sg.isRail) continue;
-    const ca = endChain(sg.a), cb = endChain(sg.b);
-    const pts = [...ca.slice().reverse(), ...cb];
-    const ux = sg.b.x - sg.a.x, uy = sg.b.y - sg.a.y, L = Math.hypot(ux, uy);
-    let n = { x: -uy / L, y: ux / L };
-    const mid = { x: (sg.a.x + sg.b.x) / 2, y: (sg.a.y + sg.b.y) / 2 };
-    if (n.x * mid.x + n.y * mid.y < 0) n = { x: -n.x, y: -n.y };
-    out.push({ pts, nose: sg.a, n });
-  }
-  return out;
-}

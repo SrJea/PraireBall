@@ -1,0 +1,188 @@
+// Arte procedural original. Solo se ejecuta al construir la capa estática.
+const TAU = Math.PI * 2;
+export function random(seed = 317) {
+  return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+}
+function ellipse(c, x, y, rx, ry, fill) {
+  c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill();
+}
+function gradient(c, x, y, X, Y, stops) {
+  const g = c.createLinearGradient(x, y, X, Y);
+  stops.forEach(([t, color]) => g.addColorStop(t, color)); return g;
+}
+function rounded(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+
+export function drawRoom(c, v) {
+  const { W, H } = v, rand = random(83);
+  c.fillStyle = gradient(c, 0, 0, 0, H, [[0, '#243d49'], [.35, '#b59069'], [.6, '#52644a'], [1, '#182b24']]);
+  c.fillRect(0, 0, W, H);
+  const sun = c.createRadialGradient(W * .79, H * .24, 0, W * .79, H * .24, H * .5);
+  sun.addColorStop(0, 'rgba(255,215,154,.4)'); sun.addColorStop(1, 'rgba(255,215,154,0)');
+  c.fillStyle = sun; c.fillRect(0, 0, W, H);
+  ellipse(c, W * .79, H * .24, H * .026, H * .026, '#d7bb8b');
+  for (let layer = 0; layer < 4; layer++) {
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W + 12; x += 12) {
+      const y = H * (.36 + layer * .15) + Math.sin(x / W * 5 + layer * 1.8) * H * .055 + Math.sin(x / W * 13 + layer) * H * .015;
+      c.lineTo(x, y);
+    }
+    c.lineTo(W, H); c.closePath(); c.fillStyle = ['#657362', '#4b634b', '#354c38', '#233c2c'][layer]; c.fill();
+  }
+  c.lineWidth = .7;
+  for (let i = 0; i < W * 1.3; i++) {
+    const x = rand() * W, y = H * (.56 + rand() * .44), h = (3 + rand() * 12) * y / H;
+    c.strokeStyle = i % 3 ? 'rgba(174,172,111,.18)' : 'rgba(11,29,21,.3)';
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 2, y - h * .6, x - 3 + rand() * 6, y - h); c.stroke();
+  }
+  // Fauna fuera del marco; siluetas discretas que no se animan ni cuestan por frame.
+  const margin = Math.max(15, (W - v.hx * v.s * 2) / 2);
+  drawPrairieDog(c, margin * .73, H * .78, Math.min(1, margin / 56));
+  drawPrairieDog(c, W - margin * .73, H * .64, Math.min(.82, margin / 65));
+  const vignette = c.createRadialGradient(W / 2, H * .45, H * .2, W / 2, H * .45, W * .7);
+  vignette.addColorStop(0, 'rgba(7,15,12,.12)'); vignette.addColorStop(1, 'rgba(3,10,9,.72)');
+  c.fillStyle = vignette; c.fillRect(0, 0, W, H);
+}
+function drawPrairieDog(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  ellipse(c, 0, 5, 23, 6, '#19251a');
+  ellipse(c, 0, -13, 12, 24, '#8e744e'); ellipse(c, 2, -11, 7, 19, '#b19b6b');
+  ellipse(c, 0, -37, 10, 11, '#a38a5e'); ellipse(c, -7, -44, 3, 4, '#8a714c');
+  ellipse(c, 6, -34, 7, 5, '#b7a176'); ellipse(c, 11, -35, 2, 1.6, '#2b291e');
+  ellipse(c, 3, -40, 1.7, 1.7, '#211f19'); ellipse(c, 3.4, -40.5, .5, .5, '#daca9b');
+  ellipse(c, 7, -19, 3, 7, '#786341'); ellipse(c, -5, 6, 8, 3, '#725e40');
+  c.restore();
+}
+
+export function drawFrame(c, v, spec, rail, shade) {
+  const { s, hx, hy } = v, p = v.w2s({x: -hx, y: hy}), w = hx * 2 * s, h = hy * 2 * s;
+  c.save(); c.shadowColor = '#000b'; c.shadowBlur = 24; c.shadowOffsetY = 12;
+  rounded(c, p.x, p.y, w, h, .055 * s);
+  c.fillStyle = gradient(c, p.x, p.y, p.x, p.y + h, [[0, shade(rail, 1.22)], [.45, rail], [1, shade(rail, .48)]]); c.fill(); c.restore();
+  c.save(); rounded(c, p.x, p.y, w, h, .055 * s); c.clip();
+  const band = (spec.cushionWidth + v.frameW) * s;
+  // Cuatro tablas: veta longitudinal, poros finos y anillos largos bajo el barniz.
+  for (const [x, y, length, thickness, angle] of [[p.x,p.y,w,band,0],[p.x,p.y+h-band,w,band,0],[p.x+band,p.y, h,band,Math.PI/2],[p.x+w,p.y,h,band,Math.PI/2]]) {
+    c.save(); c.translate(x,y); c.rotate(angle); c.beginPath(); c.rect(0,0,length,thickness); c.clip();
+    const rand = random(91);
+    for (let i = 0; i < 75; i++) {
+      const yy = rand() * thickness, wave = 1 + rand() * thickness * .15;
+      c.strokeStyle = i % 3 ? 'rgba(20,7,2,.11)' : 'rgba(242,180,102,.075)'; c.lineWidth = .3 + rand() * .55;
+      c.beginPath(); c.moveTo(0, yy);
+      c.bezierCurveTo(length * .25, yy - wave, length * .67, yy + wave, length, yy - wave * .3); c.stroke();
+    }
+    for (let i = 0; i < 9; i++) { c.strokeStyle = 'rgba(12,5,1,.12)'; c.lineWidth = .6; c.beginPath(); c.ellipse(length*.34, thickness*.6, length*(.07+i*.024), thickness*(.03+i*.025),0,0,TAU); c.stroke(); }
+    c.fillStyle = gradient(c,0,0,0,thickness,[[0,'#ffdea22c'],[.22,'#fff0ce12'],[.45,'#ffffff00'],[1,'#00000050']]); c.fillRect(0,0,length,thickness);
+    c.restore();
+  }
+  c.restore();
+  for (const [inset, color, width] of [[1,'#ffe0ae66',1],[4,'#140b07aa',2],[band-2,'#e3b87c55',1],[band+1,'#0c0907bb',3]]) {
+    rounded(c,p.x+inset,p.y+inset,w-2*inset,h-2*inset,Math.max(1,.05*s-inset)); c.strokeStyle=color; c.lineWidth=width; c.stroke();
+  }
+}
+
+let felt;
+function feltPattern(c) {
+  if (!felt) {
+    felt = document.createElement('canvas'); felt.width = felt.height = 192;
+    const g = felt.getContext('2d'), data = g.createImageData(192,192), rand = random();
+    for (let i=0;i<data.data.length;i+=4) { const n=rand()*255; data.data[i]=data.data[i+1]=data.data[i+2]=n; data.data[i+3]=32+rand()*48; }
+    g.putImageData(data,0,0);
+  }
+  return c.createPattern(felt,'repeat');
+}
+export function drawCloth(c, v, spec, cl) {
+  const p=v.w2s({x:-spec.length/2,y:spec.width/2}), w=spec.length*v.s,h=spec.width*v.s;
+  c.fillStyle='#100e0b'; c.fillRect(p.x-spec.cushionWidth*v.s,p.y-spec.cushionWidth*v.s,w+2*spec.cushionWidth*v.s,h+2*spec.cushionWidth*v.s);
+  c.save(); c.beginPath(); c.rect(p.x,p.y,w,h); c.clip();
+  c.fillStyle=cl.c; c.fillRect(p.x,p.y,w,h);
+  if(v.skin.image && v.skinImg) {
+    const img=v.skinImg,k=Math.max(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*k,dh=img.naturalHeight*k;
+    c.drawImage(img,p.x+(w-dw)/2,p.y+(h-dh)/2,dw,dh);
+    c.fillStyle=`rgba(8,40,22,${v.skin.overlay??.2})`; c.fillRect(p.x,p.y,w,h);
+  }
+  c.save(); c.translate(v.cx,v.cy); c.scale(w*.65,h*.85);
+  const lamp=c.createRadialGradient(-.12,-.16,0,0,0,1);
+  lamp.addColorStop(0,'rgba(239,255,194,.19)'); lamp.addColorStop(.45,'rgba(175,223,135,.04)'); lamp.addColorStop(1,'rgba(0,18,14,.48)');
+  c.fillStyle=lamp; c.fillRect(-2,-2,4,4); c.restore();
+  c.globalAlpha=.16; c.fillStyle=feltPattern(c); c.fillRect(p.x,p.y,w,h); c.globalAlpha=1;
+  for(let i=0;i<32;i++) { c.fillStyle=i%2?'#ffffff02':'#001a1403'; c.fillRect(p.x+i*w/32,p.y,w/32,h); }
+  c.restore();
+}
+
+export function drawPocketPlates(c,v,spec,table) {
+  for(const pk of table.pockets) {
+    const p=v.w2s(pk.center), r=pk.radius*v.s, gold=spec.style==='snooker';
+    c.save(); const o=v.w2s({x:-v.hx,y:v.hy}); rounded(c,o.x,o.y,2*v.hx*v.s,2*v.hy*v.s,.055*v.s); c.clip();
+    c.shadowColor='#0009'; c.shadowBlur=5; c.shadowOffsetY=2;
+    c.fillStyle=gradient(c,p.x-r,p.y-r,p.x+r,p.y+r,gold?[[0,'#796036'],[.24,'#e9d39b'],[.42,'#b89850'],[.52,'#f3e4b7'],[.7,'#ad8641'],[1,'#49361c']]:[[0,'#58636b'],[.24,'#e4e9e9'],[.42,'#89969f'],[.52,'#f6f7ee'],[.7,'#8e9ba1'],[1,'#303a40']]);
+    c.beginPath(); c.arc(p.x,p.y,r*1.48,0,TAU); c.fill(); c.restore();
+  }
+}
+export function drawPockets(c,v,table) {
+  for(const pk of table.pockets) {
+    const p=v.w2s(pk.center),r=pk.radius*v.s;
+    ellipse(c,p.x,p.y,r*1.12,r*1.12,'#493526');
+    c.strokeStyle='#c19b6344'; c.lineWidth=.6; c.setLineDash([1.5,2.5]); c.beginPath();c.arc(p.x,p.y,r*1.065,0,TAU);c.stroke();c.setLineDash([]);
+    // Radio de captura exacto, sin un trazo que agrande el agujero.
+    const depth=c.createRadialGradient(p.x,p.y,r*.18,p.x,p.y,r);
+    depth.addColorStop(0,'#010304');depth.addColorStop(.7,'#050807');depth.addColorStop(.91,'#101612');depth.addColorStop(1,'#30261d');
+    c.fillStyle=depth;c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fill();
+    c.strokeStyle='#6b594333';c.lineWidth=.5;c.beginPath();c.arc(p.x,p.y,r*.82,.15,Math.PI-.15);c.stroke();
+  }
+}
+
+function endChain(table,E) {
+  const near=(p,j)=>Math.abs(Math.hypot(p.x-j.center.x,p.y-j.center.y)-j.radius)<1e-6;
+  const jaw=table.jaws.find(j=>near(E,j));
+  if(!jaw) return {E,far:E};
+  const sg=table.segments.find(s=>!s.isRail&&(near(s.a,jaw)||near(s.b,jaw)));
+  if(!sg) return {E,far:E};
+  const nose=near(sg.a,jaw)?sg.a:sg.b,far=nose===sg.a?sg.b:sg.a;
+  const a0=Math.atan2(E.y-jaw.center.y,E.x-jaw.center.x);
+  let da=Math.atan2(nose.y-jaw.center.y,nose.x-jaw.center.x)-a0;
+  da=Math.atan2(Math.sin(da),Math.cos(da));
+  return {E,nose,far,jaw,a0,da};
+}
+export function cushionPolygons(table) {
+  return table.segments.filter(s=>s.isRail).map(sg=>{
+    const a=endChain(table,sg.a),b=endChain(table,sg.b);
+    const points=e=>!e.jaw?[e.E]:[...Array.from({length:33},(_,i)=>({x:e.jaw.center.x+e.jaw.radius*Math.cos(e.a0+e.da*i/32),y:e.jaw.center.y+e.jaw.radius*Math.sin(e.a0+e.da*i/32)})),e.far];
+    const dx=sg.b.x-sg.a.x,dy=sg.b.y-sg.a.y,L=Math.hypot(dx,dy);let n={x:-dy/L,y:dx/L};
+    if(n.x*(sg.a.x+sg.b.x)+n.y*(sg.a.y+sg.b.y)<0)n={x:-n.x,y:-n.y};
+    return {pts:[...points(a).reverse(),...points(b)],nose:sg.a,n,a,b};
+  });
+}
+// Los arcos se trazan analíticamente; pts solo mantiene la API de polígonos.
+export function cushionPath(c,v,poly,close=true) {
+  const move=(p)=>{const q=v.w2s(p);c.moveTo(q.x,q.y);},line=(p)=>{const q=v.w2s(p);c.lineTo(q.x,q.y);};
+  const arc=(e,reverse)=>{if(!e.jaw)return;const q=v.w2s(e.jaw.center);c.arc(q.x,q.y,e.jaw.radius*v.s,-(e.a0+(reverse?e.da:0)),-(e.a0+(reverse?0:e.da)),reverse?e.da<0:e.da>0);};
+  c.beginPath();move(poly.a.far);if(poly.a.nose)line(poly.a.nose);arc(poly.a,true);line(poly.a.E);line(poly.b.E);arc(poly.b,false);line(poly.b.far);if(close)c.closePath();
+}
+export function drawCushions(c,v,spec,cl,table) {
+  for(const poly of cushionPolygons(table)) {
+    const p=v.w2s(poly.nose),q=v.w2s({x:poly.nose.x+poly.n.x*spec.cushionWidth,y:poly.nose.y+poly.n.y*spec.cushionWidth});
+    c.save();c.shadowColor='#00120ccc';c.shadowBlur=3;c.shadowOffsetY=2;
+    cushionPath(c,v,poly);c.fillStyle=cl.cush;c.fill();c.restore();
+    c.save();cushionPath(c,v,poly);c.clip();
+    c.fillStyle=gradient(c,p.x,p.y,q.x,q.y,[[0,cl.lo],[.12,cl.cush],[.35,cl.cushHi],[.7,cl.cush],[1,cl.lo]]);c.fill();
+    // Cuero en las mandíbulas, recortado al sólido: no invade el área de colisión.
+    c.strokeStyle='#745136';c.lineWidth=.008*v.s;
+    for(const e of [poly.a,poly.b])if(e.nose){const a=v.w2s(e.far),b=v.w2s(e.nose);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+    cushionPath(c,v,poly,false);c.strokeStyle='#ddffd04d';c.lineWidth=1.2;c.stroke();c.restore();
+  }
+}
+export function drawMarkings(c,v,spec,m) {
+  const s=v.s,hl=spec.length/2,hw=spec.width/2,P=(x,y)=>v.w2s({x,y});
+  c.save();c.strokeStyle=v.skin.image?'#ffffffb8':'#e5efcc80';c.fillStyle=v.skin.image?'#ffffffe0':'#e5efccaa';c.lineWidth=Math.max(.65,.0018*s);
+  const spot=p=>{const q=v.w2s(p);c.beginPath();c.arc(q.x,q.y,Math.max(.9,.004*s),0,TAU);c.fill();};
+  const line=x=>{const a=P(x,hw),b=P(x,-hw);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();};
+  if(spec.style==='snooker') {line(m.baulkLineX);const b=P(m.baulkLineX,0);c.beginPath();c.arc(b.x,b.y,m.dRadius*s,Math.PI/2,Math.PI*1.5);c.stroke();[m.yellowSpot,m.greenSpot,m.brownSpot,m.blueSpot,m.pinkSpot,m.blackSpot].forEach(spot);}
+  else {
+    spot(m.headSpot);spot(m.footSpot);c.save();c.globalAlpha=.25;c.setLineDash([2,7]);line(m.headStringX);c.restore();
+    const off=spec.cushionWidth+v.frameW*.53;
+    const diamond=(x,y)=>{const p=P(x,y),r=Math.max(1.7,.009*s);c.save();c.translate(p.x,p.y);c.beginPath();c.moveTo(0,-r*1.3);c.lineTo(r*.7,0);c.lineTo(0,r*1.3);c.lineTo(-r*.7,0);c.closePath();c.fillStyle=gradient(c,-r,-r,r,r,[[0,'#8e9b91'],[.45,'#faf4db'],[.6,'#bad0c6'],[1,'#788d8b']]);c.fill();c.strokeStyle='#171c17bb';c.lineWidth=.65;c.stroke();c.restore();};
+    for(const k of [1,2,3,5,6,7]) {const x=-hl+spec.length*k/8;diamond(x,hw+off);diamond(x,-hw-off);}
+    for(const k of [1,2,3]) {const y=-hw+spec.width*k/4;diamond(-hl-off,y);diamond(hl+off,y);}
+  }
+  c.restore();
+}
