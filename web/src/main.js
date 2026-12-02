@@ -341,8 +341,7 @@ function stepPlayback(dtReal) {
     Sound.soundCue(pb.shot.power);
     if (pb.shot.power > 0.6) burst(app.gs.cueBall.pos, 'rgba(120,170,255,0.8)', 10, 0.45);
   }
-  const last = pb.ev >= pb.res.events.length;
-  pb.simT += dtReal * (last ? Math.max(pb.speed, 3) : pb.speed);
+  pb.simT += dtReal * pb.speed;
   const evs = pb.res.events;
   while (pb.ev < evs.length && evs[pb.ev].time <= pb.simT) {
     const e = evs[pb.ev++];
