@@ -14,6 +14,7 @@ final class TableScene: SKScene {
     private let cueNode = SKNode()
     private let clockRing = SKShapeNode()
     private let fxLayer = SKNode()
+    private let highlightNode = SKShapeNode()
     private let cueStick = SKNode()
 
     private var spec: TableSpec = .pool9ft
@@ -69,6 +70,10 @@ final class TableScene: SKScene {
         world.addChild(clockRing)
         fxLayer.zPosition = 36
         world.addChild(fxLayer)
+        highlightNode.zPosition = 33
+        highlightNode.fillColor = .clear
+        highlightNode.strokeColor = UIColor(red: 0.95, green: 0.76, blue: 0.31, alpha: 0.95)
+        world.addChild(highlightNode)
         cueNode.addChild(cueStick)
         for n in [cueLine, ghostCircle, objLine, deflLine, physCue, physObj, bounceDots] {
             n.lineCap = .round
@@ -484,7 +489,7 @@ final class TableScene: SKScene {
         return out
     }
 
-    func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool, simulatedDeflection: Bool = false) {
+    func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool, simulatedDeflection: Bool = false, fullySimulated: Bool = false) {
         let w: CGFloat = 0.0035
         let main = legal ? UIColor.white : UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
 
@@ -540,8 +545,13 @@ final class TableScene: SKScene {
 
         guideMarks = []
         if !basic {
-            guideMarks += g.cueRay.points.dropFirst().dropLast()
-            if legal, let ray = g.objectRay { guideMarks += ray.points.dropFirst().dropLast() }
+            if fullySimulated {
+                guideMarks += Self.corners(g.cueRay.points)
+                if legal, let ray = g.objectRay { guideMarks += Self.corners(ray.points) }
+            } else {
+                guideMarks += g.cueRay.points.dropFirst().dropLast()
+                if legal, let ray = g.objectRay { guideMarks += ray.points.dropFirst().dropLast() }
+            }
             if simulatedDeflection { guideMarks += Self.corners(g.cueDeflection) }
             else if g.cueDeflection.count > 2 { guideMarks += g.cueDeflection.dropFirst().dropLast() }
         }
@@ -618,6 +628,20 @@ final class TableScene: SKScene {
         for (pid, m) in pocketMarkers {
             m.fillColor = pid == id ? UIColor(red: 1, green: 0.8, blue: 0.2, alpha: 0.6) : .clear
         }
+    }
+
+    /// Resalta las bolas en juego (fase de colores del snooker, color tras roja, bola libre).
+    func setHighlights(_ ids: Set<Int>) {
+        highlightNode.removeAllActions()
+        guard !ids.isEmpty else { highlightNode.path = nil; return }
+        let p = CGMutablePath()
+        for b in currentBalls where ids.contains(b.id) && b.isOnTable {
+            p.addEllipse(in: rect(b.pos.x, b.pos.y, 2.7 * R, 2.7 * R))
+        }
+        highlightNode.path = p
+        highlightNode.lineWidth = CGFloat(R * 0.16)
+        highlightNode.alpha = 1
+        highlightNode.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.6), .fadeAlpha(to: 1, duration: 0.6)])))
     }
 
     // MARK: - Reloj y efectos

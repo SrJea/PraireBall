@@ -45,6 +45,7 @@ final class GameController: ObservableObject {
     private var clockUsed: Double = 0
     private var lastTickSecond = -1
     private var potStreak = 0
+    private var snookerPhaseKey = ""
     private var rng = SeededRNG(seed: UInt64(Date().timeIntervalSince1970))
 
     var isHumanTurn: Bool { !state.players[state.current].isCPU }
@@ -69,6 +70,8 @@ final class GameController: ObservableObject {
 
     func beginTurn() {
         stopClock()
+        scene.setHighlights([])
+        announceSnookerPhase()
         calledPocket = nil
         power = 0
         if state.frameOver {
@@ -102,6 +105,32 @@ final class GameController: ObservableObject {
         scene.showCue(true)
         aimChanged()
         startClock()
+        scene.setHighlights(snookerHighlights())
+    }
+
+    // MARK: - Snooker: qué bola toca
+
+    private func announceSnookerPhase() {
+        guard state.mode.isSnooker else { snookerPhaseKey = ""; return }
+        let key: String
+        switch state.snookerPhase {
+        case .red: key = "red"
+        case .colour: key = "colour"
+        case .clearance(let c): key = "c\(c.value)"
+        }
+        guard key != snookerPhaseKey else { return }
+        let prev = snookerPhaseKey
+        snookerPhaseKey = key
+        if case .clearance(let c) = state.snookerPhase {
+            if prev.hasPrefix("c") { toast("Ahora la \(c.name) (\(c.value))") }
+            else { toast("Fase de colores: en orden de amarilla a negra. Ahora la \(c.name) (\(c.value))") }
+        }
+    }
+
+    private func snookerHighlights() -> Set<Int> {
+        guard state.mode.isSnooker, isHumanTurn else { return [] }
+        if case .red = state.snookerPhase, !state.freeBall { return [] }
+        return Set(state.legalTargets)
     }
 
     // MARK: - Reloj de tiro
@@ -233,6 +262,7 @@ final class GameController: ObservableObject {
 
     private func perform(_ shot: Shot, called: PocketID?) {
         stopClock()
+        scene.setHighlights([])
         phase = .animating
         lastPower = shot.power
         scene.clearGuide()
@@ -387,15 +417,31 @@ final class GameController: ObservableObject {
         let bounces = basic ? 0 : settings.cueBounces
         let showGhost = settings.showGhostBall
         let legal = isLegal(g.targetID)
+        let curved = !basic && (abs(spinSide) > 0.02 || elevation > 0.5)
+        let objBounces = settings.objectBounces
         let work = DispatchWorkItem { [weak self] in
             let paths = AimGuide.physical(state: st, shot: shot, options: options)
-            let real = AimGuide.postContactPath(cuePath: paths.cue, ghost: g.ghost, bounces: bounces,
-                                                maxLength: basic ? 0.35 : 2.6)
+            var g2 = g
+            var full = false
+            if curved, let oid = paths.objectID, let obj = st.ball(oid),
+               let idx = paths.cue.firstIndex(where: { $0.distance(to: obj.pos) <= 2 * st.R * 1.03 }), idx > 0 {
+                // Efecto lateral o massé: la blanca curva antes del choque; toda la guía sale de la simulación.
+                let contact = paths.cue[idx]
+                let pre = AimGuide.postContactPath(cuePath: Array(paths.cue[0...idx]), ghost: nil, bounces: 99, maxLength: 99)
+                g2.cueRay = AimGuide.Ray(points: pre, end: .ball(id: oid, ghost: contact))
+                g2.ghost = contact
+                g2.targetID = oid
+                g2.objectRay = AimGuide.Ray(points: AimGuide.postContactPath(cuePath: paths.object, ghost: nil, bounces: objBounces, maxLength: 3.5), end: .open)
+                g2.cueDeflection = AimGuide.postContactPath(cuePath: Array(paths.cue[idx...]), ghost: nil, bounces: bounces, maxLength: 2.6)
+                full = true
+            } else {
+                g2.cueDeflection = AimGuide.postContactPath(cuePath: paths.cue, ghost: g.ghost, bounces: bounces,
+                                                            maxLength: basic ? 0.35 : 2.6)
+            }
             DispatchQueue.main.async {
-                guard let self, self.phase == .aiming, real.count > 1 else { return }
-                var g2 = g
-                g2.cueDeflection = real
-                self.scene.drawGuide(g2, basic: basic, showGhost: showGhost, legal: legal, simulatedDeflection: true)
+                guard let self, self.phase == .aiming, g2.cueDeflection.count > 1 else { return }
+                self.scene.drawGuide(g2, basic: basic, showGhost: showGhost, legal: full ? self.isLegal(g2.targetID) : legal,
+                                     simulatedDeflection: true, fullySimulated: full)
             }
         }
         physicsGuideWork = work

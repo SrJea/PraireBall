@@ -75,7 +75,7 @@ function layoutConfig() {
 
 function startGame(cfg) {
   Sound.unlockAudio();
-  app.reqId++; app.playback = null; app.cpuAnim = null; app.fx = []; app.clock = null; app.potStreak = 0;
+  app.reqId++; app.playback = null; app.cpuAnim = null; app.fx = []; app.clock = null; app.potStreak = 0; app.phaseKey = '';
   UI.thinking(false); UI.closeDialog();
   const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
   app.gs = new GameState(cfg.mode, players);
@@ -135,6 +135,7 @@ function beginTurn() {
     if (app.lastPlayer !== -1) UI.toast(`Turno de ${cur.name}`);
     app.lastPlayer = gs.current;
   }
+  announceSnookerPhase(gs);
   app.aim.power = 0;
   app.calledPocket = null;
   app.guideKey = '';
@@ -159,7 +160,14 @@ function turnHint() {
     case 'anywhere': return 'Bola en mano: arrastra la blanca a cualquier punto';
     case 'behindHeadString': return 'Bola en mano: colócala detrás de la línea de cabecera';
     case 'inD': return 'Coloca la blanca dentro de la D';
-    default: return gs.freeBall ? 'Bola libre: puedes tocar cualquier bola' : '';
+    default: {
+      if (gs.freeBall) return 'Bola libre: puedes tocar cualquier bola';
+      if (!gs.isSnooker) return '';
+      const ph = gs.snookerPhase;
+      if (ph.kind === 'colour') return 'Toca un color (el que elijas)';
+      if (ph.kind === 'clearance') return `Toca la ${COLOUR_NAMES[ph.colour]} (${ph.colour})`;
+      return '';
+    }
   }
 }
 
@@ -249,6 +257,30 @@ function commentary(gs, report, res, shooter, prevBreak) {
       UI.toast('¡Snooker!'); Sound.soundApplause(0.4);
     }
   }
+}
+
+
+// ---------- Snooker: qué bola toca ----------
+const COLOUR_NAMES = { 2: 'Amarilla', 3: 'Verde', 4: 'Marrón', 5: 'Azul', 6: 'Rosa', 7: 'Negra' };
+function announceSnookerPhase(gs) {
+  if (!gs.isSnooker) { app.phaseKey = ''; return; }
+  const ph = gs.snookerPhase;
+  const key = ph.kind === 'clearance' ? 'c' + ph.colour : ph.kind;
+  if (key === app.phaseKey) return;
+  const prev = app.phaseKey;
+  app.phaseKey = key;
+  if (ph.kind === 'clearance') {
+    const n = COLOUR_NAMES[ph.colour];
+    if (!prev.startsWith('c')) UI.toast(`Fase de colores: en orden de amarilla a negra. Ahora la ${n} (${ph.colour})`);
+    else UI.toast(`Ahora la ${n} (${ph.colour})`);
+  }
+}
+/** Bolas en juego resaltadas en snooker (fase de colores, color tras roja o bola libre). */
+function highlightedTargets(gs) {
+  if (!gs.isSnooker || app.phase !== 'aim') return null;
+  const ph = gs.snookerPhase;
+  if (ph.kind === 'red' && !gs.freeBall) return null;
+  return new Set(gs.legalTargets);
 }
 
 // ---------- CPU ----------
@@ -444,6 +476,26 @@ function guideFor() {
     const p = AimGuide.physical(gs, shot, options(), 4);
     lines.push({ pts: p.cue, color: 'rgba(255,255,255,0.85)', width: 1.7, bounces: true });
     if (p.object.length > 1) lines.push({ pts: p.object, color: 'rgba(255,214,102,0.95)', width: 1.7, bounces: true });
+  } else if (!basic && (Math.abs(a.side) > 0.02 || a.elevation > 0.5)) {
+    // Extendida con efecto lateral o massé: la blanca curva antes del choque, así que toda la guía
+    // sale de la simulación (curvas, desvío real de la bola objetivo y de la blanca).
+    const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
+    const p = AimGuide.physical(gs, shot, options(), 4);
+    const obj = p.objectID != null ? gs.ball(p.objectID) : null;
+    let idx = -1;
+    if (obj) idx = p.cue.findIndex((q) => vdist(q, obj.pos) <= 2 * gs.R * 1.03);
+    if (idx > 0) {
+      const contact = p.cue[idx];
+      lines.push({ pts: AimGuide.postContactPath(p.cue.slice(0, idx + 1), null, 99, 99), color: 'rgba(255,255,255,0.85)', width: 1.7, bounces: true });
+      const objPts = AimGuide.postContactPath(p.object, null, ob, 3.5);
+      if (objPts.length > 1) lines.push({ pts: objPts, color: 'rgba(255,214,102,0.95)', width: 1.7, bounces: true });
+      const defl = AimGuide.postContactPath(p.cue.slice(idx), null, cb, 2.6);
+      if (defl.length > 1) lines.push({ pts: defl, color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4], bounces: true });
+      ghost = s.ghost ? contact : null;
+    } else {
+      lines.push({ pts: AimGuide.postContactPath(p.cue, null, cb, 6), color: 'rgba(255,255,255,0.85)', width: 1.7, bounces: true });
+      ghost = null;
+    }
   } else {
     lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
     if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.5) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: !basic });
@@ -483,6 +535,7 @@ function buildScene() {
     callPockets: humanAim && gs.requiresCalledPocket,
     calledPocket: app.calledPocket,
     clock: clockScene(),
+    highlightIds: highlightedTargets(gs),
     fx: app.fx,
   };
 }

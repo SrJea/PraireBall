@@ -186,7 +186,7 @@ export class Renderer {
       }
       if (scene.highlightIds && scene.highlightIds.has(b.id)) {
         ctx.beginPath(); ctx.arc(p.x, p.y, R + 3 + 1.5 * Math.sin(t * 4), 0, 7);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(242,193,78,0.7)'; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(242,193,78,0.9)'; ctx.stroke();
       }
     }
 
