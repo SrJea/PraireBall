@@ -1,0 +1,534 @@
+// Controlador del juego: estados, entrada, reproducción de tiros, CPU y bucle de dibujo.
+import { v2, vsub, vadd, vscale, vangle, vdist, vnorm, clamp, v2angle } from './vector.js';
+import { GameState, makePlayer, MODES, modePhysics } from './game-state.js';
+import { Simulator } from './engine.js';
+import { defaultOptions } from './physics-params.js';
+import * as AimGuide from './aim-guide.js';
+import { isOnTable } from './ball.js';
+import { POCKET_NAMES } from './table.js';
+import { Renderer, clipPolyline } from './renderer.js';
+import { loadData, resolveSkin } from './data.js';
+import { resolveProfile } from './ai.js';
+import * as UI from './ui.js';
+import * as Sound from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('table');
+const renderer = new Renderer(canvas);
+
+const app = {
+  settings: UI.loadSettings(),
+  gs: null, phase: 'menu', cpu: null,
+  aim: { angle: 0, power: 0, side: 0, vertical: 0, elevation: 0 },
+  calledPocket: null,
+  playback: null, cpuAnim: null, reqId: 0, lastPlayer: -1,
+  placing: false, dragCue: null, dragAim: false,
+  guide: null, guideKey: '', lastGuideCalc: 0,
+  time: 0,
+};
+window.__cuestar = app; // depuración y pruebas
+
+const HUD_H = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-h')) || 46;
+const options = () => ({ ...defaultOptions(), squirtThrottle: app.settings.squirt ? 1 : 0 });
+const simFor = (gs) => new Simulator(gs.table, gs.physics, gs.cueSpecs, options());
+
+// ---------- Worker de IA ----------
+let worker = null, workerBroken = false;
+function getWorker() {
+  if (worker || workerBroken) return worker;
+  try {
+    worker = new Worker(new URL('./ai-worker.js', import.meta.url), { type: 'module' });
+    worker.onerror = () => { workerBroken = true; worker = null; };
+  } catch { workerBroken = true; worker = null; }
+  return worker;
+}
+function requestPlan(gs, profile) {
+  const id = ++app.reqId;
+  return new Promise((resolve, reject) => {
+    const w = getWorker();
+    const fallback = async () => {
+      const { chooseShot } = await import('./ai.js');
+      setTimeout(() => { try { resolve({ id, plan: chooseShot(gs.clone(), profile, { options: options(), timeBudgetMs: 2500 }) }); } catch (e) { reject(e); } }, 30);
+    };
+    if (!w) { fallback(); return; }
+    const onMsg = (e) => {
+      if (e.data.id !== id) return;
+      w.removeEventListener('message', onMsg);
+      if (e.data.error) { console.warn(e.data.error); fallback(); } else resolve({ id, plan: e.data.plan });
+    };
+    w.addEventListener('message', onMsg);
+    w.postMessage({ id, state: JSON.parse(JSON.stringify(gs)), profile, options: options() });
+  });
+}
+
+// ---------- Inicio / fin ----------
+function applySkin() {
+  const { skin, img } = resolveSkin(app.settings.skin);
+  renderer.configure({ skin, skinImg: img });
+}
+function layoutConfig() {
+  const sideM = clamp(Math.round(window.innerWidth * 0.075), 58, 84);
+  return { hudH: HUD_H(), sideM };
+}
+
+function startGame(cfg) {
+  Sound.unlockAudio();
+  const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
+  app.gs = new GameState(cfg.mode, players);
+  app.cpu = cfg.cpu ? resolveProfile(cfg.cpu) : null;
+  app.lastPlayer = -1;
+  $('menu').hidden = true;
+  renderer.configure({ mode: cfg.mode, ...layoutConfig() });
+  applySkin();
+  app.aim = { angle: 0, power: 0, side: 0, vertical: 0, elevation: 0 };
+  beginTurn();
+}
+
+function toMenu() {
+  app.reqId++; app.phase = 'menu'; app.playback = null; app.cpuAnim = null;
+  UI.thinking(false); UI.hint(''); UI.ffHint(false); UI.closeDialog();
+  setControls(false);
+  $('hud').hidden = true; $('menu').hidden = false;
+}
+
+function setControls(on) {
+  for (const id of ['power', 'wheel', 'spin-btn']) $(id).hidden = !on;
+}
+
+function defaultAim() {
+  const gs = app.gs;
+  const cue = gs.cueBall.pos;
+  const ts = gs.legalTargets.map((id) => gs.ball(id)).filter((b) => b && isOnTable(b))
+    .sort((a, b) => vdist(a.pos, cue) - vdist(b.pos, cue));
+  const t = ts[0];
+  return t ? vangle(vsub(t.pos, cue)) : 0;
+}
+
+function beginTurn() {
+  const gs = app.gs;
+  UI.updateHUD(gs);
+  if (gs.frameOver) return showGameOver();
+  const cur = gs.players[gs.current];
+  if (gs.pendingDecision.kind === 'snookerFoul') {
+    const fb = gs.pendingDecision.freeBallAvailable;
+    if (cur.isCPU) {
+      gs.resolveSnookerFoulDecision(true, fb);
+      UI.toast(`${cur.name} juega${fb ? ' con bola libre' : ''}`);
+      return beginTurn();
+    }
+    app.phase = 'decision'; setControls(false); UI.hint('');
+    const buttons = [
+      { label: 'Jugar', primary: true, onClick: () => { gs.resolveSnookerFoulDecision(true, false); beginTurn(); } },
+    ];
+    if (fb) buttons.push({ label: 'Bola libre', primary: true, onClick: () => { gs.resolveSnookerFoulDecision(true, true); beginTurn(); } });
+    buttons.push({ label: 'Que repita', onClick: () => { gs.resolveSnookerFoulDecision(false, false); beginTurn(); } });
+    UI.dialog('Falta del rival', `${cur.name}, ¿cómo continúas?${fb ? '\nLa blanca está snookerada: puedes pedir bola libre.' : ''}`, buttons);
+    return undefined;
+  }
+  if (app.lastPlayer !== gs.current) {
+    app.aim.side = 0; app.aim.vertical = 0; app.aim.elevation = 0;
+    if (app.lastPlayer !== -1) UI.toast(`Turno de ${cur.name}`);
+    app.lastPlayer = gs.current;
+  }
+  app.aim.power = 0;
+  app.calledPocket = null;
+  app.guideKey = '';
+  if (cur.isCPU) {
+    app.phase = 'cpu'; setControls(false); startCPU();
+  } else {
+    app.phase = 'aim'; setControls(true);
+    app.aim.angle = defaultAim();
+    updatePowerUI(); updateWheelUI(); spinUI.redrawMini();
+    UI.hint(turnHint());
+  }
+  return undefined;
+}
+
+function turnHint() {
+  const gs = app.gs;
+  if (gs.requiresCalledPocket) return 'Toca la tronera donde cantas la 8';
+  switch (gs.ballInHand) {
+    case 'anywhere': return 'Bola en mano: arrastra la blanca a cualquier punto';
+    case 'behindHeadString': return 'Bola en mano: colócala detrás de la línea de cabecera';
+    case 'inD': return 'Coloca la blanca dentro de la D';
+    default: return gs.freeBall ? 'Bola libre: puedes tocar cualquier bola' : '';
+  }
+}
+
+function showGameOver() {
+  const gs = app.gs;
+  app.phase = 'over'; setControls(false); UI.hint('');
+  const w = gs.players[gs.winner ?? 0];
+  const l = gs.lastReport;
+  const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
+    + (gs.isSnooker ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
+    + `Partidas ganadas: ${gs.players[0].name} ${gs.players[0].framesWon} - ${gs.players[1].framesWon} ${gs.players[1].name}`;
+  UI.dialog(`${w.name} gana`, text, [
+    { label: 'Otra partida', primary: true, onClick: () => { gs.nextFrame(); app.lastPlayer = -1; beginTurn(); } },
+    { label: 'Menú', onClick: toMenu },
+  ]);
+}
+
+// ---------- CPU ----------
+function startCPU() {
+  const gs = app.gs, prof = app.cpu || resolveProfile('media');
+  UI.thinking(true); UI.hint('');
+  const t0 = performance.now();
+  const myReq = app.reqId + 1;
+  requestPlan(gs, prof).then(({ id, plan }) => {
+    if (id !== app.reqId || app.phase !== 'cpu') return;
+    const wait = Math.max(0, 900 / prof.speed - (performance.now() - t0));
+    setTimeout(() => {
+      if (id !== app.reqId || app.phase !== 'cpu') return;
+      UI.thinking(false);
+      beginCPUAnim(plan, prof);
+    }, wait);
+  }).catch((e) => { console.error(e); UI.thinking(false); });
+  void myReq;
+}
+
+function beginCPUAnim(plan, prof) {
+  const gs = app.gs;
+  if (plan.cuePos) {
+    const i = gs.cueIndex;
+    gs.balls[i] = { ...gs.balls[i], pos: plan.cuePos };
+  }
+  let to = plan.shot.angle;
+  let from = defaultAim();
+  while (to - from > Math.PI) to -= 2 * Math.PI;
+  while (to - from < -Math.PI) to += 2 * Math.PI;
+  app.aim.side = plan.shot.side; app.aim.vertical = plan.shot.vertical; app.aim.elevation = plan.shot.elevation;
+  app.aim.angle = from; app.aim.power = 0;
+  const k = 1 / prof.speed;
+  app.cpuAnim = { t0: app.time, from, to, aimDur: 0.8 * k, pullDur: 0.6 * k, plan, stage: 'aim' };
+  app.phase = 'cpuAim';
+}
+
+function updateCPUAnim() {
+  const a = app.cpuAnim;
+  if (!a) return;
+  const t = app.time - a.t0;
+  if (a.stage === 'aim') {
+    const u = clamp(t / a.aimDur, 0, 1);
+    const e = u * u * (3 - 2 * u);
+    app.aim.angle = a.from + (a.to - a.from) * e;
+    if (u >= 1) { a.stage = 'pull'; a.t0 = app.time; }
+  } else if (a.stage === 'pull') {
+    const u = clamp(t / a.pullDur, 0, 1);
+    app.aim.power = a.plan.shot.power * u;
+    if (u >= 1) {
+      a.stage = 'hold'; a.t0 = app.time;
+    }
+  } else if (a.stage === 'hold' && t > 0.15) {
+    app.cpuAnim = null;
+    shoot({ ...a.plan.shot }, a.plan.calledPocket);
+  }
+}
+
+// ---------- Tiro ----------
+function shoot(shot, calledPocket) {
+  const gs = app.gs;
+  const res = simFor(gs).simulate(gs.balls, shot, gs.cueIndex, { recordFrames: true });
+  app.playback = {
+    res, shot, calledPocket, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
+    started: false, ev: 0, fi: 0, lastTime: app.time,
+  };
+  app.phase = 'playing';
+  setControls(false); UI.hint(''); UI.ffHint(true);
+}
+
+function tryShoot() {
+  const gs = app.gs;
+  const a = app.aim;
+  if (gs.ballInHand !== 'none' && !gs.isValidCuePlacement(gs.cueBall.pos)) {
+    UI.toast('Posición de la blanca no válida', true); a.power = 0; updatePowerUI(); return;
+  }
+  if (gs.requiresCalledPocket && app.calledPocket == null) {
+    UI.toast('Toca una tronera para cantar la 8', true); a.power = 0; updatePowerUI(); return;
+  }
+  shoot({ angle: a.angle, power: a.power, side: a.side, vertical: a.vertical, elevation: a.elevation }, app.calledPocket);
+}
+
+function stepPlayback(dtReal) {
+  const pb = app.playback;
+  if (!pb) return;
+  if (!pb.started) {
+    const u = (app.time - pb.stroke.t0) / 0.09;
+    if (u < 1) { app.aim.power = pb.stroke.pull * (1 - u * u); return; }
+    app.aim.power = 0; pb.started = true;
+    Sound.soundCue(pb.shot.power);
+  }
+  const last = pb.ev >= pb.res.events.length;
+  pb.simT += dtReal * (last ? Math.max(pb.speed, 3) : pb.speed);
+  const evs = pb.res.events;
+  while (pb.ev < evs.length && evs[pb.ev].time <= pb.simT) {
+    const e = evs[pb.ev++];
+    if (e.type === 'ballBall') Sound.soundBall(e.speed);
+    else if (e.type === 'cushion') Sound.soundCushion(e.speed);
+    else Sound.soundPocket();
+  }
+  if (pb.simT >= pb.res.duration + 0.15) finishPlayback();
+}
+
+function finishPlayback() {
+  const pb = app.playback;
+  app.playback = null;
+  UI.ffHint(false);
+  const gs = app.gs;
+  const report = gs.apply(pb.res, pb.calledPocket);
+  for (const m of report.messages) UI.toast(m, report.foul);
+  if (report.foul && !report.messages.length) UI.toast('Falta', true);
+  app.aim.power = 0;
+  beginTurn();
+}
+
+// ---------- Escena ----------
+function sceneBalls() {
+  const pb = app.playback;
+  const gs = app.gs;
+  if (pb && pb.started) {
+    const fr = pb.res.frames;
+    while (pb.fi < fr.length - 2 && fr[pb.fi + 1].time <= pb.simT) pb.fi++;
+    const f0 = fr[pb.fi], f1 = fr[Math.min(pb.fi + 1, fr.length - 1)];
+    const span = f1.time - f0.time;
+    const u = span > 1e-9 ? clamp((pb.simT - f0.time) / span, 0, 1) : 0;
+    return pb.balls.map((b, i) => {
+      const a = f0.positions[i], c = f1.positions[i];
+      const o0 = f0.orientations[i], o1 = f1.orientations[i];
+      let w = o0.w * o1.w + o0.x * o1.x + o0.y * o1.y + o0.z * o1.z;
+      const sg = w < 0 ? -1 : 1;
+      let q = { w: o0.w + (sg * o1.w - o0.w) * u, x: o0.x + (sg * o1.x - o0.x) * u, y: o0.y + (sg * o1.y - o0.y) * u, z: o0.z + (sg * o1.z - o0.z) * u };
+      const l = Math.hypot(q.w, q.x, q.y, q.z) || 1;
+      q = { w: q.w / l, x: q.x / l, y: q.y / l, z: q.z / l };
+      return {
+        id: b.id, kind: b.kind, visible: f0.onTable[i] && (pb.simT < pb.res.duration + 1),
+        pos: v2(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u), orientation: q,
+      };
+    });
+  }
+  return gs.balls.map((b) => ({ id: b.id, kind: b.kind, visible: isOnTable(b), pos: b.pos, orientation: b.orientation }));
+}
+
+function guideFor() {
+  const gs = app.gs, s = app.settings, a = app.aim;
+  if (app.phase !== 'aim' || app.dragCue) return null;
+  const cue = gs.cueBall;
+  const key = [a.angle.toFixed(5), a.power.toFixed(3), a.side.toFixed(3), a.vertical.toFixed(3), a.elevation, cue.pos.x.toFixed(4), cue.pos.y.toFixed(4),
+    s.guide, s.cueBounces, s.objBounces, s.squirt, gs.balls.length, gs.snookerPhase.kind].join('|');
+  const now = performance.now();
+  if (key === app.guideKey && app.guide) return app.guide;
+  const physical = s.guide === 'physical';
+  if (physical && app.guide && now - app.lastGuideCalc < 80 && app.guideMode === 'physical') return app.guide;
+  app.guideKey = key; app.lastGuideCalc = now; app.guideMode = s.guide;
+  const lines = [];
+  let ghost = null;
+  const basic = s.guide === 'basic';
+  const cb = s.guide === 'extended' ? s.cueBounces : 0;
+  const ob = s.guide === 'extended' ? s.objBounces : 0;
+  const g = AimGuide.geometric(gs, a.angle, cb, ob);
+  if (s.ghost) ghost = g.ghost;
+  if (physical) {
+    const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
+    const p = AimGuide.physical(gs, shot, options(), 4);
+    lines.push({ pts: p.cue, color: 'rgba(255,255,255,0.85)', width: 1.7 });
+    if (p.object.length > 1) lines.push({ pts: p.object, color: 'rgba(255,214,102,0.95)', width: 1.7 });
+  } else {
+    lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, dash: basic ? [] : [] });
+    if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.5) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7 });
+    if (g.cueDeflection.length) lines.push({ pts: basic ? clipPolyline(g.cueDeflection, 0.22) : g.cueDeflection, color: 'rgba(255,255,255,0.55)', width: 1.3, dash: [4, 4] });
+  }
+  app.guide = { lines, ghost };
+  return app.guide;
+}
+
+function buildScene() {
+  const gs = app.gs;
+  const cueB = gs.cueBall;
+  const R = gs.R;
+  const showCue = (app.phase === 'aim' || app.phase === 'cpuAim' || (app.phase === 'playing' && app.playback && !app.playback.started)) && isOnTable(cueB);
+  const humanAim = app.phase === 'aim';
+  const placingActive = humanAim && gs.ballInHand !== 'none';
+  return {
+    time: app.time,
+    balls: sceneBalls(),
+    cue: showCue ? { pos: cueB.pos, angle: app.aim.angle, pull: app.aim.power * 0.2, lateral: app.aim.side * R * 0.5 } : null,
+    guide: humanAim ? guideFor() : null,
+    zone: placingActive ? gs.ballInHand : 'none',
+    placing: placingActive && !!app.dragCue,
+    placeValid: gs.isValidCuePlacement(cueB.pos),
+    callPockets: humanAim && gs.requiresCalledPocket,
+    calledPocket: app.calledPocket,
+  };
+}
+
+// ---------- Bucle ----------
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  app.time += dt;
+  if (app.gs && app.phase !== 'menu') {
+    if (app.phase === 'playing') stepPlayback(dt);
+    else if (app.phase === 'cpuAim') updateCPUAnim();
+    if (app.phase === 'aim' || app.phase === 'cpuAim' || app.phase === 'playing') {
+      if (app.phase !== 'playing') { /* sin pila */ }
+    }
+    if (app.gs) renderer.draw(buildScene());
+  } else {
+    renderer.draw({ time: app.time, balls: [], cue: null, guide: null, zone: 'none' });
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- Entrada: mesa ----------
+function localXY(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function clampToZone(p) {
+  const gs = app.gs, R = gs.R, t = gs.table, m = gs.markings;
+  let q = v2(clamp(p.x, -t.halfLength + R, t.halfLength - R), clamp(p.y, -t.halfWidth + R, t.halfWidth - R));
+  if (gs.ballInHand === 'behindHeadString') q = v2(Math.min(q.x, m.headStringX), q.y);
+  if (gs.ballInHand === 'inD') {
+    q = v2(Math.min(q.x, m.baulkLineX), q.y);
+    const c = m.brownSpot, d = vsub(q, c), l = Math.hypot(d.x, d.y);
+    if (l > m.dRadius - 1e-4) q = vadd(c, vscale(d, (m.dRadius - 1e-4) / l));
+  }
+  return q;
+}
+function setAimToward(w) {
+  const cue = app.gs.cueBall.pos;
+  if (vdist(w, cue) < app.gs.R * 1.2) return;
+  app.aim.angle = vangle(vsub(w, cue));
+  updateWheelUI();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  Sound.unlockAudio();
+  if (app.phase === 'playing' && app.playback) { app.playback.speed = app.playback.speed === 1 ? 4 : 1; return; }
+  if (app.phase !== 'aim') return;
+  const gs = app.gs;
+  const sp = localXY(e), w = renderer.s2w(sp.x, sp.y);
+  if (gs.requiresCalledPocket) {
+    let best = null, bd = Infinity;
+    for (const pk of gs.table.pockets) {
+      const c = renderer.w2s(pk.center);
+      const d = Math.hypot(c.x - sp.x, c.y - sp.y);
+      if (d < bd) { bd = d; best = pk; }
+    }
+    if (best && bd < Math.max(36, 0.2 * renderer.s)) {
+      app.calledPocket = best.id; UI.toast('Cantada: ' + POCKET_NAMES[best.id]); return;
+    }
+  }
+  canvas.setPointerCapture(e.pointerId);
+  const cue = gs.cueBall;
+  if (gs.ballInHand !== 'none' && vdist(w, cue.pos) < Math.max(2.4 * gs.R, 26 / renderer.s)) {
+    app.dragCue = { off: vsub(cue.pos, w) };
+    return;
+  }
+  app.dragAim = true;
+  setAimToward(w);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const sp = localXY(e), w = renderer.s2w(sp.x, sp.y);
+  if (app.dragCue && app.phase === 'aim') {
+    const gs = app.gs, i = gs.cueIndex;
+    gs.balls[i] = { ...gs.balls[i], pos: clampToZone(vadd(w, app.dragCue.off)) };
+  } else if (app.dragAim && app.phase === 'aim') setAimToward(w);
+});
+const endDrag = () => { app.dragCue = null; app.dragAim = false; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('wheel', (e) => {
+  if (app.phase !== 'aim') return;
+  e.preventDefault();
+  app.aim.angle += -Math.sign(e.deltaY) * 0.0015; updateWheelUI();
+}, { passive: false });
+window.addEventListener('keydown', (e) => {
+  if (app.phase !== 'aim') return;
+  if (e.key === 'ArrowLeft') { app.aim.angle += 0.002; updateWheelUI(); }
+  if (e.key === 'ArrowRight') { app.aim.angle -= 0.002; updateWheelUI(); }
+});
+
+// ---------- Entrada: barra de potencia ----------
+const track = $('power-track');
+function updatePowerUI() {
+  const p = app.aim.power * 100;
+  $('power-fill').style.height = p + '%';
+  $('power-handle').style.top = p + '%';
+}
+let powerDrag = false;
+function powerFrom(e) {
+  const r = track.getBoundingClientRect();
+  app.aim.power = clamp((e.clientY - r.top) / r.height, 0, 1);
+  updatePowerUI();
+}
+track.addEventListener('pointerdown', (e) => {
+  if (app.phase !== 'aim') return;
+  Sound.unlockAudio();
+  powerDrag = true; track.setPointerCapture(e.pointerId); powerFrom(e);
+});
+track.addEventListener('pointermove', (e) => { if (powerDrag) powerFrom(e); });
+const powerEnd = () => {
+  if (!powerDrag) return;
+  powerDrag = false;
+  if (app.phase !== 'aim') return;
+  if (app.aim.power > 0.04) tryShoot(); else { app.aim.power = 0; updatePowerUI(); }
+};
+track.addEventListener('pointerup', powerEnd);
+track.addEventListener('pointercancel', () => { powerDrag = false; app.aim.power = 0; updatePowerUI(); });
+
+// ---------- Entrada: rueda de puntería fina ----------
+const wheel = $('wheel-ticks');
+let wheelY = null;
+function updateWheelUI() { wheel.style.setProperty('--off', ((app.aim.angle * 9000) % 10).toFixed(1) + 'px'); }
+wheel.addEventListener('pointerdown', (e) => { if (app.phase === 'aim') { wheelY = e.clientY; wheel.setPointerCapture(e.pointerId); } });
+wheel.addEventListener('pointermove', (e) => {
+  if (wheelY == null || app.phase !== 'aim') return;
+  app.aim.angle += (wheelY - e.clientY) * 0.0004;
+  wheelY = e.clientY; updateWheelUI();
+});
+wheel.addEventListener('pointerup', () => { wheelY = null; });
+wheel.addEventListener('pointercancel', () => { wheelY = null; });
+
+// ---------- UI global ----------
+const settingsUI = UI.initSettings(() => app.settings, (k) => {
+  if (k === 'skin') applySkin();
+  if (k === 'sound') Sound.audioState.enabled = app.settings.sound;
+  app.guideKey = '';
+});
+const spinUI = UI.initSpinModal(() => app.aim, () => { spinUI.redrawMini(); app.guideKey = ''; });
+$('spin-btn').addEventListener('click', () => { if (app.phase === 'aim') spinUI.open(); });
+$('btn-settings').onclick = () => settingsUI.open();
+$('btn-menu').onclick = () => {
+  UI.dialog('¿Volver al menú?', 'Se perderá la partida actual.', [
+    { label: 'Cancelar' }, { label: 'Menú', primary: true, onClick: toMenu },
+  ]);
+};
+UI.initCredits();
+
+function onResize() {
+  renderer.configure(layoutConfig());
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize, 150));
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+(async function boot() {
+  Sound.audioState.enabled = app.settings.sound;
+  await loadData();
+  if (!app.settings.skin || !resolveSkin(app.settings.skin).skin) app.settings.skin = 'classic-green';
+  UI.initMenu(startGame, () => settingsUI.open());
+  renderer.configure({ mode: 'eightBall', ...layoutConfig() });
+  applySkin();
+  requestAnimationFrame(frame);
+  // Calentar el JIT con un saque durante el menú
+  setTimeout(() => {
+    try {
+      const g = new GameState('eightBall', [makePlayer('a'), makePlayer('b')], 3);
+      const rack = g.balls.filter((b) => b.id !== 0).sort((a, b) => a.pos.x - b.pos.x)[0];
+      simFor(g).simulate(g.balls, { angle: vangle(vsub(rack.pos, g.cueBall.pos)), power: 1, side: 0, vertical: 0, elevation: 0 }, g.cueIndex, { recordFrames: false });
+    } catch (e) { console.warn(e); }
+  }, 600);
+})();
+export { modePhysics, MODES, v2angle, vnorm };

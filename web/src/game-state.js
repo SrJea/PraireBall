@@ -1,0 +1,231 @@
+// Estado de una partida (portado de GameState.swift).
+import { v2, vdist, vnorm, vsub, v2angle } from './vector.js';
+import { isOnTable, cueBall, SNOOKER_COLOURS, isRed, snookerColour } from './ball.js';
+import {
+  SPEC_POOL9, SPEC_SNOOKER12, SPEC_HEYBALL, makeTableGeometry, makeMarkings,
+} from './table.js';
+import { BALL_POOL, BALL_SNOOKER, CUE_POOL, CUE_SNOOKER } from './physics-params.js';
+import * as Racks from './racks.js';
+import { snookerMethods } from './snooker-rules.js';
+import { poolMethods } from './pool-rules.js';
+
+export const MODES = {
+  snooker15: { id: 'snooker15', title: 'Snooker 15 rojas', subtitle: 'Mesa de 12 pies, reglas WPBSA', isSnooker: true, spec: SPEC_SNOOKER12 },
+  snooker6: { id: 'snooker6', title: 'Snooker 6 rojas', subtitle: 'Formato rápido de 6 rojas', isSnooker: true, spec: SPEC_SNOOKER12 },
+  eightBall: { id: 'eightBall', title: '8 Bolas clásico', subtitle: 'Lisas y rayadas, cantar tronera de la 8', isSnooker: false, spec: SPEC_POOL9 },
+  nineBall: { id: 'nineBall', title: '9 Bolas', subtitle: 'Toca siempre la bola más baja', isSnooker: false, spec: SPEC_POOL9 },
+  heyball: { id: 'heyball', title: 'Heyball', subtitle: '8 bolas chino, troneras estrechas', isSnooker: false, spec: SPEC_HEYBALL },
+};
+export const MODE_IDS = Object.keys(MODES);
+export const modePhysics = (mode) => (MODES[mode].isSnooker ? BALL_SNOOKER : BALL_POOL);
+export const modeCue = (mode) => (MODES[mode].isSnooker ? CUE_SNOOKER : CUE_POOL);
+
+const tableCache = new Map();
+const markCache = new Map();
+export function tableFor(mode) {
+  if (!tableCache.has(mode)) tableCache.set(mode, makeTableGeometry(MODES[mode].spec));
+  return tableCache.get(mode);
+}
+export function markingsFor(mode) {
+  if (!markCache.has(mode)) markCache.set(mode, makeMarkings(MODES[mode].spec));
+  return markCache.get(mode);
+}
+
+export const groupContains = (g, n) => (g === 'solids' ? n >= 1 && n <= 7 : n >= 9 && n <= 15);
+export const groupOpposite = (g) => (g === 'solids' ? 'stripes' : 'solids');
+export const groupName = (g) => (g === 'solids' ? 'Lisas' : 'Rayadas');
+
+export const makePlayer = (name, isCPU = false) => ({
+  name, isCPU, score: 0, framesWon: 0, group: null, consecutiveFouls: 0, highestBreak: 0,
+});
+
+export class GameState {
+  constructor(mode, players, seed = Math.floor(Math.random() * 2 ** 31) + 1) {
+    this.mode = mode;
+    this.players = players;
+    this.rackSeed = seed;
+    this.balls = [];
+    this.current = 0;
+    this.breaker = 0;
+    this.isBreakShot = true;
+    this.ballInHand = MODES[mode].isSnooker ? 'inD' : 'behindHeadString';
+    this.pendingDecision = { kind: 'none', freeBallAvailable: false };
+    this.frameOver = false;
+    this.winner = null;
+    this.frameNumber = 1;
+    this.tableOpen = true;
+    this.snookerPhase = { kind: 'red', colour: 0 };
+    this.freeBall = false;
+    this.currentBreak = 0;
+    this.respottedBlack = false;
+    this.lastReport = null;
+    this.rack();
+  }
+
+  static restore(obj) {
+    return Object.setPrototypeOf(structuredClone(obj), GameState.prototype);
+  }
+  clone() { return GameState.restore(this); }
+
+  get isSnooker() { return MODES[this.mode].isSnooker; }
+  get table() { return tableFor(this.mode); }
+  get markings() { return markingsFor(this.mode); }
+  get physics() { return modePhysics(this.mode); }
+  get cueSpecs() { return modeCue(this.mode); }
+  get R() { return this.physics.R; }
+
+  rack() {
+    const m = this.markings, R = this.R;
+    let list;
+    switch (this.mode) {
+      case 'snooker15': list = Racks.snooker(m, R, 15); break;
+      case 'snooker6': list = Racks.snooker(m, R, 6); break;
+      case 'nineBall': list = Racks.nineBall(m, R, this.rackSeed); break;
+      default: list = Racks.eightBall(m, R, this.rackSeed);
+    }
+    const cueStart = this.isSnooker
+      ? v2(m.baulkLineX - m.dRadius * 0.5, m.dRadius * 0.4)
+      : v2(m.headStringX - 0.1, 0);
+    list.push(cueBall(cueStart));
+    this.balls = list.sort((a, b) => a.id - b.id);
+    this.isBreakShot = true;
+    this.ballInHand = this.isSnooker ? 'inD' : 'behindHeadString';
+    this.tableOpen = true;
+    this.snookerPhase = { kind: 'red', colour: 0 };
+    this.freeBall = false;
+    this.currentBreak = 0;
+    this.respottedBlack = false;
+    this.frameOver = false;
+    this.winner = null;
+    this.pendingDecision = { kind: 'none', freeBallAvailable: false };
+    for (const p of this.players) {
+      p.group = null;
+      p.consecutiveFouls = 0;
+      if (this.isSnooker) p.score = 0;
+    }
+  }
+
+  nextFrame() {
+    this.frameNumber += 1;
+    this.rackSeed = (Math.imul(this.rackSeed, 1664525) + 1013904223) >>> 1;
+    this.breaker = 1 - this.breaker;
+    this.current = this.breaker;
+    this.rack();
+  }
+
+  // --- Consultas ---
+  get cueIndex() { return this.balls.findIndex((b) => b.id === 0); }
+  get cueBall() { return this.balls[this.cueIndex]; }
+  indexOf(id) { return this.balls.findIndex((b) => b.id === id); }
+  ball(id) { return this.balls.find((b) => b.id === id) || null; }
+  get objectBallsOnTable() { return this.balls.filter((b) => b.id !== 0 && isOnTable(b)); }
+  get redsOnTable() { return this.balls.filter((b) => isRed(b) && isOnTable(b)).length; }
+
+  get snookerPointsRemaining() {
+    let colours = 0;
+    for (const b of this.balls) if (isOnTable(b) && snookerColour(b) != null) colours += snookerColour(b);
+    const reds = this.redsOnTable;
+    switch (this.snookerPhase.kind) {
+      case 'red': return reds * 8 + colours;
+      case 'colour': return 7 + reds * 8 + colours;
+      default: return colours;
+    }
+  }
+
+  get legalTargets() {
+    const onT = (b) => isOnTable(b);
+    switch (this.mode) {
+      case 'snooker15':
+      case 'snooker6': {
+        let ids;
+        const ph = this.snookerPhase;
+        if (ph.kind === 'red') ids = this.balls.filter((b) => isRed(b) && onT(b)).map((b) => b.id);
+        else if (ph.kind === 'colour') ids = this.balls.filter((b) => snookerColour(b) != null && onT(b)).map((b) => b.id);
+        else ids = [ph.colour];
+        if (this.freeBall) ids = ids.concat(this.balls.filter((b) => snookerColour(b) != null && onT(b)).map((b) => b.id));
+        return [...new Set(ids)].sort((a, b) => a - b);
+      }
+      case 'nineBall': {
+        const ids = this.objectBallsOnTable.map((b) => b.id);
+        return ids.length ? [Math.min(...ids)] : [];
+      }
+      default: {
+        const ids = this.objectBallsOnTable.map((b) => b.id);
+        if (this.isBreakShot) return ids;
+        const g = this.players[this.current].group;
+        if (!g || this.tableOpen) return ids.filter((n) => n !== 8);
+        const mine = ids.filter((n) => groupContains(g, n));
+        return mine.length ? mine : [8];
+      }
+    }
+  }
+
+  get isShootingEight() {
+    if (!(this.mode === 'eightBall' || this.mode === 'heyball') || this.tableOpen || this.isBreakShot) return false;
+    const g = this.players[this.current].group;
+    if (!g) return false;
+    return !this.objectBallsOnTable.some((b) => groupContains(g, b.id));
+  }
+  get requiresCalledPocket() { return this.mode === 'eightBall' && this.isShootingEight; }
+
+  isValidCuePlacement(p) {
+    const R = this.R;
+    if (!this.table.isInsidePlayfield(p, R)) return false;
+    for (const b of this.balls) if (b.id !== 0 && isOnTable(b) && vdist(b.pos, p) < 2 * R + 1e-4) return false;
+    switch (this.ballInHand) {
+      case 'none': case 'anywhere': return true;
+      case 'behindHeadString': return this.markings.isBehindHeadString(p);
+      case 'inD': return this.markings.isInD(p);
+    }
+    return true;
+  }
+
+  // --- Aplicar resultado ---
+  apply(result, calledPocket = null) {
+    const before = this.balls;
+    this.balls = result.finalBalls.map((b) => {
+      const c = { ...b, vel: v2(0, 0), spin: { x: 0, y: 0, z: 0 } };
+      if (isOnTable(c)) c.state = 0;
+      return c;
+    });
+    let report;
+    switch (this.mode) {
+      case 'snooker15': case 'snooker6': report = this.applySnooker(result); break;
+      case 'nineBall': report = this.applyNineBall(result, before); break;
+      default: report = this.applyEightBall(result, calledPocket, before);
+    }
+    report.pottedIDs = result.pocketedIDs;
+    this.isBreakShot = false;
+    if (report.frameOver) {
+      this.frameOver = true;
+      this.winner = report.winner;
+      if (report.winner != null) this.players[report.winner].framesWon += 1;
+    }
+    this.lastReport = report;
+    return report;
+  }
+
+  respotPoolBall(id) {
+    const i = this.indexOf(id);
+    if (i < 0) return;
+    let p = this.markings.footSpot;
+    const step = this.R * 0.25;
+    while (!this.isFree(p, id) && p.x < this.table.halfLength - this.R) p = v2(p.x + step, p.y);
+    if (!this.isFree(p, id)) {
+      p = this.markings.footSpot;
+      while (!this.isFree(p, id) && p.x > -this.table.halfLength + this.R) p = v2(p.x - step, p.y);
+    }
+    this.balls[i] = { ...this.balls[i], pos: p, state: 0, pocket: null };
+  }
+
+  isFree(p, ignoringId) {
+    for (const b of this.balls) {
+      if (b.id !== ignoringId && isOnTable(b) && vdist(b.pos, p) < 2 * this.R + 1e-4) return false;
+    }
+    return true;
+  }
+
+  switchTurn() { this.current = 1 - this.current; }
+}
+Object.assign(GameState.prototype, snookerMethods, poolMethods);
+export { SNOOKER_COLOURS, vnorm, vsub, v2angle };

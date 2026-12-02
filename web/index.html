@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1f17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Cuestar - Billar y Snooker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="table"></canvas>
+
+  <header id="hud" hidden>
+    <div class="pcard" id="p0"></div>
+    <div id="hud-center"></div>
+    <div class="pcard" id="p1"></div>
+    <div id="hud-btns">
+      <button id="btn-settings" class="chip" type="button">Ajustes</button>
+      <button id="btn-menu" class="chip" type="button">Menú</button>
+    </div>
+  </header>
+
+  <div id="power" class="control" hidden>
+    <div id="power-track"><div id="power-fill"></div><div id="power-handle"></div></div>
+    <div id="power-label">POTENCIA</div>
+  </div>
+
+  <div id="wheel" class="control" hidden>
+    <div id="wheel-ticks"></div>
+    <div id="wheel-label">PUNTERÍA</div>
+  </div>
+
+  <button id="spin-btn" class="control" type="button" aria-label="Efecto" hidden><canvas id="spin-mini" width="96" height="96"></canvas></button>
+
+  <div id="hint" hidden></div>
+  <div id="toasts"></div>
+  <div id="thinking" hidden><span class="dots"></span>La CPU está pensando…</div>
+  <div id="ff-hint" hidden>Toca para acelerar</div>
+
+  <section id="menu" class="screen">
+    <div class="menu-inner">
+      <h1>CUESTAR</h1>
+      <p class="tag">Billar y snooker con física realista</p>
+      <div class="menu-grid">
+        <div class="menu-col">
+          <h2>Modo de juego</h2>
+          <div id="mode-list"></div>
+        </div>
+        <div class="menu-col">
+          <h2>Oponente</h2>
+          <div id="opp-list" class="seg"></div>
+          <h2>Nombres</h2>
+          <div class="names">
+            <input id="name0" maxlength="14" placeholder="Jugador 1" autocomplete="off">
+            <input id="name1" maxlength="14" placeholder="Jugador 2" autocomplete="off">
+          </div>
+          <div class="menu-actions">
+            <button id="btn-play" class="primary big" type="button">Jugar</button>
+            <button id="btn-menu-settings" class="secondary" type="button">Ajustes</button>
+            <button id="btn-credits" class="secondary" type="button">Créditos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="screen modal" hidden>
+    <div class="panel">
+      <h2>Ajustes</h2>
+      <div class="row"><label>Guía de apuntado</label><div class="seg" id="set-guide"></div></div>
+      <div class="row" id="row-bounces"><label>Rebotes de la blanca</label><div class="seg" id="set-cuebounce"></div></div>
+      <div class="row" id="row-bounces2"><label>Rebotes de la bola objetivo</label><div class="seg" id="set-objbounce"></div></div>
+      <div class="row skinrow"><label>Mesa (skin)</label><div id="set-skins"></div></div>
+      <div class="row"><label>Squirt (desvío por efecto lateral)</label><div class="seg" id="set-squirt"></div></div>
+      <div class="row"><label>Mostrar bola fantasma</label><div class="seg" id="set-ghost"></div></div>
+      <div class="row"><label>Sonido</label><div class="seg" id="set-sound"></div></div>
+      <div id="skin-credit"></div>
+      <div class="actions"><button id="set-close" class="primary" type="button">Cerrar</button></div>
+    </div>
+  </section>
+
+  <section id="spin-modal" class="screen modal" hidden>
+    <div class="panel spin-panel">
+      <h2>Efecto y elevación</h2>
+      <div class="spin-body">
+        <canvas id="spin-big" width="480" height="480"></canvas>
+        <div class="spin-side">
+          <p id="spin-readout"></p>
+          <label for="elev">Elevación del taco: <b id="elev-val">0</b>º</label>
+          <input id="elev" type="range" min="0" max="35" step="1" value="0">
+          <div class="actions">
+            <button id="spin-reset" class="secondary" type="button">Centrar</button>
+            <button id="spin-ok" class="primary" type="button">Listo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="credits" class="screen modal" hidden>
+    <div class="panel">
+      <h2>Créditos</h2>
+      <div id="credits-body"></div>
+      <div class="actions"><button id="credits-close" class="primary" type="button">Cerrar</button></div>
+    </div>
+  </section>
+
+  <section id="dialog" class="screen modal" hidden>
+    <div class="panel dlg">
+      <h2 id="dlg-title"></h2>
+      <p id="dlg-text"></p>
+      <div class="actions" id="dlg-actions"></div>
+    </div>
+  </section>
+
+  <div id="rotate" hidden>
+    <div class="rot-icon"></div>
+    <p>Gira el móvil</p>
+    <small>Cuestar se juega en horizontal</small>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
