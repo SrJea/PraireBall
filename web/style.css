@@ -155,3 +155,6 @@ button:active { filter: brightness(0.9); }
   background: linear-gradient(90deg, #59d98a, #f2c14e); border-radius: 0 2px 2px 0; }
 .pcard.hurry::after { background: #ff5a4f; animation: hurry 0.5s ease-in-out infinite alternate; }
 @keyframes hurry { from { opacity: 1; } to { opacity: 0.35; } }
+
+#menu .logo { display: block; width: clamp(56px, 13vh, 110px); height: auto; margin: 0 auto 4px; border-radius: 22%; box-shadow: 0 6px 22px #000a, 0 0 0 2px #f2c14e55; }
+@media (max-height: 460px) { #menu .logo { width: 48px; } }

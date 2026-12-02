@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#3fae69"/>
+      <stop offset="0.55" stop-color="#1f7a45"/>
+      <stop offset="1" stop-color="#0b3b22"/>
+    </radialGradient>
+    <radialGradient id="fur" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#e2b77a"/>
+      <stop offset="1" stop-color="#b98447"/>
+    </radialGradient>
+    <radialGradient id="vest" cx="40%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#3a3a46"/>
+      <stop offset="1" stop-color="#14141a"/>
+    </radialGradient>
+    <linearGradient id="cue" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2a160b"/>
+      <stop offset="0.28" stop-color="#3b2010"/>
+      <stop offset="0.30" stop-color="#e9cf9a"/>
+      <stop offset="1" stop-color="#f3dfb4"/>
+    </linearGradient>
+    <radialGradient id="ball8" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#5a5a5a"/>
+      <stop offset="0.35" stop-color="#151515"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <radialGradient id="lamp" cx="50%" cy="20%" r="60%">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- paño -->
+  <rect width="1024" height="1024" fill="url(#felt)"/>
+  <rect width="1024" height="1024" fill="url(#lamp)"/>
+  <ellipse cx="512" cy="980" rx="330" ry="40" fill="#000" opacity="0.28"/>
+
+  <!-- pies -->
+  <ellipse cx="410" cy="952" rx="78" ry="38" fill="url(#fur)" stroke="#6b4522" stroke-width="6"/>
+  <ellipse cx="614" cy="952" rx="78" ry="38" fill="url(#fur)" stroke="#6b4522" stroke-width="6"/>
+
+  <!-- cuerpo con chaleco -->
+  <path d="M512 470 C 330 470 270 640 285 780 C 298 900 390 950 512 950 C 634 950 726 900 739 780 C 754 640 694 470 512 470 Z"
+        fill="url(#vest)" stroke="#0a0a0d" stroke-width="8"/>
+  <!-- camisa: pechera en V -->
+  <path d="M440 488 L512 700 L584 488 Z" fill="#f6f4ee" stroke="#cfcac0" stroke-width="4"/>
+  <!-- solapas del chaleco -->
+  <path d="M440 488 L512 700 L470 700 L418 520 Z" fill="#26262f"/>
+  <path d="M584 488 L512 700 L554 700 L606 520 Z" fill="#26262f"/>
+  <!-- botones -->
+  <circle cx="512" cy="745" r="12" fill="#d8b04a"/>
+  <circle cx="512" cy="800" r="12" fill="#d8b04a"/>
+  <circle cx="512" cy="855" r="12" fill="#d8b04a"/>
+  <!-- bolsillo y cadena -->
+  <path d="M590 790 h70" stroke="#4a4a58" stroke-width="8" stroke-linecap="round"/>
+  <path d="M520 800 Q 570 835 630 795" stroke="#d8b04a" stroke-width="5" fill="none"/>
+
+  <!-- taco (detrás de las patas, delante del cuerpo) -->
+  <path d="M168 968 L182 982 L912 262 L900 250 Z" fill="url(#cue)" stroke="#2a160b" stroke-width="3"/>
+  <path d="M900 250 L912 262 L928 246 L916 234 Z" fill="#f6f4ee"/>
+  <path d="M916 234 L928 246 L936 238 L924 226 Z" fill="#2f6fd1"/>
+
+  <!-- brazos: mangas de camisa -->
+  <path d="M345 560 Q 330 650 452 682" stroke="#f6f4ee" stroke-width="62" fill="none" stroke-linecap="round"/>
+  <path d="M345 560 Q 330 650 452 682" stroke="#cfcac0" stroke-width="62" fill="none" stroke-linecap="round" opacity="0.25"/>
+  <path d="M690 640 Q 700 560 606 552" stroke="#f6f4ee" stroke-width="58" fill="none" stroke-linecap="round"/>
+  <path d="M690 640 Q 700 560 606 552" stroke="#cfcac0" stroke-width="58" fill="none" stroke-linecap="round" opacity="0.25"/>
+  <!-- patas agarrando el taco -->
+  <ellipse cx="470" cy="676" rx="44" ry="36" fill="url(#fur)" stroke="#6b4522" stroke-width="6"/>
+  <ellipse cx="594" cy="552" rx="44" ry="36" fill="url(#fur)" stroke="#6b4522" stroke-width="6"/>
+  <path d="M452 660 v30 M470 656 v34 M488 660 v30" stroke="#6b4522" stroke-width="5" stroke-linecap="round"/>
+  <path d="M576 536 v30 M594 532 v34 M612 536 v30" stroke="#6b4522" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- cabeza -->
+  <ellipse cx="392" cy="252" rx="38" ry="32" fill="#a8743d" stroke="#6b4522" stroke-width="6"/>
+  <ellipse cx="632" cy="252" rx="38" ry="32" fill="#a8743d" stroke="#6b4522" stroke-width="6"/>
+  <ellipse cx="392" cy="256" rx="18" ry="14" fill="#e9a0a0"/>
+  <ellipse cx="632" cy="256" rx="18" ry="14" fill="#e9a0a0"/>
+  <ellipse cx="512" cy="355" rx="172" ry="148" fill="url(#fur)" stroke="#6b4522" stroke-width="8"/>
+  <!-- hocico -->
+  <ellipse cx="512" cy="418" rx="92" ry="64" fill="#f1d7aa"/>
+  <path d="M490 386 Q512 372 534 386 Q528 404 512 408 Q496 404 490 386 Z" fill="#3b2416"/>
+  <path d="M512 408 v16 M512 424 q -20 14 -36 4 M512 424 q 20 14 36 4" stroke="#3b2416" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="500" y="432" width="11" height="20" rx="3" fill="#fff" stroke="#c9b9a0" stroke-width="2"/>
+  <rect x="513" y="432" width="11" height="20" rx="3" fill="#fff" stroke="#c9b9a0" stroke-width="2"/>
+  <!-- ojos -->
+  <circle cx="446" cy="338" r="24" fill="#1a1008"/>
+  <circle cx="578" cy="338" r="24" fill="#1a1008"/>
+  <circle cx="454" cy="329" r="8" fill="#fff"/>
+  <circle cx="586" cy="329" r="8" fill="#fff"/>
+  <!-- cejas concentradas -->
+  <path d="M418 300 Q446 288 470 302" stroke="#6b4522" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M554 302 Q578 288 606 300" stroke="#6b4522" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- mofletes -->
+  <ellipse cx="410" cy="410" rx="26" ry="16" fill="#e98f7a" opacity="0.45"/>
+  <ellipse cx="614" cy="410" rx="26" ry="16" fill="#e98f7a" opacity="0.45"/>
+  <!-- bigotes -->
+  <path d="M440 420 h-70 M442 432 l-66 14 M584 420 h70 M582 432 l66 14" stroke="#6b4522" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- pajarita -->
+  <path d="M512 492 L452 462 Q440 492 452 522 Z" fill="#c8102e" stroke="#7a0a1c" stroke-width="5"/>
+  <path d="M512 492 L572 462 Q584 492 572 522 Z" fill="#c8102e" stroke="#7a0a1c" stroke-width="5"/>
+  <rect x="496" y="476" width="32" height="32" rx="8" fill="#e0213f" stroke="#7a0a1c" stroke-width="5"/>
+
+  <!-- bola 8 -->
+  <circle cx="808" cy="858" r="104" fill="url(#ball8)"/>
+  <circle cx="790" cy="838" r="46" fill="#f6f4ee"/>
+  <text x="790" y="856" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="54" text-anchor="middle" fill="#111">8</text>
+  <ellipse cx="770" cy="800" rx="30" ry="16" fill="#fff" opacity="0.25" transform="rotate(-30 770 800)"/>
+</svg>

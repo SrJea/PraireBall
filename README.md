@@ -1,6 +1,8 @@
-# Cuestar
+# PraireBall
 
-Juego de snooker y pool para iOS (Swift, SwiftUI + SpriteKit) con versión web jugable en el navegador (JavaScript + Canvas, desplegable en GitHub Pages).
+<img src="web/icons/icon-512.png" width="160" alt="Icono: un perrito de las praderas con chaleco y pajarita sujetando un taco">
+
+PraireBall es un juego de snooker y pool para iOS (Swift, SwiftUI + SpriteKit) con versión web jugable en el navegador (JavaScript + Canvas, desplegable en GitHub Pages).
 
 Vista cenital y controles al estilo de los juegos de billar para móvil, centrado en el snooker y con física realista portada de [pooltool](https://github.com/ekiefl/pooltool).
 
@@ -127,3 +129,7 @@ Para publicarla, en GitHub ve a *Settings → Pages* y en *Source* elige **GitHu
 ## Licencia
 
 Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0.
+
+## Icono
+
+Dibujado a mano en vectorial (`web/icons/icon.svg`), sin IA. Los PNG del icono de iOS y de la web se generan a partir de ese SVG.

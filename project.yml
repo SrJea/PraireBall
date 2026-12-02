@@ -24,7 +24,7 @@ targets:
     info:
       path: Cuestar/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Cuestar
+        CFBundleDisplayName: PraireBall
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
@@ -36,10 +36,10 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.cuestar.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.praireball.app
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   CuestarCoreTests:
     type: bundle.unit-test
     platform: iOS

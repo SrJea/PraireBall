@@ -21,9 +21,16 @@ struct MenuView: View {
                 .ignoresSafeArea()
             HStack(alignment: .top, spacing: 24) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("CUESTAR")
-                        .font(.system(size: 40, weight: .black, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: [.yellow, .orange], startPoint: .top, endPoint: .bottom))
+                    HStack(spacing: 12) {
+                        Image("AppLogo")
+                            .resizable()
+                            .frame(width: 56, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .shadow(radius: 6)
+                        Text("PRAIREBALL")
+                            .font(.system(size: 36, weight: .black, design: .rounded))
+                            .foregroundStyle(LinearGradient(colors: [.yellow, .orange], startPoint: .top, endPoint: .bottom))
+                    }
                     Text("Snooker y pool").font(.subheadline).foregroundStyle(.secondary)
                     ScrollView {
                         VStack(spacing: 8) {
