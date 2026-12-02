@@ -1,0 +1,13 @@
+Cuestar
+Copyright 2026 los autores de Cuestar
+
+Este proyecto incluye modelos físicos portados a Swift y JavaScript desde pooltool
+(https://github.com/ekiefl/pooltool), Copyright Evan Kiefl, con licencia Apache 2.0:
+- Evolución analítica de deslizamiento, rodadura y giro (pooltool/physics/evolve)
+- Choque bola-bola con fricción (frictional_inelastic) y fricción de Alciatore
+- Modelo de banda de Han (2005)
+- Golpe de taco "instantaneous point" y squirt
+- Geometría de bandas, mandíbulas y troneras (pooltool/objects/table/layout.py)
+
+Fotografías de las skins de mesa: Wikimedia Commons, CC0 o dominio público
+(ver web/assets/skins.json para autor, licencia y enlace de cada imagen).

@@ -1,0 +1,30 @@
+{
+  "disclaimer": "Personajes ficticios inspirados en el circuito profesional. Los nombres están alterados a propósito y no representan a ninguna persona real.",
+  "players": [
+    {"id": "usulliven", "name": "Rony U'Sulliven", "nickname": "El Cohetito", "country": "🇬🇧", "discipline": "snooker", "level": "pro", "noise": 0.03, "aggression": 0.95, "power": 1.1, "speed": 1.6},
+    {"id": "higgens", "name": "Jon Higgens", "nickname": "El Brujo de Wishow", "country": "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "discipline": "snooker", "level": "pro", "noise": 0.04, "aggression": 0.7, "power": 0.95, "speed": 1.0},
+    {"id": "tramp", "name": "Jud Tramp", "nickname": "El Asso", "country": "🇬🇧", "discipline": "snooker", "level": "pro", "noise": 0.045, "aggression": 1.0, "power": 1.2, "speed": 1.3},
+    {"id": "selbi", "name": "Marc Selbi", "nickname": "El Bufón de Leicestre", "country": "🇬🇧", "discipline": "snooker", "level": "hard", "noise": 0.06, "aggression": 0.4, "power": 0.85, "speed": 0.8},
+    {"id": "robertsen", "name": "Neal Robertsen", "nickname": "El Trueno de Abajo", "country": "🇦🇺", "discipline": "snooker", "level": "hard", "noise": 0.07, "aggression": 0.85, "power": 1.15, "speed": 1.1},
+    {"id": "williems", "name": "Mork Williems", "nickname": "El Galés Tranqui", "country": "🏴󠁧󠁢󠁷󠁬󠁳󠁿", "discipline": "snooker", "level": "hard", "noise": 0.08, "aggression": 0.8, "power": 1.0, "speed": 1.3},
+    {"id": "junhue", "name": "Ding Junhue", "nickname": "Ding Dong", "country": "🇨🇳", "discipline": "snooker", "level": "hard", "noise": 0.09, "aggression": 0.65, "power": 0.95, "speed": 1.0},
+    {"id": "xintung", "name": "Zhao Xintung", "nickname": "El Ciclón", "country": "🇨🇳", "discipline": "snooker", "level": "pro", "noise": 0.05, "aggression": 0.9, "power": 1.1, "speed": 1.4},
+    {"id": "murfy", "name": "Shawn Murfy", "nickname": "El Mago Murfy", "country": "🇮🇪", "discipline": "snooker", "level": "medium", "noise": 0.25, "aggression": 0.8, "power": 1.1, "speed": 1.1},
+    {"id": "wilsen", "name": "Kairen Wilsen", "nickname": "El Guerrero", "country": "🇬🇧", "discipline": "snooker", "level": "hard", "noise": 0.1, "aggression": 0.75, "power": 1.0, "speed": 1.0},
+    {"id": "brecell", "name": "Luka Brecell", "nickname": "El Halcón Belga", "country": "🇧🇪", "discipline": "snooker", "level": "medium", "noise": 0.3, "aggression": 1.0, "power": 1.25, "speed": 1.5},
+    {"id": "hendri", "name": "Steven Hendri", "nickname": "El Rey del Crisol", "country": "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "discipline": "snooker", "level": "pro", "noise": 0.04, "aggression": 0.85, "power": 1.05, "speed": 1.1},
+    {"id": "reyas", "name": "Efrem Reyas", "nickname": "El Magiciano", "country": "🇵🇭", "discipline": "pool", "level": "pro", "noise": 0.03, "aggression": 0.8, "power": 0.9, "speed": 1.0},
+    {"id": "boenig", "name": "Shayne Van Boenig", "nickname": "El Asesino de Dakota", "country": "🇺🇸", "discipline": "pool", "level": "pro", "noise": 0.04, "aggression": 0.9, "power": 1.2, "speed": 1.2},
+    {"id": "filer", "name": "Joshua Filer", "nickname": "El Asesino Silencioso", "country": "🇩🇪", "discipline": "pool", "level": "pro", "noise": 0.04, "aggression": 0.85, "power": 1.1, "speed": 1.2},
+    {"id": "gorsk", "name": "Fyodor Gorsk", "nickname": "El Carnicero", "country": "🇺🇸", "discipline": "pool", "level": "pro", "noise": 0.045, "aggression": 0.95, "power": 1.1, "speed": 1.3},
+    {"id": "show", "name": "Jaison Show", "nickname": "Eagle Eye-ish", "country": "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "discipline": "pool", "level": "hard", "noise": 0.08, "aggression": 0.9, "power": 1.15, "speed": 1.2},
+    {"id": "ouchan", "name": "Albin Ouchan", "nickname": "El Lobo Alpino", "country": "🇦🇹", "discipline": "pool", "level": "hard", "noise": 0.08, "aggression": 0.8, "power": 1.0, "speed": 1.0},
+    {"id": "sanches", "name": "Fransisco Sanches Ruis", "nickname": "Paquito el Preciso", "country": "🇪🇸", "discipline": "pool", "level": "hard", "noise": 0.07, "aggression": 0.75, "power": 1.0, "speed": 1.0},
+    {"id": "alcaïde", "name": "Davit Alcaíde", "nickname": "El Cazador de Bolas", "country": "🇪🇸", "discipline": "pool", "level": "hard", "noise": 0.09, "aggression": 0.85, "power": 1.05, "speed": 1.1},
+    {"id": "stricklend", "name": "Earl Stricklend", "nickname": "La Perla Furiosa", "country": "🇺🇸", "discipline": "pool", "level": "medium", "noise": 0.2, "aggression": 1.0, "power": 1.2, "speed": 1.4},
+    {"id": "pinyee", "name": "Ko Pin-yee", "nickname": "El Jefe de Taipéi", "country": "🇹🇼", "discipline": "pool", "level": "hard", "noise": 0.07, "aggression": 0.85, "power": 1.0, "speed": 1.2},
+    {"id": "yuba", "name": "Zheng Yuba", "nickname": "El Emperador Heyball", "country": "🇨🇳", "discipline": "heyball", "level": "pro", "noise": 0.04, "aggression": 0.8, "power": 1.0, "speed": 1.1},
+    {"id": "novato", "name": "Paco Novato", "nickname": "El Aprendiz", "country": "🇪🇸", "discipline": "all", "level": "easy", "noise": 1.2, "aggression": 0.6, "power": 1.0, "speed": 1.0},
+    {"id": "abuela", "name": "La Abuela Tiza", "nickname": "Nunca falla... a veces", "country": "🇪🇸", "discipline": "all", "level": "medium", "noise": 0.5, "aggression": 0.3, "power": 0.8, "speed": 0.7}
+  ]
+}

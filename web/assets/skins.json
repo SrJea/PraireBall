@@ -1,0 +1,20 @@
+{
+  "skins": [
+    {"id": "classic-green", "name": "Clásico verde", "cloth": "#1f7a3a", "rail": "#5a3418"},
+    {"id": "tournament-blue", "name": "Torneo azul", "cloth": "#1d5c8f", "rail": "#2b2b2b"},
+    {"id": "gato-siesta-sol", "name": "Gato al sol", "image": "assets/skins/gato-siesta-sol.jpg", "overlay": 0.18, "rail": "#4a3020", "category": "gatos",
+     "credit": {"author": "Ranya", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Cute-wildlife-pet-cat-sleeping-feline.jpg"}},
+    {"id": "gato-ovillo", "name": "Gato ovillo", "image": "assets/skins/gato-ovillo.jpg", "overlay": 0.18, "rail": "#3b3b3b", "category": "gatos",
+     "credit": {"author": "Panini!", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Cyprus_Cat_Sleeping.jpg"}},
+    {"id": "gata-calico", "name": "Gata calicó", "image": "assets/skins/gata-calico.jpg", "overlay": 0.18, "rail": "#5a3418", "category": "gatos",
+     "credit": {"author": "TechnoKittyCat", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Calico_Cat_Napping_on_Wooden_Fence.jpg"}},
+    {"id": "gato-jardin", "name": "Gato del jardín", "image": "assets/skins/gato-jardin.jpg", "overlay": 0.18, "rail": "#3d2a1a", "category": "gatos",
+     "credit": {"author": "Abc46224", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Sleeping_cat_2683534.jpg"}},
+    {"id": "perritos-abrazo", "name": "Perritos de la pradera abrazados", "image": "assets/skins/perritos-abrazo.jpg", "overlay": 0.15, "rail": "#6b4a2a", "category": "perritos de la pradera",
+     "credit": {"author": "Photos of Japan", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Cynomys_ludovicianus_huddling_together_at_Uminonakamichi.jpg"}},
+    {"id": "perrito-arches", "name": "Perrito de Arches", "image": "assets/skins/perrito-arches.jpg", "overlay": 0.15, "rail": "#7a4a26", "category": "perritos de la pradera",
+     "credit": {"author": "Arches National Park (National Park Service)", "license": "Dominio público (obra del gobierno de EE. UU.)", "source": "https://commons.wikimedia.org/wiki/File:Prairie_Dog_(35290622360).jpg"}},
+    {"id": "perrito-vigia", "name": "Perrito vigía", "image": "assets/skins/perrito-vigia.jpg", "overlay": 0.15, "rail": "#4f3a22", "category": "perritos de la pradera",
+     "credit": {"author": "Prolete", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Prairie_Marmot.jpg"}}
+  ]
+}

@@ -1,0 +1,46 @@
+import SwiftUI
+
+enum GuideMode: String, CaseIterable, Identifiable {
+    case basic, extended, physics
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .basic: return "Básica"
+        case .extended: return "Extendida (rebotes)"
+        case .physics: return "Física real"
+        }
+    }
+}
+
+/// Ajustes persistentes del jugador.
+final class AppSettings: ObservableObject {
+    private let d = UserDefaults.standard
+
+    @Published var guideMode: GuideMode { didSet { d.set(guideMode.rawValue, forKey: "guideMode") } }
+    @Published var cueBounces: Int { didSet { d.set(cueBounces, forKey: "cueBounces") } }
+    @Published var objectBounces: Int { didSet { d.set(objectBounces, forKey: "objectBounces") } }
+    @Published var showGhostBall: Bool { didSet { d.set(showGhostBall, forKey: "showGhostBall") } }
+    @Published var squirt: Bool { didSet { d.set(squirt, forKey: "squirt") } }
+    @Published var sound: Bool { didSet { d.set(sound, forKey: "sound") } }
+    @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
+    @Published var skinID: String { didSet { d.set(skinID, forKey: "skinID") } }
+    @Published var playerName: String { didSet { d.set(playerName, forKey: "playerName") } }
+
+    init() {
+        guideMode = GuideMode(rawValue: d.string(forKey: "guideMode") ?? "") ?? .extended
+        cueBounces = d.object(forKey: "cueBounces") as? Int ?? 1
+        objectBounces = d.object(forKey: "objectBounces") as? Int ?? 1
+        showGhostBall = d.object(forKey: "showGhostBall") as? Bool ?? true
+        squirt = d.object(forKey: "squirt") as? Bool ?? true
+        sound = d.object(forKey: "sound") as? Bool ?? true
+        haptics = d.object(forKey: "haptics") as? Bool ?? true
+        skinID = d.string(forKey: "skinID") ?? "classic-green"
+        playerName = d.string(forKey: "playerName") ?? "Jugador"
+    }
+
+    var physicsOptions: PhysicsOptions {
+        var o = PhysicsOptions()
+        o.squirtThrottle = squirt ? 1 : 0
+        return o
+    }
+}

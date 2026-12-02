@@ -1,0 +1,120 @@
+# Cuestar
+
+Juego de snooker y pool para iOS (Swift, SwiftUI + SpriteKit) con versión web jugable en el navegador (JavaScript + Canvas, desplegable en GitHub Pages).
+
+Vista cenital y controles al estilo de los juegos de billar para móvil, centrado en el snooker y con física realista portada de [pooltool](https://github.com/ekiefl/pooltool).
+
+## Modos
+
+| Modo | Mesa | Reglas |
+|---|---|---|
+| Snooker 15 rojas | 12 pies (3569 × 1778 mm) | WPBSA: roja/color, faltas de 4 a 7 puntos, bola libre, recolocación de colores, negra de desempate |
+| Snooker 6 rojas | 12 pies | Igual que el anterior con 6 rojas |
+| 8 Bolas clásico | 9 pies | WPA: saque legal (bola metida o 4 bolas a banda), mesa abierta, grupos, la 8 se canta |
+| 9 Bolas | 9 pies | WPA: primero la bola más baja, la 9 gana, tres faltas seguidas pierden |
+| Heyball | 9 pies, troneras estrechas | 8 bolas chino: saque con 4 bolas a banda, sin cantar troneras, falta = bola en mano |
+
+## Controles
+
+- **Apuntar**: arrastra sobre la mesa; el taco gira alrededor de la blanca.
+- **Ajuste fino**: rueda vertical del lado derecho.
+- **Potencia**: barra izquierda; arrastra hacia abajo y suelta para tirar.
+- **Efecto**: botón de la bola blanca (arriba a la derecha). Coloca el punto de golpeo (arriba, abajo, izquierda, derecha) y la elevación del taco (massé).
+- **Bola en mano**: arrastra la blanca. La zona permitida se resalta (D en snooker, detrás de la línea de cabecera en el saque de pool, toda la mesa tras falta).
+- **Cantar la 8**: toca la tronera antes de tirar.
+- Durante la animación, toca la pantalla para acelerar ×4.
+
+## Guía de apuntado
+
+En Ajustes:
+
+- **Básica**: línea hasta la bola fantasma, dirección corta de la bola objetivo y desvío de la blanca.
+- **Extendida**: igual, con 0 a 3 rebotes en banda de la blanca y de la bola objetivo.
+- **Física real**: simula el golpe con la potencia y el efecto elegidos y dibuja la trayectoria real de la blanca y de la primera bola tocada (incluye retroceso, seguimiento, efecto lateral en banda y massé).
+
+## Física
+
+Motor propio por subpasos con detección continua de colisiones. Usa modelos de pooltool:
+
+- Ecuaciones analíticas de deslizamiento, rodadura y giro.
+- Choque bola-bola inelástico con fricción variable (curva de Alciatore). Produce "throw" en cortes y con efecto.
+- Banda: modelo de Han (2005), con efecto lateral y altura de la banda.
+- Golpe de taco de punto instantáneo (TP A-30 de Dr. Dave) con squirt (TP A-31), desactivable.
+- Geometría de troneras con mandíbulas rectas y narices redondeadas, con medidas distintas para pool, snooker y Heyball.
+
+## Rivales CPU
+
+La IA genera tiros a tronera, los simula con el motor físico completo y las reglas reales, puntúa el resultado (bola metida, posición de la blanca para el siguiente tiro, faltas) y recurre a jugadas defensivas si no ve un tiro claro. Tiene error de apuntado según el nivel.
+
+Puedes elegir entre niveles Fácil, Media, Difícil y Pro, o un rival de la plantilla (`web/assets/roster.json`). Son personajes ficticios con nombres alterados a propósito, al estilo de los juegos sin licencia, y cada uno tiene su precisión, agresividad, potencia y ritmo.
+
+## Skins de mesa
+
+Mesas clásicas y mesas con fotos reales de gatos durmiendo y perritos de las praderas. Todas las fotos vienen de Wikimedia Commons, son de fotógrafos identificados (con datos EXIF de cámara) y tienen licencia CC0 o de dominio público. El autor, la licencia y el enlace de cada foto están en `web/assets/skins.json` y en la pantalla de Créditos.
+
+## Estructura
+
+```
+Cuestar/Core/        Núcleo en Swift puro (Foundation): física, reglas, guía e IA
+Cuestar/App/         App iOS: SwiftUI (menús, HUD) + SpriteKit (mesa, shader de bolas)
+Tests/               Tests del núcleo (swift test)
+web/                 Versión web: port del núcleo a JavaScript + interfaz Canvas
+web/assets/          Datos compartidos por iOS y web: rivales, skins y fotos
+project.yml          Proyecto Xcode (XcodeGen)
+.github/workflows/   CI: tests del núcleo, compilación iOS y despliegue de la web en Pages
+```
+
+## Compilar la app iOS
+
+Requiere macOS con Xcode 16 o posterior.
+
+```bash
+brew install xcodegen
+```
+
+```bash
+xcodegen generate
+```
+
+```bash
+open Cuestar.xcodeproj
+```
+
+Elige tu equipo en *Signing & Capabilities* y ejecuta en un iPhone o en el simulador (orientación horizontal).
+
+## Tests del núcleo
+
+En macOS o Linux con Swift 5.9 o posterior:
+
+```bash
+swift test
+```
+
+Versión web:
+
+```bash
+node --test web/tests/
+```
+
+## Versión web y GitHub Pages
+
+La web es estática y no necesita compilación. Para probarla en local:
+
+```bash
+python3 -m http.server -d web 8000
+```
+
+Para publicarla, en GitHub ve a *Settings → Pages* y en *Source* elige **GitHub Actions**. El workflow `.github/workflows/pages.yml` la despliega en cada push a `main`.
+
+## Pendiente o simplificado
+
+- Snooker: el color tras una roja y la bola libre se nominan automáticamente (la primera bola que toca la blanca). No hay regla de "miss" con recolocación; tras una falta el rival puede jugar o hacer que el infractor repita desde donde quedó.
+- 8 bolas: el saque ilegal da bola en mano al rival (no se ofrece volver a montar el triángulo).
+- 9 bolas: no hay push-out tras el saque.
+- Heyball: no he podido consultar el reglamento oficial completo de la WPA/IHPA. Están implementadas las reglas que coinciden en varias fuentes (saque desde detrás de la línea de cabecera, mínimo 4 bolas a banda, sin cantar troneras, bola en mano tras falta). La 8 metida en el saque se recoloca y la medida exacta de las troneras es aproximada.
+- Sin saltos de bola: la física es 2D, aunque la elevación del taco sí genera massé.
+- Sin multijugador online.
+
+## Licencia
+
+Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0.

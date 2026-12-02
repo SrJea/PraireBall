@@ -1,0 +1,334 @@
+import SwiftUI
+import SpriteKit
+
+enum GamePhase: Equatable {
+    case aiming
+    case animating
+    case cpuThinking
+    case decision
+    case frameOver
+}
+
+struct Opponent: Equatable {
+    var name: String
+    var profile: AIProfile
+    var nickname: String?
+    var country: String?
+}
+
+/// Coordina reglas, física, IA, escena y la interfaz SwiftUI.
+final class GameController: ObservableObject {
+    @Published private(set) var state: GameState
+    @Published var aimAngle: Double = 0 { didSet { aimChanged() } }
+    @Published var power: Double = 0 { didSet { scene.setPull(power) } }
+    @Published var spinSide: Double = 0 { didSet { aimChanged() } }
+    @Published var spinVertical: Double = 0 { didSet { aimChanged() } }
+    @Published var elevation: Double = 0 { didSet { aimChanged() } }
+    @Published var phase: GamePhase = .aiming
+    @Published var calledPocket: PocketID? = nil { didSet { scene.setCalledPocket(calledPocket) } }
+    @Published var toasts: [String] = []
+    @Published var lastReport: ShotReport? = nil
+
+    let settings: AppSettings
+    let opponent: Opponent?
+    let scene: TableScene
+
+    private var physicsGuideWork: DispatchWorkItem?
+    private var lastPower: Double = 0.5
+    private var rng = SeededRNG(seed: UInt64(Date().timeIntervalSince1970))
+
+    var isHumanTurn: Bool { !state.players[state.current].isCPU }
+    var canPlaceCue: Bool { phase == .aiming && isHumanTurn && state.ballInHand != .none }
+
+    init(mode: GameMode, settings: AppSettings, opponent: Opponent?, secondPlayerName: String = "Jugador 2") {
+        self.settings = settings
+        self.opponent = opponent
+        let p0 = PlayerState(name: settings.playerName, isCPU: false)
+        let p1 = PlayerState(name: opponent?.name ?? secondPlayerName, isCPU: opponent != nil)
+        self.state = GameState(mode: mode, players: [p0, p1])
+        self.scene = TableScene(size: CGSize(width: 844, height: 390))
+        scene.scaleMode = .resizeFill
+        scene.controller = self
+        SoundEngine.shared.enabled = settings.sound
+        Haptics.enabled = settings.haptics
+        scene.configure(state: state, skin: SkinCatalog.shared.skin(settings.skinID))
+        beginTurn()
+    }
+
+    // MARK: - Turnos
+
+    func beginTurn() {
+        calledPocket = nil
+        power = 0
+        if state.frameOver {
+            phase = .frameOver
+            scene.showCue(false)
+            return
+        }
+        if state.ballInHand != .none {
+            let i = state.cueIndex
+            if !state.isValidCuePlacement(state.balls[i].pos) {
+                var s = state
+                s.balls[i].pos = s.findFreeSpot(near: defaultCueSpot())
+                state = s
+            }
+        }
+        scene.sync(state: state)
+        scene.setBallInHandZone(isHumanTurn ? state.ballInHand : .none)
+        scene.setPocketCalling(state.requiresCalledPocket && isHumanTurn)
+        aimAtBestTarget()
+
+        if !isHumanTurn {
+            cpuTurn()
+            return
+        }
+        if state.pendingDecision != .none {
+            phase = .decision
+            scene.showCue(false)
+            return
+        }
+        phase = .aiming
+        scene.showCue(true)
+        aimChanged()
+    }
+
+    private func defaultCueSpot() -> Vec2 {
+        let m = state.markings
+        switch state.ballInHand {
+        case .inD: return m.brownSpot - Vec2(m.dRadius * 0.5, 0)
+        case .behindHeadString: return Vec2(m.headStringX - 0.15, 0)
+        default: return state.cueBall.pos
+        }
+    }
+
+    private func aimAtBestTarget() {
+        if let c = AIPlayer.potCandidates(state: state).first {
+            aimAngle = c.angle
+        } else if let id = state.legalTargets.first, let b = state.ball(id) {
+            aimAngle = (b.pos - state.cueBall.pos).angle
+        }
+    }
+
+    func resolveDecision(playOn: Bool, freeBall: Bool) {
+        var s = state
+        s.resolveSnookerFoulDecision(playOn: playOn, takeFreeBall: freeBall)
+        state = s
+        if s.freeBall { toast("Bola libre: el primer color que toques cuenta como bola en juego") }
+        beginTurn()
+    }
+
+    // MARK: - Interacción desde la escena
+
+    func aim(toward p: Vec2) {
+        guard phase == .aiming, isHumanTurn else { return }
+        let d = p - state.cueBall.pos
+        guard d.length > state.R * 0.5 else { return }
+        aimAngle = d.angle
+    }
+
+    func fineAim(by delta: Double) {
+        guard phase == .aiming, isHumanTurn else { return }
+        aimAngle += delta
+    }
+
+    func moveCue(to p: Vec2) {
+        guard canPlaceCue else { return }
+        if state.isValidCuePlacement(p) {
+            var s = state
+            s.balls[s.cueIndex].pos = p
+            state = s
+            scene.sync(state: state)
+            scene.setPlacementValid(true)
+            aimChanged()
+        } else {
+            scene.setPlacementValid(false)
+        }
+    }
+
+    func callPocket(_ id: PocketID) {
+        guard state.requiresCalledPocket else { return }
+        calledPocket = id
+        Haptics.selection()
+    }
+
+    // MARK: - Tiro
+
+    func releasePower() {
+        let p = power
+        guard phase == .aiming, isHumanTurn else { return }
+        guard p > 0.02 else { power = 0; return }
+        if state.requiresCalledPocket && calledPocket == nil {
+            toast("Toca una tronera para cantar la 8")
+            power = 0
+            return
+        }
+        let shot = Shot(angle: aimAngle, power: p, side: spinSide, vertical: spinVertical, elevation: elevation)
+        perform(shot, called: calledPocket)
+    }
+
+    private func perform(_ shot: Shot, called: PocketID?) {
+        phase = .animating
+        lastPower = shot.power
+        scene.clearGuide()
+        scene.setBallInHandZone(.none)
+        scene.setPocketCalling(false)
+        let st = state
+        let options = settings.physicsOptions
+        scene.animateStrike(power: shot.power) { [weak self] in
+            guard let self else { return }
+            SoundEngine.shared.play(.cue, volume: 0.3 + shot.power * 0.7)
+            Haptics.impact(.medium, intensity: 0.4 + shot.power * 0.6)
+            self.scene.showCue(false)
+            DispatchQueue.global(qos: .userInitiated).async {
+                let sim = Simulator(table: st.table, physics: st.mode.physics, cue: st.mode.cue, options: options)
+                let result = sim.simulate(balls: st.balls, shot: shot, cueIndex: st.cueIndex)
+                DispatchQueue.main.async {
+                    self.scene.play(result) { [weak self] in
+                        self?.finish(result, called: called)
+                    }
+                }
+            }
+        }
+    }
+
+    private func finish(_ result: SimulationResult, called: PocketID?) {
+        var s = state
+        let rep = s.apply(result, calledPocket: called)
+        state = s
+        lastReport = rep
+        for m in rep.messages { toast(m) }
+        if rep.foul { Haptics.impact(.heavy) }
+        spinSide = 0
+        spinVertical = 0
+        elevation = 0
+        beginTurn()
+    }
+
+    func nextFrame() {
+        var s = state
+        s.nextFrame()
+        state = s
+        scene.configure(state: state, skin: SkinCatalog.shared.skin(settings.skinID))
+        beginTurn()
+    }
+
+    func applySkin() {
+        scene.configure(state: state, skin: SkinCatalog.shared.skin(settings.skinID))
+        scene.sync(state: state)
+        aimChanged()
+    }
+
+    // MARK: - CPU
+
+    private func cpuTurn() {
+        phase = .cpuThinking
+        scene.showCue(true)
+        let st = state
+        let profile = opponent?.profile ?? AIProfile(difficulty: .medium)
+        let ai = AIPlayer(profile: profile, options: settings.physicsOptions)
+        let seed = rng.next()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var localRng = SeededRNG(seed: seed)
+            let decision = ai.decide(state: st, rng: &localRng)
+            DispatchQueue.main.async {
+                self?.executeCPU(decision, speed: profile.speed)
+            }
+        }
+    }
+
+    private func executeCPU(_ d: AIDecision, speed: Double) {
+        var s = state
+        if case .snookerFoul = s.pendingDecision {
+            s.resolveSnookerFoulDecision(playOn: d.playOnAfterFoul, takeFreeBall: d.takeFreeBall)
+            if s.freeBall { toast("\(s.players[s.current].name) juega bola libre") }
+        }
+        if let p = d.cuePlacement, s.ballInHand != .none, s.isValidCuePlacement(p) {
+            s.balls[s.cueIndex].pos = p
+        }
+        state = s
+        scene.sync(state: state)
+        let pace = 1 / max(0.4, speed)
+        // Animación de apuntado
+        let start = aimAngle
+        var delta = d.shot.angle - start
+        while delta > .pi { delta -= 2 * .pi }
+        while delta < -.pi { delta += 2 * .pi }
+        let steps = 30
+        for k in 1...steps {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02 * Double(k) * pace) { [weak self] in
+                guard let self, self.phase == .cpuThinking else { return }
+                let t = Double(k) / Double(steps)
+                let e = t * t * (3 - 2 * t)
+                self.aimAngle = start + delta * e
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (0.02 * Double(steps) + 0.5) * pace) { [weak self] in
+            guard let self, self.phase == .cpuThinking else { return }
+            self.spinSide = d.shot.side
+            self.spinVertical = d.shot.vertical
+            self.aimAngle = d.shot.angle
+            self.perform(d.shot, called: d.calledPocket)
+        }
+    }
+
+    // MARK: - Guías
+
+    private func aimChanged() {
+        scene.setAim(aimAngle)
+        guard phase == .aiming || phase == .cpuThinking else { return }
+        let showGuide = phase == .aiming
+        guard showGuide else { scene.clearGuide(); return }
+
+        switch settings.guideMode {
+        case .basic:
+            let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
+            scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
+            scene.drawPhysicsPaths(cue: [], object: [])
+        case .extended:
+            let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: settings.cueBounces,
+                                       objectBounces: settings.objectBounces)
+            scene.drawGuide(g, basic: false, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
+            scene.drawPhysicsPaths(cue: [], object: [])
+        case .physics:
+            let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
+            scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
+            schedulePhysicsGuide()
+        }
+    }
+
+    private func isLegal(_ id: Int?) -> Bool {
+        guard let id else { return true }
+        return state.legalTargets.contains(id)
+    }
+
+    private func schedulePhysicsGuide() {
+        physicsGuideWork?.cancel()
+        let st = state
+        let shot = Shot(angle: aimAngle, power: power > 0.02 ? power : lastPower,
+                        side: spinSide, vertical: spinVertical, elevation: elevation)
+        let options = settings.physicsOptions
+        let work = DispatchWorkItem { [weak self] in
+            let paths = AimGuide.physical(state: st, shot: shot, options: options)
+            DispatchQueue.main.async {
+                guard let self, self.phase == .aiming else { return }
+                self.scene.drawPhysicsPaths(cue: paths.cue, object: paths.object)
+            }
+        }
+        physicsGuideWork = work
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.06, execute: work)
+    }
+
+    func powerChanged() {
+        if settings.guideMode == .physics { schedulePhysicsGuide() }
+    }
+
+    // MARK: - Mensajes
+
+    func toast(_ text: String) {
+        toasts.append(text)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { [weak self] in
+            guard let self, !self.toasts.isEmpty else { return }
+            self.toasts.removeFirst()
+        }
+    }
+}
