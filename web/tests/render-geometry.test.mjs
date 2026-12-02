@@ -20,7 +20,7 @@ for(const mode of ['snooker15','eightBall','heyball']) {
     const table=tableFor(mode),polys=cushionPolygons(table),v=view(mode);
     assert.equal(polys.length,6);
     for(const [i,p] of polys.entries()) {
-      const c=trace();cushionPath(c,v,p);
+      const c=trace();cushionPath(c,v,p,false);
       const rail=table.segments.filter(s=>s.isRail)[i];
       for(const point of [rail.a,rail.b]) {
         const q=v.w2s(point);assert.ok(c.calls.some(a=>a[0]==='lineTo'&&Math.hypot(a[1]-q.x,a[2]-q.y)<1e-8));
@@ -38,6 +38,21 @@ for(const mode of ['snooker15','eightBall','heyball']) {
   test(`${mode}: el agujero pintado usa exactamente el centro y radio de captura`,()=>{
     const table=tableFor(mode),v=view(mode),c=trace();drawPockets(c,v,table);
     for(const pk of table.pockets) {const q=v.w2s(pk.center);assert.ok(c.calls.some(a=>a[0]==='arc'&&a[1]===q.x&&a[2]===q.y&&a[3]===pk.radius*v.s&&a[4]===0&&a[5]===Math.PI*2));}
+  });
+  test(`${mode}: el dorso redondeado mantiene grosor sin mover la cara de colisión`,()=>{
+    const table=tableFor(mode),v=view(mode);
+    let rounded=0;
+    for(const p of cushionPolygons(table)) {
+      const c=trace();cushionPath(c,v,p);
+      for(const end of [p.a,p.b])if(end.back) {
+        rounded++;
+        near(end.jaw.radius-end.back.radius,table.spec.cushionWidth);
+        for(const key of ['E','nose','far'])near(Math.hypot(end[key].x-end.back[key].x,end[key].y-end.back[key].y),table.spec.cushionWidth);
+        const q=v.w2s(end.jaw.center);
+        assert.ok(c.calls.some(a=>a[0]==='arc'&&a[1]===q.x&&a[2]===q.y&&a[3]===end.back.radius*v.s));
+      }
+    }
+    assert.equal(rounded,mode==='eightBall'?0:8);
   });
   test(`${mode}: la bola cae al cruzar el agujero en esquina y central`,()=>{
     const table=tableFor(mode),sim=new Simulator(table,modePhysics(mode),modeCue(mode),defaultOptions());

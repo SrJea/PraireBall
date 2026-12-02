@@ -143,20 +143,48 @@ function endChain(table,E) {
   da=Math.atan2(Math.sin(da),Math.cos(da));
   return {E,nose,far,jaw,a0,da};
 }
+
+// La cara trasera también sigue la curva de la nariz. Cerrarla con una recta
+// hasta far reducía la goma a una punta triangular sobre el agujero.
+function cushionBack(end, width) {
+  if (!end.jaw || end.jaw.radius <= width) return null;
+  const { jaw, a0, da, nose, far } = end;
+  const angle = a0 + da;
+  const tangent = { x: -Math.sin(angle) * Math.sign(da), y: Math.cos(angle) * Math.sign(da) };
+  // Algunas mandíbulas centrales retroceden dentro del arco: no prolongarlas.
+  if ((far.x - nose.x) * tangent.x + (far.y - nose.y) * tangent.y <= 0) return null;
+  const radius = jaw.radius - width;
+  const E = { x: jaw.center.x + radius * Math.cos(a0), y: jaw.center.y + radius * Math.sin(a0) };
+  const N = { x: jaw.center.x + radius * Math.cos(angle), y: jaw.center.y + radius * Math.sin(angle) };
+  return { E, nose: N, far: { x: far.x + N.x - nose.x, y: far.y + N.y - nose.y }, radius };
+}
+
 export function cushionPolygons(table) {
   return table.segments.filter(s=>s.isRail).map(sg=>{
     const a=endChain(table,sg.a),b=endChain(table,sg.b);
+    a.back = cushionBack(a, table.spec.cushionWidth);
+    b.back = cushionBack(b, table.spec.cushionWidth);
     const points=e=>!e.jaw?[e.E]:[...Array.from({length:33},(_,i)=>({x:e.jaw.center.x+e.jaw.radius*Math.cos(e.a0+e.da*i/32),y:e.jaw.center.y+e.jaw.radius*Math.sin(e.a0+e.da*i/32)})),e.far];
+    const backPoints=e=>!e.back?[]:[e.back.far,...Array.from({length:33},(_,i)=>({x:e.jaw.center.x+e.back.radius*Math.cos(e.a0+e.da*(1-i/32)),y:e.jaw.center.y+e.back.radius*Math.sin(e.a0+e.da*(1-i/32))}))];
     const dx=sg.b.x-sg.a.x,dy=sg.b.y-sg.a.y,L=Math.hypot(dx,dy);let n={x:-dy/L,y:dx/L};
     if(n.x*(sg.a.x+sg.b.x)+n.y*(sg.a.y+sg.b.y)<0)n={x:-n.x,y:-n.y};
-    return {pts:[...points(a).reverse(),...points(b)],nose:sg.a,n,a,b};
+    return {pts:[...points(a).reverse(),...points(b),...backPoints(b),...backPoints(a).reverse()],nose:sg.a,n,a,b};
   });
 }
 // Los arcos se trazan analíticamente; pts solo mantiene la API de polígonos.
 export function cushionPath(c,v,poly,close=true) {
   const move=(p)=>{const q=v.w2s(p);c.moveTo(q.x,q.y);},line=(p)=>{const q=v.w2s(p);c.lineTo(q.x,q.y);};
   const arc=(e,reverse)=>{if(!e.jaw)return;const q=v.w2s(e.jaw.center);c.arc(q.x,q.y,e.jaw.radius*v.s,-(e.a0+(reverse?e.da:0)),-(e.a0+(reverse?0:e.da)),reverse?e.da<0:e.da>0);};
-  c.beginPath();move(poly.a.far);if(poly.a.nose)line(poly.a.nose);arc(poly.a,true);line(poly.a.E);line(poly.b.E);arc(poly.b,false);line(poly.b.far);if(close)c.closePath();
+  c.beginPath();move(poly.a.far);if(poly.a.nose)line(poly.a.nose);arc(poly.a,true);line(poly.a.E);line(poly.b.E);arc(poly.b,false);line(poly.b.far);
+  if (close) {
+    const backArc=(e,reverse)=>{
+      const q=v.w2s(e.jaw.center);
+      c.arc(q.x,q.y,e.back.radius*v.s,-(e.a0+(reverse?e.da:0)),-(e.a0+(reverse?0:e.da)),reverse?e.da<0:e.da>0);
+    };
+    if(poly.b.back){line(poly.b.back.far);line(poly.b.back.nose);backArc(poly.b,true);}
+    if(poly.a.back){line(poly.a.back.E);backArc(poly.a,false);line(poly.a.back.far);}
+    c.closePath();
+  }
 }
 export function drawCushions(c,v,spec,cl,table) {
   for(const poly of cushionPolygons(table)) {
