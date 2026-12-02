@@ -135,4 +135,44 @@ enum AimGuide {
         let objIdx = first.flatMap { id in state.balls.firstIndex { $0.id == id } }
         return (res.paths[state.cueIndex], objIdx.map { res.paths[$0] } ?? [], first)
     }
+
+    /// Trayectoria real de la blanca tras el primer contacto (con efecto: retroceso, seguimiento,
+    /// lateral en banda y massé). Empieza en el punto simulado más cercano a la bola fantasma y se
+    /// corta tras `bounces` cambios bruscos de dirección o a `maxLength` metros.
+    static func postContactPath(cuePath: [Vec2], ghost: Vec2?, bounces: Int, maxLength: Double) -> [Vec2] {
+        guard cuePath.count >= 2 else { return [] }
+        var start = 0
+        if let g = ghost {
+            var bd = Double.infinity
+            for (i, p) in cuePath.enumerated() {
+                let d = p.distance(to: g)
+                if d < bd { bd = d; start = i }
+            }
+        }
+        var out: [Vec2] = [ghost ?? cuePath[0]]
+        var len = 0.0, turns = 0
+        var prevDir: Vec2? = nil
+        let cosTurn = cos(35 * Double.pi / 180)
+        var i = start + 1
+        while i < cuePath.count {
+            let a = out[out.count - 1], b = cuePath[i]
+            let d = a.distance(to: b)
+            if d < 0.012 && i < cuePath.count - 1 { i += 1; continue }
+            if d < 1e-9 { i += 1; continue }
+            let dir = (b - a) / d
+            if let pd = prevDir, dir.dot(pd) < cosTurn {
+                turns += 1
+                if turns > bounces { break }
+            }
+            if len + d > maxLength {
+                out.append(a + (b - a) * ((maxLength - len) / d))
+                break
+            }
+            out.append(b)
+            len += d
+            prevDir = dir
+            i += 1
+        }
+        return out
+    }
 }

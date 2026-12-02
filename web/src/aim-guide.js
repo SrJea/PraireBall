@@ -103,3 +103,40 @@ export function physical(state, shot, options, seconds = 4) {
   };
 }
 export { makeShot };
+
+/**
+ * Trayectoria real de la blanca tras el primer contacto (incluye efecto: retroceso,
+ * seguimiento, lateral en banda y massé). Parte del punto de la trayectoria simulada más
+ * cercano a la bola fantasma y se corta tras `bounces` cambios bruscos de dirección
+ * (bandas o bolas) o al llegar a `maxLen` metros.
+ */
+export function postContactPath(cuePath, ghost, bounces, maxLen) {
+  if (!cuePath || cuePath.length < 2) return [];
+  let start = 0;
+  if (ghost) {
+    let bd = Infinity;
+    for (let i = 0; i < cuePath.length; i++) {
+      const d = Math.hypot(cuePath[i].x - ghost.x, cuePath[i].y - ghost.y);
+      if (d < bd) { bd = d; start = i; }
+    }
+  }
+  const out = [ghost || cuePath[0]];
+  let len = 0, turns = 0, prevDir = null;
+  for (let i = start + 1; i < cuePath.length; i++) {
+    const a = out[out.length - 1], b = cuePath[i];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d < 0.012 && i < cuePath.length - 1) continue; // simplificar: un punto cada ~1 cm
+    const dir = { x: dx / d, y: dy / d };
+    if (prevDir && dir.x * prevDir.x + dir.y * prevDir.y < Math.cos(35 * Math.PI / 180)) {
+      turns++;
+      if (turns > bounces) { out.push(a); break; }
+    }
+    if (len + d > maxLen) {
+      const k = (maxLen - len) / d;
+      out.push({ x: a.x + dx * k, y: a.y + dy * k });
+      break;
+    }
+    out.push(b); len += d; prevDir = dir;
+  }
+  return out;
+}

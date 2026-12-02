@@ -355,11 +355,13 @@ final class GameController: ObservableObject {
             let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
             scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
             scene.drawPhysicsPaths(cue: [], object: [])
+            scheduleSpinDeflection(g, basic: true)
         case .extended:
             let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: settings.cueBounces,
                                        objectBounces: settings.objectBounces, deflectBounces: settings.cueBounces)
             scene.drawGuide(g, basic: false, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
             scene.drawPhysicsPaths(cue: [], object: [])
+            scheduleSpinDeflection(g, basic: false)
         case .physics:
             let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
             scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
@@ -370,6 +372,34 @@ final class GameController: ObservableObject {
     private func isLegal(_ id: Int?) -> Bool {
         guard let id else { return true }
         return state.legalTargets.contains(id)
+    }
+
+    /// Con efecto o potencia elegida, la blanca no sigue la regla de los 90º: se simula el golpe
+    /// y se sustituye la línea de desvío por la trayectoria real tras el choque.
+    private func scheduleSpinDeflection(_ g: AimGuide.Guide, basic: Bool) {
+        physicsGuideWork?.cancel()
+        let spun = abs(spinSide) > 0.02 || abs(spinVertical) > 0.02 || elevation > 0.5
+        guard g.ghost != nil, spun || power > 0.02 else { return }
+        let st = state
+        let shot = Shot(angle: aimAngle, power: power > 0.02 ? power : 0.5,
+                        side: spinSide, vertical: spinVertical, elevation: elevation)
+        let options = settings.physicsOptions
+        let bounces = basic ? 0 : settings.cueBounces
+        let showGhost = settings.showGhostBall
+        let legal = isLegal(g.targetID)
+        let work = DispatchWorkItem { [weak self] in
+            let paths = AimGuide.physical(state: st, shot: shot, options: options)
+            let real = AimGuide.postContactPath(cuePath: paths.cue, ghost: g.ghost, bounces: bounces,
+                                                maxLength: basic ? 0.35 : 2.6)
+            DispatchQueue.main.async {
+                guard let self, self.phase == .aiming, real.count > 1 else { return }
+                var g2 = g
+                g2.cueDeflection = real
+                self.scene.drawGuide(g2, basic: basic, showGhost: showGhost, legal: legal, simulatedDeflection: true)
+            }
+        }
+        physicsGuideWork = work
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.04, execute: work)
     }
 
     private func schedulePhysicsGuide() {
@@ -390,7 +420,7 @@ final class GameController: ObservableObject {
     }
 
     func powerChanged() {
-        if settings.guideMode == .physics { schedulePhysicsGuide() }
+        if settings.guideMode == .physics { schedulePhysicsGuide() } else { aimChanged() }
     }
 
     // MARK: - Ambiente

@@ -430,7 +430,7 @@ function guideFor() {
   const now = performance.now();
   if (key === app.guideKey && app.guide) return app.guide;
   const physical = s.guide === 'physical';
-  if (physical && app.guide && now - app.lastGuideCalc < 80 && app.guideMode === 'physical') return app.guide;
+  if (app.guide && now - app.lastGuideCalc < 60 && app.guideMode === s.guide && key.split('|').slice(0, 1)[0] === app.guideKey.split('|')[0] && key !== app.guideKey && (physical || a.power > 0.03)) return app.guide;
   app.guideKey = key; app.lastGuideCalc = now; app.guideMode = s.guide;
   const lines = [];
   let ghost = null;
@@ -447,7 +447,19 @@ function guideFor() {
   } else {
     lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
     if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.5) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: !basic });
-    if (g.cueDeflection.length) lines.push({ pts: basic ? clipPolyline(g.cueDeflection, 0.22) : g.cueDeflection, color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4], vertices: !basic });
+    let defl = g.cueDeflection;
+    // Con efecto (o potencia elegida) la blanca no sigue la regla de los 90º: usar la simulación real.
+    const spun = Math.abs(a.side) > 0.02 || Math.abs(a.vertical) > 0.02 || a.elevation > 0.5;
+    if (g.ghost && (spun || a.power > 0.03)) {
+      const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
+      const p = AimGuide.physical(gs, shot, options(), 4);
+      const real = AimGuide.postContactPath(p.cue, g.ghost, basic ? 0 : cb, basic ? 0.35 : 2.6);
+      if (real.length > 1) defl = real;
+    }
+    if (defl.length) {
+      const sim = defl !== g.cueDeflection;
+      lines.push({ pts: basic && !sim ? clipPolyline(defl, 0.22) : defl, color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4], vertices: !basic && !sim, bounces: !basic && sim });
+    }
   }
   app.guide = { lines, ghost };
   return app.guide;

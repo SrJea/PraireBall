@@ -484,7 +484,7 @@ final class TableScene: SKScene {
         return out
     }
 
-    func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool) {
+    func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool, simulatedDeflection: Bool = false) {
         let w: CGFloat = 0.0035
         let main = legal ? UIColor.white : UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
 
@@ -527,7 +527,7 @@ final class TableScene: SKScene {
 
         if g.cueDeflection.count >= 2 {
             var pts = g.cueDeflection
-            if basic { pts = [pts[0], pts[0] + (pts[1] - pts[0]) * 0.5] }
+            if basic && !simulatedDeflection { pts = [pts[0], pts[0] + (pts[1] - pts[0]) * 0.5] }
             let dp = CGMutablePath()
             dp.move(to: pts[0].cg)
             for q in pts.dropFirst() { dp.addLine(to: q.cg) }
@@ -542,7 +542,8 @@ final class TableScene: SKScene {
         if !basic {
             guideMarks += g.cueRay.points.dropFirst().dropLast()
             if legal, let ray = g.objectRay { guideMarks += ray.points.dropFirst().dropLast() }
-            if g.cueDeflection.count > 2 { guideMarks += g.cueDeflection.dropFirst().dropLast() }
+            if simulatedDeflection { guideMarks += Self.corners(g.cueDeflection) }
+            else if g.cueDeflection.count > 2 { guideMarks += g.cueDeflection.dropFirst().dropLast() }
         }
         updateBounceDots()
     }
