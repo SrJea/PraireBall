@@ -132,4 +132,4 @@ Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © E
 
 ## Icono
 
-Dibujado a mano en vectorial (`web/icons/icon.svg`), sin IA. Los PNG del icono de iOS y de la web se generan a partir de ese SVG.
+Imagen del icono aportada por el autor del proyecto. Los tamaños de iOS y de la web (`web/icons/`) se generan recortándola y redimensionándola.
