@@ -258,7 +258,7 @@ export function initSpinModal(getAim, onChange) {
   $('elev').oninput = () => { getAim().elevation = +$('elev').value; onChange(); redraw(); };
   $('spin-reset').onclick = () => { const a = getAim(); a.side = 0; a.vertical = 0; a.elevation = 0; onChange(); redraw(); };
   $('spin-ok').onclick = () => { $('spin-modal').hidden = true; };
-  return { open() { $('spin-modal').hidden = false; redraw(); }, redrawMini() { drawSpinBall($('spin-mini'), getAim().side, getAim().vertical, false); } };
+  return { open() { const m = $('spin-modal'); m.hidden = !m.hidden; redraw(); }, redrawMini() { drawSpinBall($('spin-mini'), getAim().side, getAim().vertical, false); } };
 }
 
 // ---------- Avisos y diálogos ----------

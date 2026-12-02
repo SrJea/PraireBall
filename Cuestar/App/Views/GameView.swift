@@ -290,9 +290,12 @@ struct SpinPicker: View {
     var onClose: () -> Void
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.5).ignoresSafeArea().onTapGesture(perform: onClose)
-            HStack(spacing: 30) {
+        // Panel acoplado abajo a la derecha: la mesa queda visible y la guía se actualiza en directo.
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+            HStack(spacing: 16) {
                 GeometryReader { geo in
                     let r = min(geo.size.width, geo.size.height) / 2
                     ZStack {
@@ -317,23 +320,26 @@ struct SpinPicker: View {
                         vertical = Double(y)
                     })
                 }
-                .frame(width: 220, height: 220)
+                .frame(width: 150, height: 150)
 
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Efecto").font(.title3.bold())
-                    Text(describe()).font(.footnote).foregroundStyle(.secondary).frame(width: 220, alignment: .leading)
-                    Text("Elevación del taco: \(Int(elevation))º").font(.footnote)
-                    Slider(value: $elevation, in: 0...35, step: 1).frame(width: 220)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Efecto").font(.headline)
+                    Text(describe()).font(.caption).foregroundStyle(.secondary).frame(width: 170, alignment: .leading)
+                    Text("Elevación del taco: \(Int(elevation))º").font(.caption)
+                    Slider(value: $elevation, in: 0...35, step: 1).frame(width: 170)
                     HStack {
                         Button("Centrar") { side = 0; vertical = 0; elevation = 0 }
                         Spacer()
                         Button("Listo", action: onClose).buttonStyle(.borderedProminent)
                     }
-                    .frame(width: 220)
+                    .frame(width: 170)
                 }
             }
-            .padding(24)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Color(white: 0.12)))
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18).fill(Color(white: 0.08).opacity(0.9)))
+            .padding(.trailing, 64)
+            .padding(.bottom, 10)
+            }
         }
     }
 

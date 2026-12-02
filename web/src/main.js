@@ -98,6 +98,7 @@ function toMenu() {
 
 function setControls(on) {
   for (const id of ['power', 'wheel', 'spin-btn']) $(id).hidden = !on;
+  if (!on) $('spin-modal').hidden = true;
 }
 
 function defaultAim() {
@@ -111,6 +112,7 @@ function defaultAim() {
 
 function beginTurn() {
   const gs = app.gs;
+  app.turnSerial = (app.turnSerial || 0) + 1;
   UI.updateHUD(gs);
   if (gs.frameOver) return showGameOver();
   const cur = gs.players[gs.current];
@@ -200,7 +202,7 @@ function stepFx(dt) {
   app.fx = app.fx.filter((e) => e.age < e.dur);
 }
 function dialogOpen() {
-  return !!document.querySelector('.screen.modal:not([hidden]), #dialog:not([hidden]), #spin-modal:not([hidden])');
+  return !!document.querySelector('.screen.modal:not([hidden]), #dialog:not([hidden])');
 }
 function stepClock(dt) {
   const c = app.clock;
@@ -283,6 +285,52 @@ function highlightedTargets(gs) {
   return new Set(gs.legalTargets);
 }
 
+
+// ---------- Simulación de la guía en segundo plano ----------
+let guideWorker = null, guideWorkerBroken = false, guideBusy = false, guidePending = null, guideReq = 0;
+function getGuideWorker() {
+  if (guideWorker || guideWorkerBroken) return guideWorker;
+  try {
+    guideWorker = new Worker(new URL('./guide-worker.js', import.meta.url), { type: 'module' });
+    guideWorker.onerror = () => { guideWorkerBroken = true; guideWorker = null; guideBusy = false; };
+    guideWorker.onmessage = (e) => {
+      guideBusy = false;
+      const d = e.data;
+      if (!d.error && d.id === guideReq) {
+        app.phys = { key: app.physReqKey, turn: app.physReqTurn, cue: d.cue, object: d.object, objectID: d.objectID };
+        app.guideKey = ''; // redibujar con el resultado nuevo
+      }
+      if (guidePending) { const job = guidePending; guidePending = null; postGuideJob(job); }
+    };
+  } catch { guideWorkerBroken = true; guideWorker = null; }
+  return guideWorker;
+}
+function postGuideJob(job) {
+  const w = getGuideWorker();
+  if (!w) return;
+  guideBusy = true;
+  guideReq++;
+  app.physReqKey = job.key; app.physReqTurn = job.turn;
+  w.postMessage({ id: guideReq, state: JSON.parse(JSON.stringify(app.gs)), shot: job.shot, options: options() });
+}
+/**
+ * Trayectorias simuladas para la guía. Devuelve el último resultado disponible del mismo turno
+ * (puede ir uno o dos fotogramas por detrás) y pide el nuevo sin bloquear el dibujo.
+ */
+function physFor(shot) {
+  const gs = app.gs, c = gs.cueBall.pos;
+  const key = [shot.angle.toFixed(5), shot.power.toFixed(3), shot.side.toFixed(3), shot.vertical.toFixed(3), shot.elevation, c.x.toFixed(4), c.y.toFixed(4), app.settings.squirt].join('|');
+  if (app.phys && app.phys.key === key && app.phys.turn === app.turnSerial) return app.phys;
+  if (!getGuideWorker()) {
+    const p = AimGuide.physical(gs, shot, options(), 4);
+    app.phys = { key, turn: app.turnSerial, cue: p.cue, object: p.object, objectID: p.objectID };
+    return app.phys;
+  }
+  const job = { key, turn: app.turnSerial, shot };
+  if (guideBusy) guidePending = job; else if (app.physReqKey !== key || app.physReqTurn !== app.turnSerial) postGuideJob(job);
+  return app.phys && app.phys.turn === app.turnSerial ? app.phys : null;
+}
+
 // ---------- CPU ----------
 function startCPU() {
   const gs = app.gs, prof = app.cpu || resolveProfile('media');
@@ -347,7 +395,7 @@ function shoot(shot, calledPocket) {
     res, shot, calledPocket, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
     started: false, ev: 0, fi: 0, lastTime: app.time,
   };
-  app.phase = 'playing'; app.clock = null;
+  app.phase = 'playing'; app.clock = null; $('spin-modal').hidden = true;
   setControls(false); UI.hint(''); UI.ffHint(true);
 }
 
@@ -462,7 +510,6 @@ function guideFor() {
   const now = performance.now();
   if (key === app.guideKey && app.guide) return app.guide;
   const physical = s.guide === 'physical';
-  if (app.guide && now - app.lastGuideCalc < 60 && app.guideMode === s.guide && key.split('|').slice(0, 1)[0] === app.guideKey.split('|')[0] && key !== app.guideKey && (physical || a.power > 0.03)) return app.guide;
   app.guideKey = key; app.lastGuideCalc = now; app.guideMode = s.guide;
   const lines = [];
   let ghost = null;
@@ -473,14 +520,15 @@ function guideFor() {
   if (s.ghost) ghost = g.ghost;
   if (physical) {
     const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
-    const p = AimGuide.physical(gs, shot, options(), 4);
+    const p = physFor(shot);
+    if (!p) { app.guide = { lines: [{ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7 }], ghost }; return app.guide; }
     lines.push({ pts: p.cue, color: 'rgba(255,255,255,0.85)', width: 1.7, bounces: true });
     if (p.object.length > 1) lines.push({ pts: p.object, color: 'rgba(255,214,102,0.95)', width: 1.7, bounces: true });
   } else if (!basic && (Math.abs(a.side) > 0.02 || a.elevation > 0.5)) {
     // Extendida con efecto lateral o massé: la blanca curva antes del choque, así que toda la guía
     // sale de la simulación (curvas, desvío real de la bola objetivo y de la blanca).
     const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
-    const p = AimGuide.physical(gs, shot, options(), 4);
+    const p = physFor(shot) || { cue: [], object: [], objectID: null };
     const obj = p.objectID != null ? gs.ball(p.objectID) : null;
     let idx = -1;
     if (obj) idx = p.cue.findIndex((q) => vdist(q, obj.pos) <= 2 * gs.R * 1.03);
@@ -492,9 +540,11 @@ function guideFor() {
       const defl = AimGuide.postContactPath(p.cue.slice(idx), null, cb, 2.6);
       if (defl.length > 1) lines.push({ pts: defl, color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4], bounces: true });
       ghost = s.ghost ? contact : null;
-    } else {
+    } else if (p.cue.length > 1) {
       lines.push({ pts: AimGuide.postContactPath(p.cue, null, cb, 6), color: 'rgba(255,255,255,0.85)', width: 1.7, bounces: true });
       ghost = null;
+    } else {
+      lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: true });
     }
   } else {
     lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
@@ -504,7 +554,7 @@ function guideFor() {
     const spun = Math.abs(a.side) > 0.02 || Math.abs(a.vertical) > 0.02 || a.elevation > 0.5;
     if (g.ghost && (spun || a.power > 0.03)) {
       const shot = { angle: a.angle, power: a.power > 0.03 ? a.power : 0.5, side: a.side, vertical: a.vertical, elevation: a.elevation };
-      const p = AimGuide.physical(gs, shot, options(), 4);
+      const p = physFor(shot) || { cue: [] };
       const real = AimGuide.postContactPath(p.cue, g.ghost, basic ? 0 : cb, basic ? 0.35 : 2.6);
       if (real.length > 1) defl = real;
     }

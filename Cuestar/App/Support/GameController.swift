@@ -38,7 +38,11 @@ final class GameController: ObservableObject {
     let opponent: Opponent?
     let scene: TableScene
 
-    private var physicsGuideWork: DispatchWorkItem?
+    /// Cálculo de guía en curso y el último pedido mientras tanto (se descartan los intermedios).
+    private var guideBusy = false
+    /// La guía en pantalla ya viene de la simulación: no la sustituimos por la geométrica mientras llega la nueva.
+    private var showingSimulatedGuide = false
+    private var guidePending: (() -> Void)?
     private var lastPower: Double = 0.5
     private var clockTimer: Timer?
     private var clockLimit: Double = 0
@@ -70,6 +74,7 @@ final class GameController: ObservableObject {
 
     func beginTurn() {
         stopClock()
+        showingSimulatedGuide = false
         scene.setHighlights([])
         announceSnookerPhase()
         calledPocket = nil
@@ -381,17 +386,19 @@ final class GameController: ObservableObject {
         guard showGuide else { scene.clearGuide(); return }
 
         switch settings.guideMode {
-        case .basic:
-            let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
-            scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
+        case .basic, .extended:
+            let basic = settings.guideMode == .basic
+            let g = basic
+                ? AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
+                : AimGuide.geometric(state: state, angle: aimAngle, cueBounces: settings.cueBounces,
+                                     objectBounces: settings.objectBounces, deflectBounces: settings.cueBounces)
+            let wantsSim = g.ghost != nil && (abs(spinSide) > 0.02 || abs(spinVertical) > 0.02 || elevation > 0.5 || power > 0.02)
+            if !(wantsSim && showingSimulatedGuide) {
+                scene.drawGuide(g, basic: basic, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
+                showingSimulatedGuide = false
+            }
             scene.drawPhysicsPaths(cue: [], object: [])
-            scheduleSpinDeflection(g, basic: true)
-        case .extended:
-            let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: settings.cueBounces,
-                                       objectBounces: settings.objectBounces, deflectBounces: settings.cueBounces)
-            scene.drawGuide(g, basic: false, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
-            scene.drawPhysicsPaths(cue: [], object: [])
-            scheduleSpinDeflection(g, basic: false)
+            scheduleSpinDeflection(g, basic: basic)
         case .physics:
             let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
             scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
@@ -404,12 +411,30 @@ final class GameController: ObservableObject {
         return state.legalTargets.contains(id)
     }
 
+
+    /// Ejecuta `job` en segundo plano. Si ya hay uno en marcha, guarda solo el más reciente y lo lanza
+    /// al terminar: la guía se actualiza de forma continua mientras se arrastra, sin esperas.
+    private func runGuideJob(_ job: @escaping () -> Void) {
+        if guideBusy { guidePending = job; return }
+        guideBusy = true
+        DispatchQueue.global(qos: .userInteractive).async { [weak self] in
+            job()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.guideBusy = false
+                if let next = self.guidePending {
+                    self.guidePending = nil
+                    self.runGuideJob(next)
+                }
+            }
+        }
+    }
+
     /// Con efecto o potencia elegida, la blanca no sigue la regla de los 90º: se simula el golpe
     /// y se sustituye la línea de desvío por la trayectoria real tras el choque.
     private func scheduleSpinDeflection(_ g: AimGuide.Guide, basic: Bool) {
-        physicsGuideWork?.cancel()
         let spun = abs(spinSide) > 0.02 || abs(spinVertical) > 0.02 || elevation > 0.5
-        guard g.ghost != nil, spun || power > 0.02 else { return }
+        guard g.ghost != nil, spun || power > 0.02 else { guidePending = nil; return }
         let st = state
         let shot = Shot(angle: aimAngle, power: power > 0.02 ? power : 0.5,
                         side: spinSide, vertical: spinVertical, elevation: elevation)
@@ -419,7 +444,7 @@ final class GameController: ObservableObject {
         let legal = isLegal(g.targetID)
         let curved = !basic && (abs(spinSide) > 0.02 || elevation > 0.5)
         let objBounces = settings.objectBounces
-        let work = DispatchWorkItem { [weak self] in
+        runGuideJob { [weak self] in
             let paths = AimGuide.physical(state: st, shot: shot, options: options)
             var g2 = g
             var full = false
@@ -442,27 +467,23 @@ final class GameController: ObservableObject {
                 guard let self, self.phase == .aiming, g2.cueDeflection.count > 1 else { return }
                 self.scene.drawGuide(g2, basic: basic, showGhost: showGhost, legal: full ? self.isLegal(g2.targetID) : legal,
                                      simulatedDeflection: true, fullySimulated: full)
+                self.showingSimulatedGuide = true
             }
         }
-        physicsGuideWork = work
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.04, execute: work)
     }
 
     private func schedulePhysicsGuide() {
-        physicsGuideWork?.cancel()
         let st = state
         let shot = Shot(angle: aimAngle, power: power > 0.02 ? power : lastPower,
                         side: spinSide, vertical: spinVertical, elevation: elevation)
         let options = settings.physicsOptions
-        let work = DispatchWorkItem { [weak self] in
+        runGuideJob { [weak self] in
             let paths = AimGuide.physical(state: st, shot: shot, options: options)
             DispatchQueue.main.async {
                 guard let self, self.phase == .aiming else { return }
                 self.scene.drawPhysicsPaths(cue: paths.cue, object: paths.object)
             }
         }
-        physicsGuideWork = work
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.06, execute: work)
     }
 
     func powerChanged() {

@@ -158,3 +158,13 @@ button:active { filter: brightness(0.9); }
 
 #menu .logo { display: block; width: clamp(56px, 13vh, 110px); height: auto; margin: 0 auto 4px; border-radius: 22%; box-shadow: 0 6px 22px #000a, 0 0 0 2px #f2c14e55; }
 @media (max-height: 460px) { #menu .logo { width: 48px; } }
+
+/* Selector de efecto acoplado: la mesa sigue visible y la guía se actualiza en directo */
+.spin-dock { position: absolute; right: calc(max(8px, env(safe-area-inset-right)) + 58px); bottom: 10px; z-index: 12; pointer-events: none; }
+.spin-dock .spin-panel { pointer-events: auto; width: auto; max-width: 92vw; padding: 10px 12px; background: #0b1812e8; backdrop-filter: blur(4px); }
+.spin-dock .spin-panel h2 { font-size: 0.85rem; margin: 0 0 6px; }
+.spin-dock .spin-body { gap: 12px; }
+.spin-dock #spin-big { width: min(34vh, 170px); height: min(34vh, 170px); }
+.spin-dock .spin-side { width: 170px; font-size: 0.78rem; }
+.spin-dock .actions { margin-top: 8px; }
+@media (max-height: 460px) { .spin-dock #spin-big { width: min(42vh, 140px); height: min(42vh, 140px); } }
