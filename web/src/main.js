@@ -1,7 +1,7 @@
 // Controlador del juego: estados, entrada, reproducción de tiros, CPU y bucle de dibujo.
 import { v2, vsub, vadd, vscale, vangle, vdist, vnorm, clamp, v2angle } from './vector.js';
 import { GameState, makePlayer, MODES, modePhysics } from './game-state.js';
-import { Simulator } from './engine.js';
+import { Simulator, SimulationResult } from './engine.js';
 import { defaultOptions } from './physics-params.js';
 import * as AimGuide from './aim-guide.js';
 import { isOnTable } from './ball.js';
@@ -388,13 +388,42 @@ function updateCPUAnim() {
 }
 
 // ---------- Tiro ----------
+// La simulación del tiro va en un Web Worker: mientras el taco avanza se calcula sin congelar la pantalla.
+let shotWorker = null, shotWorkerBroken = false, shotReq = 0;
+function getShotWorker() {
+  if (shotWorker || shotWorkerBroken) return shotWorker;
+  try {
+    shotWorker = new Worker(new URL('./shot-worker.js', import.meta.url), { type: 'module' });
+    shotWorker.onerror = () => { shotWorkerBroken = true; shotWorker = null; };
+  } catch { shotWorkerBroken = true; shotWorker = null; }
+  return shotWorker;
+}
+function simulateShot(gs, shot) {
+  const w = getShotWorker();
+  if (!w) return Promise.resolve(simFor(gs).simulate(gs.balls, shot, gs.cueIndex, { recordFrames: true }));
+  const id = ++shotReq;
+  return new Promise((resolve) => {
+    const onMsg = (e) => {
+      if (e.data.id !== id) return;
+      w.removeEventListener('message', onMsg);
+      const d = e.data;
+      if (d.error) { console.warn(d.error); resolve(simFor(gs).simulate(gs.balls, shot, gs.cueIndex, { recordFrames: true })); return; }
+      resolve(new SimulationResult(d.events, d.frames, d.finalBalls, d.paths, d.duration));
+    };
+    w.addEventListener('message', onMsg);
+    w.postMessage({ id, state: JSON.parse(JSON.stringify(gs)), shot, options: options() });
+  });
+}
+
 function shoot(shot, calledPocket) {
   const gs = app.gs;
-  const res = simFor(gs).simulate(gs.balls, shot, gs.cueIndex, { recordFrames: true });
-  app.playback = {
-    res, shot, calledPocket, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
+  const pb = {
+    res: null, shot, calledPocket, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
     started: false, ev: 0, fi: 0, lastTime: app.time,
   };
+  app.playback = pb;
+  const req = app.reqId;
+  simulateShot(gs, shot).then((res) => { if (app.playback === pb && app.reqId === req) pb.res = res; });
   app.phase = 'playing'; app.clock = null; $('spin-modal').hidden = true;
   setControls(false); UI.hint(''); UI.ffHint(true);
 }
@@ -417,22 +446,26 @@ function stepPlayback(dtReal) {
   if (!pb.started) {
     const u = (app.time - pb.stroke.t0) / 0.09;
     if (u < 1) { app.aim.power = pb.stroke.pull * (1 - u * u); return; }
-    app.aim.power = 0; pb.started = true;
+    app.aim.power = 0;
+    if (!pb.res) return; // el taco ya llegó: esperar al resultado (normalmente ya está)
+    pb.started = true;
     Sound.soundCue(pb.shot.power);
     if (pb.shot.power > 0.6) burst(app.gs.cueBall.pos, 'rgba(120,170,255,0.8)', 10, 0.45);
   }
   pb.simT += dtReal * pb.speed;
   const evs = pb.res.events;
+  // Varios choques en el mismo fotograma (saque): limitar sonidos y efectos para no saturar.
+  let ballSounds = 0, cushionSounds = 0, rings = 0, extraHits = 0, extraSpeed = 0;
   while (pb.ev < evs.length && evs[pb.ev].time <= pb.simT) {
     const e = evs[pb.ev++];
     if (e.type === 'ballBall') {
-      Sound.soundBall(e.speed);
-      if (e.speed > 2.2) {
+      if (ballSounds < 3) { Sound.soundBall(e.speed); ballSounds++; } else { extraHits++; extraSpeed = Math.max(extraSpeed, e.speed); }
+      if (e.speed > 2.2 && rings++ < 3) {
         const bi = pb.balls.findIndex((b) => b.id === e.b);
         const f = pb.res.frames[pb.fi];
         if (bi >= 0 && f) addFx({ kind: 'ring', pos: f.positions[bi], color: 'rgba(255,255,255,0.9)', dur: 0.35 });
       }
-    } else if (e.type === 'cushion') Sound.soundCushion(e.speed);
+    } else if (e.type === 'cushion') { if (cushionSounds++ < 2) Sound.soundCushion(e.speed); }
     else {
       Sound.soundPocket();
       const pk = app.gs.table.pockets.find((p) => p.id === e.pocket);
@@ -456,6 +489,7 @@ function stepPlayback(dtReal) {
       }
     }
   }
+  if (extraHits) Sound.soundCluster(extraSpeed, extraHits);
   if (pb.simT >= pb.res.duration + 0.15) finishPlayback();
 }
 

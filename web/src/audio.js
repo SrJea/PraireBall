@@ -110,3 +110,11 @@ export function soundChime(step = 0) {
   tone(f, 0.25, 0.06, 'sine', 0.05);
   tone(f * 1.5, 0.2, 0.03, 'sine', 0.07);
 }
+/** Muchos choques a la vez (saque): un único chasquido denso en lugar de uno por choque. */
+export function soundCluster(speed, count) {
+  if (!ready()) return;
+  const v = Math.min(1, speed / 3.5);
+  const g = (0.1 + 0.4 * v) * Math.min(1.6, 0.6 + count * 0.12);
+  noise(0.09, 'bandpass', 2800, 0.8, g);
+  tone(1900, 0.06, g * 0.3, 'triangle', 0.01);
+}

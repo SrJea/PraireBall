@@ -735,11 +735,17 @@ final class TableScene: SKScene {
         lastUpdate = currentTime
         playTime += dt * playSpeed
 
-        // Eventos (sonido y vibración)
+        // Eventos (sonido y vibración). En un saque hay decenas de choques en el mismo fotograma:
+        // se limitan los sonidos por fotograma para no saturar el audio.
+        var clicks = 0, cushions = 0
         while nextEvent < r.events.count && r.events[nextEvent].time <= playTime {
             switch r.events[nextEvent] {
-            case .ballBall: SoundEngine.shared.play(.click, volume: 0.7)
-            case .cushion: SoundEngine.shared.play(.cushion, volume: 0.5)
+            case .ballBall:
+                if clicks < 3 { SoundEngine.shared.play(.click, volume: clicks == 0 ? 0.8 : 0.5) }
+                clicks += 1
+            case .cushion:
+                if cushions < 2 { SoundEngine.shared.play(.cushion, volume: 0.5) }
+                cushions += 1
             case .pocket(let ball, let pocket, _):
                 SoundEngine.shared.play(.pocket, volume: 0.9)
                 Haptics.impact(.soft, intensity: 0.7)
