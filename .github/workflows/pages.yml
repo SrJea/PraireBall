@@ -23,6 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Cada despliegue cambia las URL de los módulos (?v=commit): el navegador nunca mezcla
+      # JavaScript viejo en caché con un index.html nuevo.
+      - name: Versionar archivos
+        run: |
+          V="${GITHUB_SHA::8}"
+          sed -i -E "s#((from |import\(|new URL\()'\.{1,2}/[A-Za-z0-9_/-]+\.js)'#\1?v=$V'#g" web/src/*.js
+          sed -i -E "s#(src=\"src/main\.js|href=\"style\.css)\"#\1?v=$V\"#g" web/index.html
+          grep -c "?v=$V" web/index.html web/src/main.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
