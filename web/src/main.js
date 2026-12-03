@@ -4,6 +4,7 @@ import { GameState, makePlayer, MODES, modePhysics } from './game-state.js';
 import { Simulator, SimulationResult } from './engine.js';
 import { defaultOptions } from './physics-params.js';
 import * as AimGuide from './aim-guide.js';
+import * as Career from './career-ui.js';
 import { isOnTable } from './ball.js';
 import { POCKET_NAMES } from './table.js';
 import { Renderer, clipPolyline } from './renderer.js';
@@ -78,6 +79,9 @@ function startGame(cfg) {
   app.reqId++; app.playback = null; app.cpuAnim = null; app.fx = []; app.clock = null; app.potStreak = 0; app.phaseKey = '';
   UI.thinking(false); UI.closeDialog();
   const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
+  app.career = cfg.career || null;
+  app.mods = cfg.career ? cfg.career.mods : null;
+  if (app.career) { players[0].framesWon = app.career.live.me; players[1].framesWon = app.career.live.them; }
   app.gs = new GameState(cfg.mode, players);
   app.cpu = cfg.cpu ? resolveProfile(cfg.cpu) : null;
   app.lastPlayer = -1;
@@ -93,7 +97,9 @@ function toMenu() {
   app.reqId++; app.phase = 'menu'; app.playback = null; app.cpuAnim = null;
   UI.thinking(false); UI.hint(''); UI.ffHint(false); UI.closeDialog();
   setControls(false);
-  $('hud').hidden = true; $('menu').hidden = false;
+  $('hud').hidden = true;
+  if (app.career) { app.career = null; app.mods = null; Career.backToCareer(); return; }
+  $('menu').hidden = false;
 }
 
 function setControls(on) {
@@ -145,7 +151,7 @@ function beginTurn() {
     app.clock = null;
     app.phase = 'cpu'; setControls(false); startCPU();
   } else {
-    const lim = app.settings.timer | 0;
+    const lim = app.settings.timer | 0 ? Math.max(8, (app.settings.timer | 0) + (app.mods ? app.mods.clockBonus : 0)) : 0;
     app.clock = lim > 0 ? { limit: lim + (gs.ballInHand !== 'none' ? 10 : 0), used: 0, lastSec: null } : null;
     app.phase = 'aim'; setControls(true);
     app.aim.angle = defaultAim();
@@ -176,6 +182,7 @@ function turnHint() {
 function showGameOver() {
   const gs = app.gs;
   app.phase = 'over'; setControls(false); UI.hint('');
+  if (app.career) return careerGameOver(gs);
   const w = gs.players[gs.winner ?? 0];
   const l = gs.lastReport;
   const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
@@ -187,6 +194,24 @@ function showGameOver() {
   ]);
 }
 
+function careerGameOver(gs) {
+  const iWon = (gs.winner ?? 0) === 0;
+  const r = Career.careerFrame(iWon, gs.players[0].highestBreak || 0);
+  const l = gs.lastReport;
+  const last = l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '';
+  if (iWon) Sound.soundApplause?.();
+  if (!r.done) {
+    UI.dialog(iWon ? 'Partida para ti' : `Partida para ${gs.players[1].name}`, `${last}Marcador: ${r.me} - ${r.them} (al mejor de ${app.career.live.race * 2 - 1})`, [
+      { label: 'Siguiente partida', primary: true, onClick: () => { gs.nextFrame(); app.lastPlayer = -1; beginTurn(); } },
+      { label: 'Pausa (al panel)', onClick: toMenu },
+    ]);
+    return;
+  }
+  const res = Career.careerMatchEnd();
+  UI.dialog(res.won ? '¡Partido ganado!' : 'Partido perdido', `${last}Resultado final: ${res.me} - ${res.them}`, [
+    { label: 'Continuar', primary: true, onClick: toMenu },
+  ]);
+}
 
 // ---------- Efectos y ambiente ----------
 function addFx(e) { app.fx.push({ age: 0, ...e }); }
@@ -437,7 +462,17 @@ function tryShoot() {
   if (gs.requiresCalledPocket && app.calledPocket == null) {
     UI.toast('Toca una tronera para cantar la 8', true); a.power = 0; updatePowerUI(); return;
   }
-  shoot({ angle: a.angle, power: a.power, side: a.side, vertical: a.vertical, elevation: a.elevation }, app.calledPocket);
+  const shot = { angle: a.angle, power: a.power, side: a.side, vertical: a.vertical, elevation: a.elevation };
+  if (app.mods) {
+    const m = app.mods;
+    shot.power *= m.powerMax;
+    const r = Math.hypot(shot.side, shot.vertical);
+    if (r > m.spinMax) { shot.side *= m.spinMax / r; shot.vertical *= m.spinMax / r; }
+    // temblor gaussiano, mayor con potencia alta
+    const g = Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+    shot.angle += g * m.aimSigma * (0.6 + 0.8 * a.power);
+  }
+  shoot(shot, app.calledPocket);
 }
 
 function stepPlayback(dtReal) {
@@ -535,8 +570,16 @@ function sceneBalls() {
   return gs.balls.map((b) => ({ id: b.id, kind: b.kind, visible: isOnTable(b), pos: b.pos, orientation: b.orientation }));
 }
 
+/** Ajustes de guía efectivos: en la carrera, la Visión del jugador limita la ayuda. */
+function guideSettings() {
+  const s = app.settings;
+  if (!app.mods) return s;
+  const cap = app.mods.guideCap, rank = { basic: 0, extended: 1, physical: 2 };
+  const guide = rank[s.guide] <= rank[cap.guide] ? s.guide : cap.guide;
+  return { ...s, guide, cueBounces: Math.min(s.cueBounces, cap.bounces), objBounces: Math.min(s.objBounces, cap.bounces) };
+}
 function guideFor() {
-  const gs = app.gs, s = app.settings, a = app.aim;
+  const gs = app.gs, s = guideSettings(), a = app.aim;
   if (app.phase !== 'aim' || app.dragCue) return null;
   const cue = gs.cueBall;
   const key = [a.angle.toFixed(5), a.power.toFixed(3), a.side.toFixed(3), a.vertical.toFixed(3), a.elevation, cue.pos.x.toFixed(4), cue.pos.y.toFixed(4),
@@ -767,6 +810,12 @@ const spinUI = UI.initSpinModal(() => app.aim, () => { spinUI.redrawMini(); app.
 $('spin-btn').addEventListener('click', () => { if (app.phase === 'aim') spinUI.open(); });
 $('btn-settings').onclick = () => settingsUI.open();
 $('btn-menu').onclick = () => {
+  if (app.career) {
+    UI.dialog('¿Volver al panel de carrera?', 'El partido queda guardado con el marcador actual; la partida en curso se repetirá desde el principio.', [
+      { label: 'Cancelar' }, { label: 'Al panel', primary: true, onClick: toMenu },
+    ]);
+    return;
+  }
   UI.dialog('¿Volver al menú?', 'Se perderá la partida actual.', [
     { label: 'Cancelar' }, { label: 'Menú', primary: true, onClick: toMenu },
   ]);
@@ -785,6 +834,11 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
   await loadData();
   if (!app.settings.skin || !resolveSkin(app.settings.skin).skin) app.settings.skin = 'classic-green';
   UI.initMenu(startGame, () => settingsUI.open());
+  Career.initCareer({
+    onPlay: ({ info, me, mods }) => startGame({ mode: info.def.mode, names: [me.name, info.profile.name], cpu: info.profile, career: { live: info.live, mods } }),
+    onExit: () => { $('menu').hidden = false; },
+    dialog: UI.dialog, toast: UI.toast, onUnlock: () => applySkin(),
+  });
   renderer.configure({ mode: 'eightBall', ...layoutConfig() });
   applySkin();
   requestAnimationFrame(frame);

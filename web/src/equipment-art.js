@@ -19,6 +19,13 @@ export const BALL_SKINS = [
   { id: 'vintage', name: 'Marfil', description: 'Bolas antiguas, tonos gastados', shine: .45,
     palette: { pool: ['', '#d8b44a', '#2f5578', '#a8392d', '#5b3e6b', '#c9763a', '#3e7050', '#6e2e2b', '#1d1a17'], red: '#a3282a',
       snooker: { 2: '#d8b44a', 3: '#3e7050', 4: '#6d4526', 5: '#2f5578', 6: '#d99a9a', 7: '#1d1a17' }, cue: '#efe3c4' } },
+  // Exclusivas del modo carrera
+  { id: 'galaxy', name: 'Galaxia', description: 'Tienda de la carrera', unlock: 'ball:galaxy', shine: .85,
+    palette: { pool: ['', '#f5c542', '#3b5bff', '#ff4170', '#9b4dff', '#ff8a3d', '#21c48a', '#c2306e', '#0a0a1a'], red: '#e8304f',
+      snooker: { 2: '#f5c542', 3: '#21c48a', 4: '#9a5b2a', 5: '#3b5bff', 6: '#ff8fc0', 7: '#0a0a1a' }, cue: '#eef2ff' } },
+  { id: 'gold', name: 'Oro', description: 'Campeón del Mundo', unlock: 'ball:gold', shine: 1,
+    palette: { pool: ['', '#f2c230', '#2547a8', '#c4241c', '#5a2a90', '#e2741c', '#13804a', '#7c1a2a', '#141008'], red: '#c01a1e',
+      snooker: { 2: '#f2c230', 3: '#13804a', 4: '#7a4a1c', 5: '#2547a8', 6: '#f09ab4', 7: '#141008' }, cue: '#f8ecc4' } },
 ];
 
 // grip: null = sin forro (estilo snooker); points: puntas empalmadas; rings: anillas en la culata.
@@ -31,6 +38,8 @@ export const CUE_SKINS = [
   { id: 'ebony', name: 'Ébano y oro', description: 'Negro profundo con anillas doradas', shaft: ['#c79d63', '#f2d9a6', '#d1a66b', '#8a6035'], butt: '#0d0b0a', grip: null, points: '#0d0b0a', rings: '#e2b74a', metal: '#e2b74a', inlay: '#e2b74a' },
   { id: 'cherry', name: 'Cerezo', description: 'Madera rojiza y forro crema', shaft: ['#b8814f', '#ecc795', '#c9965f', '#7f532c'], butt: '#7a2418', grip: '#e9dcc0', metal: '#c0c4c8', inlay: '#f2e2c4', rings: '#f2e2c4' },
   { id: 'prairie', name: 'Pradera', description: 'Verde musgo y cuero', shaft: ['#c49a62', '#f0d8a8', '#d2a76c', '#8c6234'], butt: '#2f4a2a', grip: '#6b4a2c', metal: '#c8a464', inlay: '#e8d9a8', points: '#2f4a2a' },
+  { id: 'cobra', name: 'Cobra', description: 'Tienda de la carrera', unlock: 'cue:cobra', shaft: ['#c49a62', '#f0d8a8', '#d2a76c', '#8c6234'], butt: '#16301a', grip: '#0c1a0e', metal: '#9be36a', inlay: '#9be36a', points: '#16301a' },
+  { id: 'champion', name: 'Campeón', description: 'Ganador de las Finales', unlock: 'cue:champion', shaft: ['#d6ad6a', '#fbe6b8', '#e2bd7c', '#9a6c35'], butt: '#0b0a09', grip: null, points: '#0b0a09', rings: '#f2c94c', metal: '#f2c94c', inlay: '#f2c94c' },
   { id: 'ice', name: 'Hielo', description: 'Blanco y azul glaciar', shaft: ['#9fb2bf', '#f4f8fa', '#cfdbe2', '#7890a0'], butt: '#e8eef2', grip: '#2b5a7a', metal: '#9fd6f2', inlay: '#4aa6d9', rings: '#4aa6d9' },
 ];
 
@@ -85,6 +94,16 @@ export function ballFinishTexture(id) {
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     c.strokeStyle = 'rgba(40,25,10,.18)'; c.lineWidth = .6;
     for (let k = 0; k < 18; k++) { const x = rnd() * 128, y = rnd() * 128; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 22, y + (rnd() - .5) * 22); c.stroke(); }
+  } else if (skin.id === 'galaxy') {
+    let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const neb = c.createRadialGradient(40, 40, 0, 64, 64, 80);
+    neb.addColorStop(0, '#b38cff40'); neb.addColorStop(1, '#2040ff10');
+    c.fillStyle = neb; c.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 40; k++) { c.fillStyle = `rgba(255,255,255,${.3 + rnd() * .6})`; c.fillRect(rnd() * 128, rnd() * 128, 1.3, 1.3); }
+  } else if (skin.id === 'gold') {
+    const g = c.createLinearGradient(0, 0, 128, 128);
+    for (const [st, a] of [[0, .35], [.35, .05], [.5, .3], [.65, .05], [1, .25]]) g.addColorStop(st, `rgba(255,214,110,${a})`);
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
   } else if (skin.id === 'pastel') {
     const soft = c.createRadialGradient(45, 37, 0, 64, 64, 70);
     soft.addColorStop(0, '#ffffff30'); soft.addColorStop(1, '#ffffff08');

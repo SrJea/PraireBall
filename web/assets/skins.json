@@ -61,6 +61,13 @@
       "rail": "#3a2a2c"
     },
     {
+      "id": "terciopelo-real",
+      "name": "Terciopelo real",
+      "cloth": "#3a1450",
+      "rail": "#1a0f08",
+      "unlock": "table:terciopelo-real"
+    },
+    {
       "id": "gato-siesta-sol",
       "name": "Gato al sol",
       "image": "assets/skins/gato-siesta-sol.jpg",

@@ -4,6 +4,7 @@ import { PRESETS } from './ai.js';
 import { data, rosterFor, LEVEL_NAMES } from './data.js';
 import { poolBallColor, snookerBallColor } from './renderer.js';
 import { audioState } from './audio.js';
+import { loadUnlocks } from './career.js';
 import { BALL_SKINS, CUE_SKINS, ballSkinFor, cueSkinFor, drawEquipmentPreview } from './equipment-art.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,7 @@ export function loadMenuState() {
   try { return { ...d, ...JSON.parse(localStorage.getItem(MKEY) || '{}') }; } catch { return d; }
 }
 
-function seg(container, options, value, onPick) {
+export function seg(container, options, value, onPick) {
   container.textContent = '';
   for (const [v, label] of options) {
     const b = el('button', v === value ? 'sel' : '', label);
@@ -218,8 +219,10 @@ export function initSettings(getS, onChange) {
 function renderEquipment(hostId, kind, skins, selected, pick) {
   const host = $(hostId);
   host.textContent = '';
+  const owned = loadUnlocks();
   for (const skin of skins) {
-    const button = el('button', 'equipment-card');
+    const locked = skin.unlock && !owned.includes(skin.unlock);
+    const button = el('button', 'equipment-card' + (locked ? ' locked' : ''));
     button.type = 'button';
     button.setAttribute('aria-label', `${kind === 'ball' ? 'Bolas' : 'Taco'}: ${skin.name}`);
     button.setAttribute('aria-pressed', String(skin.id === selected));
@@ -228,8 +231,8 @@ function renderEquipment(hostId, kind, skins, selected, pick) {
     preview.width = Math.round(140 * dpr); preview.height = Math.round(50 * dpr);
     preview.setAttribute('aria-hidden', 'true');
     drawEquipmentPreview(preview, kind, skin.id);
-    button.append(preview, el('b', '', skin.name), el('span', '', skin.description));
-    button.onclick = () => pick(skin.id);
+    button.append(preview, el('b', '', (locked ? '🔒 ' : '') + skin.name), el('span', '', skin.description));
+    if (locked) { button.disabled = true; button.title = 'Se consigue en el modo carrera'; } else button.onclick = () => pick(skin.id);
     host.appendChild(button);
   }
 }
@@ -306,8 +309,10 @@ function renderSkins(s, pick) {
   for (const [g, list] of groups) {
     host.appendChild(el('h3', 'set-h', g));
     const row = el('div', 'skin-grid');
+    const owned = loadUnlocks();
     for (const k of list) {
-      const b = el('button', 'skin' + (s.skin === k.id ? ' sel' : ''));
+      const locked = k.unlock && !owned.includes(k.unlock);
+      const b = el('button', 'skin' + (s.skin === k.id ? ' sel' : '') + (locked ? ' locked' : ''));
       b.type = 'button';
       b.title = k.name;
       b.setAttribute('aria-pressed', String(s.skin === k.id));
@@ -315,8 +320,8 @@ function renderSkins(s, pick) {
       if (k.image) th.style.backgroundImage = `url("${k.image}")`;
       else th.style.background = `radial-gradient(circle at 50% 40%, ${shadeHex(k.cloth, 1.25)}, ${k.cloth} 55%, ${shadeHex(k.cloth, .7)})`;
       th.style.borderColor = k.rail || '#5a3418';
-      b.append(th, el('span', 'sn', k.name));
-      b.onclick = () => pick(k.id);
+      b.append(th, el('span', 'sn', (locked ? '🔒 ' : '') + k.name));
+      if (locked) { b.disabled = true; b.title = 'Tienda del modo carrera'; } else b.onclick = () => pick(k.id);
       row.appendChild(b);
     }
     host.appendChild(row);

@@ -59,6 +59,19 @@ Antes de tirar repite los mejores tiros con su propio error de puntería y elige
 
 Puedes elegir entre niveles Fácil, Media, Difícil y Pro, o un rival de la plantilla (`web/assets/roster.json`). Son personajes ficticios con nombres alterados a propósito, al estilo de los juegos sin licencia, y cada uno tiene su precisión, agresividad, potencia y ritmo.
 
+## Modo carrera (web)
+
+Carrera de un jugador propio, al estilo del modo Jugador de los juegos de fútbol:
+
+- Creas tu jugador (nombre, país, mascota), eliges circuito (pool: 8, 9 y Heyball; o snooker) y la duración de los partidos.
+- Temporadas de 9 torneos: Challenger, Open, Major, Campeonato del Mundo y Finales del Tour (solo los 8 mejores). En los Major y el Mundial, si no estás entre los 16 primeros, juegas una previa.
+- Cuadros de 16 (u 8) jugadores con 31 rivales: los del plantel ficticio y otros generados. Los partidos de la CPU se simulan según su nivel y hay sorpresas.
+- Ranking mundial por puntos de las dos últimas temporadas; empiezas el último.
+- Tu jugador tiene cinco atributos (Precisión, Potencia, Efecto, Visión y Temple) que mejoran con la experiencia. En los partidos de carrera cambian de verdad el juego: temblor al apuntar, potencia máxima, margen de efecto, guía disponible y segundos de reloj.
+- Patrocinador por temporada con prima por objetivo, noticias, rival, cara a cara, vitrina, historial y estadísticas.
+- Tienda con objetos exclusivos (taco Cobra, bolas Galaxia, mesa Terciopelo real). Ganar el Mundial da las Bolas de Oro y ganar las Finales, el Taco del Campeón. Lo desbloqueado queda en Ajustes para todo el juego.
+- El progreso se guarda en el navegador. Si sales a mitad de partido, el marcador se conserva y la partida en curso se repite.
+
 ## Skins de mesa
 
 Diez mesas de color y mesas con fotos reales de gatos, perritos de las praderas, perros, pingüinos y un panda rojo. Todas las fotos vienen de Wikimedia Commons, son de fotógrafos identificados y tienen licencia CC0 o de dominio público. El autor, la licencia y el enlace de cada foto están en `web/assets/skins.json`, en la pantalla de Créditos y bajo la vista previa de Ajustes → Mesa.

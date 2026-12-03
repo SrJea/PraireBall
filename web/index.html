@@ -64,10 +64,54 @@
           </div>
           <div class="menu-actions">
             <button id="btn-play" class="primary big" type="button">Jugar</button>
+            <button id="btn-career" class="career-btn big" type="button">Modo carrera</button>
             <button id="btn-menu-settings" class="secondary" type="button">Ajustes</button>
             <button id="btn-credits" class="secondary" type="button">Créditos</button>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="career" class="screen" hidden>
+    <div class="career-inner">
+      <div id="career-new" hidden>
+        <h1 class="cr-title">Nueva carrera</h1>
+        <p class="tag">Crea tu jugador, entra en el circuito y llega a número uno.</p>
+        <div class="cr-form">
+          <label>Nombre<input id="cr-name" maxlength="16" autocomplete="off" placeholder="Tu nombre"></label>
+          <label>País<div id="cr-country" class="cr-flags"></div></label>
+          <label>Mascota<div id="cr-avatar" class="cr-avatars"></div></label>
+          <label>Circuito<div id="cr-tour" class="seg"></div></label>
+          <label>Duración de los partidos<div id="cr-length" class="seg"></div></label>
+        </div>
+        <div class="menu-actions">
+          <button id="cr-start" class="primary big" type="button">Empezar carrera</button>
+          <button id="cr-cancel" class="secondary" type="button">Volver</button>
+        </div>
+      </div>
+      <div id="career-hub" hidden>
+        <header class="cr-head">
+          <div class="cr-avatar" id="cr-me-avatar"></div>
+          <div class="cr-id">
+            <b id="cr-me-name"></b>
+            <span id="cr-me-sub"></span>
+            <div class="cr-xp"><i id="cr-xp-fill"></i></div>
+          </div>
+          <div class="cr-ovr"><b id="cr-ovr"></b><span>MEDIA</span></div>
+          <div class="cr-kpi"><b id="cr-rank"></b><span>RANKING</span></div>
+          <div class="cr-kpi"><b id="cr-money"></b><span>DINERO</span></div>
+          <button id="cr-exit" class="set-x" type="button" aria-label="Volver al menú">✕</button>
+        </header>
+        <nav class="set-tabs cr-tabs" role="tablist">
+          <button type="button" data-ctab="home">Inicio</button>
+          <button type="button" data-ctab="player">Jugador</button>
+          <button type="button" data-ctab="calendar">Calendario</button>
+          <button type="button" data-ctab="ranking">Ranking</button>
+          <button type="button" data-ctab="trophies">Vitrina</button>
+          <button type="button" data-ctab="shop">Tienda</button>
+        </nav>
+        <div class="cr-body" id="cr-body"></div>
       </div>
     </div>
   </section>
