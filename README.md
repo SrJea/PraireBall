@@ -59,7 +59,7 @@ Antes de tirar repite los mejores tiros con su propio error de puntería y elige
 
 Puedes elegir entre niveles Fácil, Media, Difícil y Pro, o un rival de la plantilla (`web/assets/roster.json`). Son personajes ficticios con nombres alterados a propósito, al estilo de los juegos sin licencia, y cada uno tiene su precisión, agresividad, potencia y ritmo.
 
-## Modo carrera (web)
+## Modo carrera (web e iOS)
 
 Carrera de un jugador propio, al estilo del modo Jugador de los juegos de fútbol:
 
@@ -70,7 +70,11 @@ Carrera de un jugador propio, al estilo del modo Jugador de los juegos de fútbo
 - Tu jugador tiene cinco atributos (Precisión, Potencia, Efecto, Visión y Temple) que mejoran con la experiencia. En los partidos de carrera cambian de verdad el juego: temblor al apuntar, potencia máxima, margen de efecto, guía disponible y segundos de reloj.
 - Patrocinador por temporada con prima por objetivo, noticias, rival, cara a cara, vitrina, historial y estadísticas.
 - Tienda con objetos exclusivos (taco Cobra, bolas Galaxia, mesa Terciopelo real). Ganar el Mundial da las Bolas de Oro y ganar las Finales, el Taco del Campeón. Lo desbloqueado queda en Ajustes para todo el juego.
-- El progreso se guarda en el navegador. Si sales a mitad de partido, el marcador se conserva y la partida en curso se repite.
+- El progreso se guarda solo: en el navegador (web) o en un JSON en Application Support (iOS, `Cuestar/Core/Career/Career.swift` y `CareerStore`). Si sales a mitad de partido, el marcador se conserva y la partida en curso se repite.
+
+## Torneos arcade
+
+Cualquier torneo del circuito de pool o de snooker, o uno personalizado (modo y 8 o 16 jugadores), suelto y sin carrera. Eliges el nivel de los rivales (Fácil, Normal, Difícil o Leyenda) y la duración. El torneo a medias se guarda y se puede reanudar. En web y en iOS.
 
 ## Skins de mesa
 

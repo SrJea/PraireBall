@@ -76,8 +76,12 @@ struct GameView: View {
         .sheet(isPresented: $showSettings) { SettingsView(controller: controller).environmentObject(controller.settings) }
         .confirmationDialog("Pausa", isPresented: $showPauseMenu) {
             Button("Ajustes") { showSettings = true }
-            Button("Reiniciar frame") { controller.nextFrame() }
-            Button("Salir al menú", role: .destructive) { onExit() }
+            if controller.match == nil {
+                Button("Reiniciar frame") { controller.nextFrame() }
+                Button("Salir al menú", role: .destructive) { onExit() }
+            } else {
+                Button("Pausa (volver al panel)") { onExit() }
+            }
             Button("Seguir", role: .cancel) {}
         }
         .onChange(of: showSettings || showPauseMenu) { _, paused in controller.clockPaused = paused }
@@ -146,7 +150,11 @@ struct ScoreBoardView: View {
 
     private func centerInfo(_ s: GameState) -> some View {
         VStack(spacing: 1) {
-            Text(s.mode.title).font(.caption2).foregroundStyle(.secondary)
+            if let m = controller.match {
+                Text("\(m.round) · al mejor de \(m.race * 2 - 1)").font(.caption2.bold()).foregroundStyle(Theme.accent).lineLimit(1)
+            } else {
+                Text(s.mode.title).font(.caption2).foregroundStyle(.secondary)
+            }
             if s.mode.isSnooker {
                 Text("Tacada \(s.currentBreak) · Quedan \(s.snookerPointsRemaining)").font(.caption.bold())
                 Text(onText(s)).font(.caption2).foregroundStyle(.yellow)
@@ -420,14 +428,29 @@ struct FrameOverOverlay: View {
                     Text("Mejor tacada: \(s.players[0].name) \(s.players[0].highestBreak) · \(s.players[1].name) \(s.players[1].highestBreak)")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Text("Frames: \(s.players[0].framesWon) – \(s.players[1].framesWon)").font(.headline)
-                HStack(spacing: 14) {
-                    Button("Otra partida") { controller.nextFrame() }.buttonStyle(.borderedProminent).tint(.orange)
-                    Button("Menú", action: onExit).buttonStyle(.bordered)
+                if let m = controller.matchScore {
+                    Text(m.done ? "Resultado final: \(m.me) – \(m.them)" : "Marcador: \(m.me) – \(m.them) · al mejor de \(m.race * 2 - 1)")
+                        .font(.headline)
+                    if m.done {
+                        Text(m.won ? "¡Partido ganado!" : "Partido perdido").font(.title3.bold())
+                            .foregroundStyle(m.won ? Theme.accent : Theme.muted)
+                        Button("Continuar", action: onExit).buttonStyle(PrimaryButton(big: true))
+                    } else {
+                        HStack(spacing: 14) {
+                            Button("Siguiente partida") { controller.nextFrame() }.buttonStyle(PrimaryButton())
+                            Button("Pausa", action: onExit).buttonStyle(SecondaryButton())
+                        }
+                    }
+                } else {
+                    Text("Frames: \(s.players[0].framesWon) – \(s.players[1].framesWon)").font(.headline)
+                    HStack(spacing: 14) {
+                        Button("Otra partida") { controller.nextFrame() }.buttonStyle(PrimaryButton())
+                        Button("Menú", action: onExit).buttonStyle(SecondaryButton())
+                    }
                 }
             }
             .padding(26)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Color(white: 0.12)))
+            .glass()
         }
     }
 }

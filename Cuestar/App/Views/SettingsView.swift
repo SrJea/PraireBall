@@ -140,7 +140,8 @@ struct SettingsView: View {
     }
 
     private func skinThumb(_ skin: TableSkin) -> some View {
-        Button { settings.skinID = skin.id } label: {
+        let locked = !(skin.unlock.map { (UserDefaults.standard.stringArray(forKey: "unlocks") ?? []).contains($0) } ?? true)
+        return Button { if !locked { settings.skinID = skin.id } } label: {
             VStack(spacing: 4) {
                 ZStack {
                     if let img = skin.uiImage {
@@ -153,7 +154,15 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(skin.railColor), lineWidth: 4))
-                Text(skin.name).font(.caption2).lineLimit(2).multilineTextAlignment(.center).frame(height: 28)
+                .overlay {
+                    if locked {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 7).fill(.black.opacity(0.55))
+                            Image(systemName: "lock.fill").foregroundStyle(.white)
+                        }
+                    }
+                }
+                Text(locked ? "\(skin.name) · Tienda de la carrera" : skin.name).font(.caption2).lineLimit(2).multilineTextAlignment(.center).frame(height: 28)
             }
             .padding(5)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))

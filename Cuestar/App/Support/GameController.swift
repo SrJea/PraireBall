@@ -16,6 +16,16 @@ struct Opponent: Equatable {
     var country: String?
 }
 
+/// Partido de carrera o torneo: marcador al mejor de N y atributos del jugador.
+struct MatchContext {
+    var event: String
+    var round: String
+    var race: Int
+    var me: Int
+    var them: Int
+    var mods: PlayerMods?
+}
+
 /// Coordina reglas, física, IA, escena y la interfaz SwiftUI.
 final class GameController: ObservableObject {
     @Published private(set) var state: GameState
@@ -37,6 +47,12 @@ final class GameController: ObservableObject {
     let settings: AppSettings
     let opponent: Opponent?
     let scene: TableScene
+    /// Partido de carrera o torneo (nil en partida rápida).
+    let match: MatchContext?
+    /// Anota el frame en la carrera; devuelve el marcador del partido.
+    var onFrameEnd: ((_ won: Bool, _ highestBreak: Int) -> MatchScore?)?
+    @Published private(set) var matchScore: MatchScore?
+    private var frameRecorded = false
 
     /// Cálculo de guía en curso y el último pedido mientras tanto (se descartan los intermedios).
     private var guideBusy = false
@@ -55,11 +71,14 @@ final class GameController: ObservableObject {
     var isHumanTurn: Bool { !state.players[state.current].isCPU }
     var canPlaceCue: Bool { phase == .aiming && isHumanTurn && state.ballInHand != .none }
 
-    init(mode: GameMode, settings: AppSettings, opponent: Opponent?, secondPlayerName: String = "Jugador 2") {
+    init(mode: GameMode, settings: AppSettings, opponent: Opponent?, secondPlayerName: String = "Jugador 2",
+         match: MatchContext? = nil, playerName: String? = nil) {
         self.settings = settings
         self.opponent = opponent
-        let p0 = PlayerState(name: settings.playerName, isCPU: false)
-        let p1 = PlayerState(name: opponent?.name ?? secondPlayerName, isCPU: opponent != nil)
+        self.match = match
+        var p0 = PlayerState(name: playerName ?? settings.playerName, isCPU: false)
+        var p1 = PlayerState(name: opponent?.name ?? secondPlayerName, isCPU: opponent != nil)
+        if let match { p0.framesWon = match.me; p1.framesWon = match.them }
         self.state = GameState(mode: mode, players: [p0, p1])
         self.scene = TableScene(size: CGSize(width: 844, height: 390))
         scene.scaleMode = .resizeFill
@@ -80,6 +99,10 @@ final class GameController: ObservableObject {
         calledPocket = nil
         power = 0
         if state.frameOver {
+            if match != nil && !frameRecorded {
+                frameRecorded = true
+                matchScore = onFrameEnd?(state.winner == 0, state.players[0].highestBreak)
+            }
             phase = .frameOver
             scene.showCue(false)
             return
@@ -143,7 +166,8 @@ final class GameController: ObservableObject {
     private func startClock() {
         stopClock()
         guard settings.shotClock > 0 else { return }
-        clockLimit = Double(settings.shotClock) + (state.ballInHand != .none ? 10 : 0)
+        let base = max(8, settings.shotClock + (match?.mods?.clockBonus ?? 0))
+        clockLimit = Double(base) + (state.ballInHand != .none ? 10 : 0)
         clockUsed = 0
         lastTickSecond = -1
         clockFraction = 1
@@ -261,7 +285,16 @@ final class GameController: ObservableObject {
             power = 0
             return
         }
-        let shot = Shot(angle: aimAngle, power: p, side: spinSide, vertical: spinVertical, elevation: elevation)
+        var shot = Shot(angle: aimAngle, power: p, side: spinSide, vertical: spinVertical, elevation: elevation)
+        if let m = match?.mods {
+            // Atributos de la carrera: potencia máxima, margen de efecto y temblor al apuntar.
+            shot.power *= m.powerMax
+            let r = (shot.side * shot.side + shot.vertical * shot.vertical).squareRoot()
+            if r > m.spinMax { shot.side *= m.spinMax / r; shot.vertical *= m.spinMax / r }
+            let u1 = max(1e-9, Double.random(in: 0..<1)), u2 = Double.random(in: 0..<1)
+            let g = (-2 * log(u1)).squareRoot() * cos(2 * .pi * u2)
+            shot.angle += g * m.aimSigma * (0.6 + 0.8 * p)
+        }
         perform(shot, called: calledPocket)
     }
 
@@ -314,6 +347,7 @@ final class GameController: ObservableObject {
         var s = state
         s.nextFrame()
         state = s
+        frameRecorded = false
         scene.configure(state: state, skin: SkinCatalog.shared.skin(settings.skinID))
         beginTurn()
     }
@@ -385,13 +419,13 @@ final class GameController: ObservableObject {
         let showGuide = phase == .aiming
         guard showGuide else { scene.clearGuide(); return }
 
-        switch settings.guideMode {
+        switch guideMode {
         case .basic, .extended:
-            let basic = settings.guideMode == .basic
+            let basic = guideMode == .basic
             let g = basic
                 ? AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
-                : AimGuide.geometric(state: state, angle: aimAngle, cueBounces: settings.cueBounces,
-                                     objectBounces: settings.objectBounces, deflectBounces: settings.cueBounces)
+                : AimGuide.geometric(state: state, angle: aimAngle, cueBounces: cueBounces,
+                                     objectBounces: objectBounces, deflectBounces: cueBounces)
             let wantsSim = g.ghost != nil && (abs(spinSide) > 0.02 || abs(spinVertical) > 0.02 || elevation > 0.5 || power > 0.02)
             if !(wantsSim && showingSimulatedGuide) {
                 scene.drawGuide(g, basic: basic, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
@@ -439,11 +473,11 @@ final class GameController: ObservableObject {
         let shot = Shot(angle: aimAngle, power: power > 0.02 ? power : 0.5,
                         side: spinSide, vertical: spinVertical, elevation: elevation)
         let options = settings.physicsOptions
-        let bounces = basic ? 0 : settings.cueBounces
+        let bounces = basic ? 0 : cueBounces
         let showGhost = settings.showGhostBall
         let legal = isLegal(g.targetID)
         let curved = !basic && (abs(spinSide) > 0.02 || elevation > 0.5)
-        let objBounces = settings.objectBounces
+        let objBounces = objectBounces
         runGuideJob { [weak self] in
             let paths = AimGuide.physical(state: st, shot: shot, options: options)
             var g2 = g
@@ -487,8 +521,17 @@ final class GameController: ObservableObject {
     }
 
     func powerChanged() {
-        if settings.guideMode == .physics { schedulePhysicsGuide() } else { aimChanged() }
+        if guideMode == .physics { schedulePhysicsGuide() } else { aimChanged() }
     }
+
+    /// Guía efectiva: en la carrera, la Visión del jugador limita la ayuda.
+    private var guideMode: GuideMode {
+        guard let cap = match?.mods.flatMap({ GuideMode(rawValue: $0.guideCap) }) else { return settings.guideMode }
+        let rank: [GuideMode: Int] = [.basic: 0, .extended: 1, .physics: 2]
+        return rank[settings.guideMode]! <= rank[cap]! ? settings.guideMode : cap
+    }
+    private var cueBounces: Int { min(settings.cueBounces, match?.mods?.bounceCap ?? 99) }
+    private var objectBounces: Int { min(settings.objectBounces, match?.mods?.bounceCap ?? 99) }
 
     // MARK: - Ambiente
 

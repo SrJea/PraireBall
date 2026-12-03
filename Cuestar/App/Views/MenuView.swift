@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MenuView: View {
     @EnvironmentObject var settings: AppSettings
+    var onBack: () -> Void
     var onStart: (GameMode, Opponent?, String) -> Void
 
     @State private var mode: GameMode = .snooker15
@@ -9,101 +10,73 @@ struct MenuView: View {
     @State private var rosterID: String = "custom"
     @State private var customLevel: AIDifficulty = .medium
     @State private var player2 = "Jugador 2"
-    @State private var showSettings = false
-    @State private var showCredits = false
 
     private var roster: [RosterPlayer] { Roster.shared.players.filter { $0.plays(mode) } }
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.03, green: 0.18, blue: 0.1), Color(red: 0.02, green: 0.05, blue: 0.06)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-            HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 12) {
-                        Image("AppLogo")
-                            .resizable()
-                            .frame(width: 56, height: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .shadow(radius: 6)
-                        Text("PRAIREBALL")
-                            .font(.system(size: 36, weight: .black, design: .rounded))
-                            .foregroundStyle(LinearGradient(colors: [.yellow, .orange], startPoint: .top, endPoint: .bottom))
-                    }
-                    Text("Snooker y pool").font(.subheadline).foregroundStyle(.secondary)
-                    ScrollView {
-                        VStack(spacing: 8) {
-                            ForEach(GameMode.allCases) { m in
-                                Button { mode = m; rosterID = "custom" } label: {
-                                    HStack {
-                                        VStack(alignment: .leading) {
-                                            Text(m.title).font(.headline)
-                                            Text(m.subtitle).font(.caption).foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        if mode == m { Image(systemName: "checkmark.circle.fill").foregroundStyle(.yellow) }
-                                    }
-                                    .padding(10)
-                                    .background(RoundedRectangle(cornerRadius: 10).fill(mode == m ? Color.white.opacity(0.14) : Color.white.opacity(0.05)))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
+            ScreenBackground()
+            VStack(spacing: 12) {
+                SubHeader(title: "Partida rápida", onBack: onBack) {
+                    Button("Jugar", action: start).buttonStyle(PrimaryButton(big: true))
                 }
-                .frame(maxWidth: 320)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Picker("Rival", selection: $vsCPU) {
-                        Text("Contra la CPU").tag(true)
-                        Text("2 jugadores").tag(false)
-                    }
-                    .pickerStyle(.segmented)
-
-                    HStack {
-                        Text("Tu nombre")
-                        TextField("Jugador", text: $settings.playerName)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    if vsCPU {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("MODO DE JUEGO").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
                         ScrollView {
-                            VStack(spacing: 6) {
-                                opponentRow(id: "custom", title: "Personalizado", subtitle: nil, flag: "🎱", level: nil)
-                                if rosterID == "custom" {
-                                    Picker("Nivel", selection: $customLevel) {
-                                        ForEach(AIDifficulty.allCases) { Text($0.title).tag($0) }
+                            VStack(spacing: 8) {
+                                ForEach(GameMode.allCases) { m in
+                                    Button { mode = m; rosterID = "custom" } label: {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(m.title).font(.headline).foregroundStyle(Theme.ink)
+                                                Text(m.subtitle).font(.caption).foregroundStyle(Theme.muted)
+                                            }
+                                            Spacer()
+                                            if mode == m { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                                        }
+                                        .glass(highlight: mode == m, padding: 10)
                                     }
-                                    .pickerStyle(.segmented)
-                                }
-                                ForEach(roster) { p in
-                                    opponentRow(id: p.id, title: p.name, subtitle: p.nickname, flag: p.country, level: p.difficulty)
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
-                    } else {
-                        HStack {
-                            Text("Jugador 2")
-                            TextField("Jugador 2", text: $player2).textFieldStyle(.roundedBorder)
-                        }
-                        Spacer()
                     }
-                    HStack {
-                        Button { showSettings = true } label: { Label("Ajustes", systemImage: "gearshape") }
-                        Button { showCredits = true } label: { Label("Créditos", systemImage: "info.circle") }
-                        Spacer()
-                        Button(action: start) {
-                            Text("Jugar").font(.title3.bold()).padding(.horizontal, 28).padding(.vertical, 10)
+                    .frame(maxWidth: 320)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("OPONENTE").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                        Seg(options: [(true, "Contra la CPU"), (false, "2 jugadores")], value: $vsCPU)
+                        HStack {
+                            Text("Tu nombre").font(.subheadline).foregroundStyle(Theme.muted)
+                            TextField("Jugador", text: $settings.playerName)
+                                .textFieldStyle(.roundedBorder)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+                        if vsCPU {
+                            ScrollView {
+                                VStack(spacing: 6) {
+                                    opponentRow(id: "custom", title: "Personalizado", subtitle: nil, flag: "🎱", level: nil)
+                                    if rosterID == "custom" {
+                                        Seg(options: AIDifficulty.allCases.map { ($0, $0.title) }, value: $customLevel)
+                                    }
+                                    ForEach(roster) { p in
+                                        opponentRow(id: p.id, title: p.name, subtitle: p.nickname, flag: p.country, level: p.difficulty)
+                                    }
+                                }
+                            }
+                        } else {
+                            HStack {
+                                Text("Jugador 2").font(.subheadline).foregroundStyle(Theme.muted)
+                                TextField("Jugador 2", text: $player2).textFieldStyle(.roundedBorder)
+                            }
+                            Spacer()
+                        }
                     }
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
-        .sheet(isPresented: $showSettings) { SettingsView(controller: nil).environmentObject(settings) }
-        .sheet(isPresented: $showCredits) { CreditsView() }
     }
 
     private func opponentRow(id: String, title: String, subtitle: String?, flag: String, level: AIDifficulty?) -> some View {
@@ -116,10 +89,9 @@ struct MenuView: View {
                 }
                 Spacer()
                 if let level { Text(level.title).font(.caption.bold()).padding(4).background(Capsule().fill(.white.opacity(0.12))) }
-                if rosterID == id { Image(systemName: "checkmark").foregroundStyle(.yellow) }
+                if rosterID == id { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
             }
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(rosterID == id ? Color.white.opacity(0.14) : Color.white.opacity(0.04)))
+            .glass(highlight: rosterID == id, padding: 8)
         }
         .buttonStyle(.plain)
     }

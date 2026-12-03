@@ -64,6 +64,8 @@ struct TableSkin: Codable, Identifiable, Hashable {
     var rail: String
     var category: String?
     var credit: SkinCredit?
+    /// Se desbloquea en la tienda de la carrera.
+    var unlock: String?
 
     var clothColor: UIColor { UIColor(hex: cloth ?? "#1f7a3a") }
     var railColor: UIColor { UIColor(hex: rail) }
