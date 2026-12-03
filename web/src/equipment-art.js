@@ -1,16 +1,37 @@
 // Acabados originales y procedurales. Solo afectan a la presentación.
+// palette: colores propios del juego (pool 1-8, roja, colores de snooker y blanca).
+// Los tonos se mantienen reconocibles: el amarillo sigue siendo amarillo, etc.
 export const BALL_SKINS = [
   { id: 'classic', name: 'Clásicas', description: 'Resina pulida', shine: .78 },
   { id: 'pearl', name: 'Nácar', description: 'Reflejo perlado', shine: .92 },
   { id: 'satin', name: 'Satinadas', description: 'Brillo suave', shine: .3 },
   { id: 'aurora', name: 'Aurora', description: 'Destellos turquesa', shine: .82 },
+  { id: 'marble', name: 'Mármol', description: 'Vetas blancas', shine: .7 },
+  { id: 'pastel', name: 'Pastel', description: 'Colores suaves', shine: .55,
+    palette: { pool: ['', '#f3d56b', '#7fa6e6', '#ec8a83', '#ad94dc', '#f5ad78', '#82cba0', '#c47f8c', '#474753'], red: '#e57b82',
+      snooker: { 2: '#f2dc7c', 3: '#7fcb98', 4: '#b18a68', 5: '#7fa6e6', 6: '#f5b4c8', 7: '#474753' }, cue: '#fffaf0' } },
+  { id: 'neon', name: 'Neón', description: 'Saturadas con halo', shine: .9,
+    palette: { pool: ['', '#ffe600', '#1f6bff', '#ff2a4d', '#a020ff', '#ff7a00', '#00d66b', '#d0105a', '#0d0d14'], red: '#ff1f3d',
+      snooker: { 2: '#ffe600', 3: '#00d66b', 4: '#b0601f', 5: '#1f6bff', 6: '#ff6fb0', 7: '#0d0d14' }, cue: '#ffffff' } },
+  { id: 'midnight', name: 'Joya', description: 'Tonos profundos metalizados', shine: .95,
+    palette: { pool: ['', '#d9a521', '#1d3f95', '#a3161d', '#4b1f78', '#d0601a', '#0d6b3b', '#6a1424', '#0b0b0b'], red: '#9e1218',
+      snooker: { 2: '#d9a521', 3: '#0d6b3b', 4: '#6b3d17', 5: '#1d3f95', 6: '#e07c9c', 7: '#0b0b0b' }, cue: '#f4f1e8' } },
+  { id: 'vintage', name: 'Marfil', description: 'Bolas antiguas, tonos gastados', shine: .45,
+    palette: { pool: ['', '#d8b44a', '#2f5578', '#a8392d', '#5b3e6b', '#c9763a', '#3e7050', '#6e2e2b', '#1d1a17'], red: '#a3282a',
+      snooker: { 2: '#d8b44a', 3: '#3e7050', 4: '#6d4526', 5: '#2f5578', 6: '#d99a9a', 7: '#1d1a17' }, cue: '#efe3c4' } },
 ];
 
+// grip: null = sin forro (estilo snooker); points: puntas empalmadas; rings: anillas en la culata.
 export const CUE_SKINS = [
   { id: 'ash', name: 'Fresno', description: 'Madera y latón', shaft: ['#c99a62', '#f4dcae', '#d4a86c', '#8e6334'], butt: '#6a2b1b', grip: '#35291f', metal: '#d9b341', inlay: '#efdbb8' },
   { id: 'walnut', name: 'Nogal', description: 'Cobre y nogal oscuro', shaft: ['#96653f', '#dfb780', '#ba8955', '#684027'], butt: '#392017', grip: '#69412d', metal: '#d99871', inlay: '#f0d7b3' },
   { id: 'carbon', name: 'Carbono', description: 'Grafito y plata', shaft: ['#151c25', '#6a7b8b', '#303c49', '#0b1119'], butt: '#101a24', grip: '#202e3a', metal: '#b7d3de', inlay: '#5bd7df' },
   { id: 'aurora', name: 'Aurora', description: 'Índigo y turquesa', shaft: ['#647b87', '#e3ece5', '#a8bdc2', '#435d70'], butt: '#34234e', grip: '#174a50', metal: '#63e5d1', inlay: '#d2b0ef' },
+  { id: 'maple', name: 'Arce snooker', description: 'Arce claro con puntas de ébano', shaft: ['#d9b77f', '#fbecc9', '#e6c890', '#a98451'], butt: '#1b1411', grip: null, points: '#1b1411', metal: '#c9c4b8', inlay: null },
+  { id: 'ebony', name: 'Ébano y oro', description: 'Negro profundo con anillas doradas', shaft: ['#c79d63', '#f2d9a6', '#d1a66b', '#8a6035'], butt: '#0d0b0a', grip: null, points: '#0d0b0a', rings: '#e2b74a', metal: '#e2b74a', inlay: '#e2b74a' },
+  { id: 'cherry', name: 'Cerezo', description: 'Madera rojiza y forro crema', shaft: ['#b8814f', '#ecc795', '#c9965f', '#7f532c'], butt: '#7a2418', grip: '#e9dcc0', metal: '#c0c4c8', inlay: '#f2e2c4', rings: '#f2e2c4' },
+  { id: 'prairie', name: 'Pradera', description: 'Verde musgo y cuero', shaft: ['#c49a62', '#f0d8a8', '#d2a76c', '#8c6234'], butt: '#2f4a2a', grip: '#6b4a2c', metal: '#c8a464', inlay: '#e8d9a8', points: '#2f4a2a' },
+  { id: 'ice', name: 'Hielo', description: 'Blanco y azul glaciar', shaft: ['#9fb2bf', '#f4f8fa', '#cfdbe2', '#7890a0'], butt: '#e8eef2', grip: '#2b5a7a', metal: '#9fd6f2', inlay: '#4aa6d9', rings: '#4aa6d9' },
 ];
 
 export const ballSkinFor = id => BALL_SKINS.find(s => s.id === id) || BALL_SKINS[0];
@@ -42,6 +63,32 @@ export function ballFinishTexture(id) {
     c.beginPath(); c.arc(64, 64, 58, Math.PI * 1.05, Math.PI * 1.75); c.stroke();
     c.strokeStyle = pearl ? '#dae5ff66' : '#d09afaaa';
     c.beginPath(); c.arc(64, 64, 58, .12, Math.PI * .6); c.stroke();
+  } else if (skin.id === 'marble') {
+    // vetas deterministas: mismo resultado en cada carga
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 7; k++) {
+      c.strokeStyle = `rgba(255,255,255,${.18 + rnd() * .25})`; c.lineWidth = .8 + rnd() * 1.6;
+      let x = rnd() * 128, y = 0; c.beginPath(); c.moveTo(x, y);
+      while (y < 128) { const nx = x + (rnd() - .5) * 26, ny = y + 8 + rnd() * 14; c.quadraticCurveTo(x + (rnd() - .5) * 20, (y + ny) / 2, nx, ny); x = nx; y = ny; }
+      c.stroke();
+    }
+  } else if (skin.id === 'neon') {
+    const halo = c.createRadialGradient(64, 64, 44, 64, 64, 64);
+    halo.addColorStop(0, '#ffffff00'); halo.addColorStop(.8, '#ffffff30'); halo.addColorStop(1, '#ffffff70');
+    c.fillStyle = halo; c.fillRect(0, 0, 128, 128);
+  } else if (skin.id === 'midnight') {
+    const metal = c.createLinearGradient(0, 20, 128, 108);
+    for (const [st, a] of [[0, .0], [.3, .22], [.42, .0], [.6, .16], [.72, 0], [1, .1]]) metal.addColorStop(st, `rgba(255,240,210,${a})`);
+    c.fillStyle = metal; c.fillRect(0, 0, 128, 128);
+  } else if (skin.id === 'vintage') {
+    c.fillStyle = 'rgba(120,80,30,.16)'; c.fillRect(0, 0, 128, 128);
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    c.strokeStyle = 'rgba(40,25,10,.18)'; c.lineWidth = .6;
+    for (let k = 0; k < 18; k++) { const x = rnd() * 128, y = rnd() * 128; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 22, y + (rnd() - .5) * 22); c.stroke(); }
+  } else if (skin.id === 'pastel') {
+    const soft = c.createRadialGradient(45, 37, 0, 64, 64, 70);
+    soft.addColorStop(0, '#ffffff30'); soft.addColorStop(1, '#ffffff08');
+    c.fillStyle = soft; c.fillRect(0, 0, 128, 128);
   } else if (skin.id === 'satin') {
     const soft = c.createRadialGradient(45, 37, 0, 64, 64, 70);
     soft.addColorStop(0, '#fff8ed24'); soft.addColorStop(1, '#ffffff00');
@@ -65,22 +112,40 @@ export function cueTexture(id) {
     c.bezierCurveTo(520, i * 3 + 3, 780, i * 3 - 3, 1000, i * 3); c.stroke();
   }
   c.fillStyle = skin.butt; c.fillRect(0, 0, 210, 48);
-  c.fillStyle = skin.grip; c.fillRect(210, 0, 280, 48);
-  c.strokeStyle = '#ffffff22'; c.lineWidth = 1;
-  for (let x = 216; x < 484; x += 8) {
-    c.beginPath(); c.moveTo(x, 0); c.lineTo(x - 9, 48); c.stroke();
+  if (skin.grip) {
+    c.fillStyle = skin.grip; c.fillRect(210, 0, 280, 48);
+    c.strokeStyle = '#ffffff22'; c.lineWidth = 1;
+    for (let x = 216; x < 484; x += 8) {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x - 9, 48); c.stroke();
+    }
+  } else {
+    c.fillStyle = skin.butt; c.fillRect(210, 0, 160, 48);
   }
-  c.fillStyle = skin.inlay;
-  for (const x of [65, 130, 530]) {
-    c.beginPath(); c.moveTo(x - 26, 24); c.lineTo(x, 13);
-    c.lineTo(x + 26, 24); c.lineTo(x, 35); c.closePath(); c.fill();
+  if (skin.points) {
+    // puntas empalmadas: la madera oscura entra en punta en el fuste
+    const x0 = skin.grip ? 490 : 370, len = skin.grip ? 150 : 230;
+    c.fillStyle = skin.points;
+    for (const [y0, y1, tip] of [[0, 18, 4], [30, 48, 44], [10, 38, 24]]) {
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + len * (tip === 24 ? .8 : 1), tip); c.lineTo(x0, y1); c.closePath(); c.fill();
+    }
+  }
+  if (skin.rings) {
+    c.fillStyle = skin.rings;
+    for (const x of [24, 34, 190, 196]) c.fillRect(x, 0, 3, 48);
+  }
+  if (skin.inlay) {
+    c.fillStyle = skin.inlay;
+    for (const x of skin.grip ? [65, 130, 530] : [65, 130]) {
+      c.beginPath(); c.moveTo(x - 26, 24); c.lineTo(x, 13);
+      c.lineTo(x + 26, 24); c.lineTo(x, 35); c.closePath(); c.fill();
+    }
   }
   const polish = c.createLinearGradient(0, 0, 0, 48);
   polish.addColorStop(0, '#00000066'); polish.addColorStop(.38, '#ffffff33');
   polish.addColorStop(.65, '#ffffff00'); polish.addColorStop(1, '#00000088');
   c.fillStyle = polish; c.fillRect(0, 0, 1004, 48);
   c.fillStyle = skin.metal;
-  for (const x of [14, 201, 485]) c.fillRect(x, 0, 4, 48);
+  for (const x of skin.grip ? [14, 201, 485] : [14, 201]) c.fillRect(x, 0, 4, 48);
   c.fillStyle = '#11171a'; c.fillRect(0, 0, 10, 48);
   c.fillStyle = '#edece2'; c.fillRect(1004, 0, 15, 48);
   c.fillStyle = '#327aa1'; c.fillRect(1019, 0, 5, 48);
@@ -101,7 +166,8 @@ export function drawEquipmentPreview(target, kind, id) {
     return;
   }
   const finish = ballFinishTexture(id), skin = ballSkinFor(id);
-  for (const [x, color, number] of [[30, '#d62d20', '3'], [70, '#1b4fb5', '2'], [110, '#161616', '8']]) {
+  const pal = skin.palette?.pool;
+  for (const [x, color, number] of [[30, pal ? pal[3] : '#d62d20', '3'], [70, pal ? pal[2] : '#1b4fb5', '2'], [110, pal ? pal[8] : '#161616', '8']]) {
     c.save(); c.beginPath(); c.arc(x, 25, 16, 0, Math.PI * 2); c.clip();
     c.fillStyle = color; c.fillRect(x - 16, 9, 32, 32);
     c.drawImage(finish, x - 16, 9, 32, 32);

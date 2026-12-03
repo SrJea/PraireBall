@@ -24,12 +24,13 @@ const SNOOKER_COLORS = { 2: '#f2d21b', 3: '#0f8a3f', 4: '#7b4a1f', 5: '#1d4fd1',
 export const poolBallColor = (n) => POOL_COLORS[n > 8 ? n - 8 : n];
 export const snookerBallColor = (c) => SNOOKER_COLORS[c];
 
-function ballLook(kind) {
+function ballLook(kind, skin) {
+  const pal = skin?.palette;
   switch (kind.t) {
-    case 'cue': return { color: '#f7f4ea', dots: '#c0392b', dotR: 0.13 };
-    case 'pool': return { color: poolBallColor(kind.n), stripe: kind.n > 8, number: kind.n };
-    case 'red': return { color: '#c8141c', dots: 'rgba(0,0,0,0.28)', dotR: 0.1 };
-    default: return { color: SNOOKER_COLORS[kind.c], dots: 'rgba(0,0,0,0.28)', dotR: 0.1 };
+    case 'cue': return { color: pal?.cue || '#f7f4ea', dots: '#c0392b', dotR: 0.13 };
+    case 'pool': { const n = kind.n > 8 ? kind.n - 8 : kind.n; return { color: pal ? pal.pool[n] : poolBallColor(kind.n), stripe: kind.n > 8, number: kind.n }; }
+    case 'red': return { color: pal?.red || '#c8141c', dots: 'rgba(0,0,0,0.28)', dotR: 0.1 };
+    default: return { color: pal?.snooker[kind.c] || SNOOKER_COLORS[kind.c], dots: 'rgba(0,0,0,0.28)', dotR: 0.1 };
   }
 }
 
@@ -181,7 +182,7 @@ export class Renderer {
     for (const b of scene.balls) {
       if (!b.visible) continue;
       const p = this.w2s(b.pos);
-      this.drawBall(p.x, p.y, R, ballLook(b.kind), b.orientation);
+      this.drawBall(p.x, p.y, R, ballLook(b.kind, this.ballSkin), b.orientation);
       if (b.id === 0 && scene.placing) {
         ctx.beginPath(); ctx.arc(p.x, p.y, R + 3, 0, 7);
         ctx.lineWidth = 3;
@@ -243,7 +244,7 @@ export class Renderer {
       if (e.kind === 'sink') {
         const k = 1 - u;
         ctx.save(); ctx.globalAlpha = k;
-        this.drawBall(p.x, p.y, R * (0.35 + 0.65 * k), ballLook(e.ballKind), e.q);
+        this.drawBall(p.x, p.y, R * (0.35 + 0.65 * k), ballLook(e.ballKind, this.ballSkin), e.q);
         ctx.restore();
       } else if (e.kind === 'burst') {
         ctx.save();

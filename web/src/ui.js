@@ -402,17 +402,24 @@ export function dialog(title, text, buttons) {
 export const closeDialog = () => { $('dialog').hidden = true; };
 
 // ---------- HUD ----------
+let hudCache = { raw: null, pal: null };
+const hudPal = () => {
+  const raw = localStorage.getItem(KEY);
+  if (raw !== hudCache.raw) hudCache = { raw, pal: ballSkinFor(loadSettings().ballSkin).palette };
+  return hudCache.pal;
+};
 function miniBall(mode, b, next) {
+  const pal = hudPal();
   const m = el('span', 'mini');
   if (b.kind.t === 'pool') {
     const n = b.kind.n;
-    m.style.setProperty('--c', poolBallColor(n));
+    m.style.setProperty('--c', pal ? pal.pool[n > 8 ? n - 8 : n] : poolBallColor(n));
     if (n > 8) m.classList.add('stripe');
     if (n === 8) m.classList.add('dark');
     m.textContent = String(n);
   } else {
     m.classList.add('sn');
-    m.style.setProperty('--c', b.kind.t === 'red' ? '#c8141c' : snookerBallColor(b.kind.c));
+    m.style.setProperty('--c', b.kind.t === 'red' ? (pal?.red || '#c8141c') : (pal?.snooker[b.kind.c] || snookerBallColor(b.kind.c)));
   }
   if (next) m.classList.add('next');
   return m;
