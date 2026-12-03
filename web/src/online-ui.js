@@ -94,7 +94,7 @@ async function joinRoom() {
   busy(true);
   status('Conectando…');
   try {
-    await Net.join(code);
+    await Net.join(code, (n) => status('La sala no responde, reintentando…'));
     status('Conectado. Esperando al anfitrión…');
     hooks.onGuestReady(myName());
   } catch (e) {

@@ -17,6 +17,8 @@ jobs:
 
   ios-build:
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Instalar XcodeGen
@@ -29,3 +31,30 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -40
           exit ${PIPESTATUS[0]}
+      - name: Compilar para iPhone (sin firmar)
+        run: |
+          xcodebuild -project Cuestar.xcodeproj -scheme Cuestar \
+            -destination 'generic/platform=iOS' -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          exit ${PIPESTATUS[0]}
+      - name: Empaquetar IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "App: $APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry PraireBall-sin-firmar.ipa Payload
+          ls -la PraireBall-sin-firmar.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PraireBall-ipa
+          path: PraireBall-sin-firmar.ipa
+      - name: Publicar en la release ios-latest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-latest >/dev/null 2>&1 || \
+            gh release create ios-latest --prerelease --title "iOS (última compilación)" \
+              --notes "IPA sin firmar de la última versión de main. Instálalo con Sideloadly o AltStore usando tu Apple ID."
+          gh release upload ios-latest PraireBall-sin-firmar.ipa --clobber

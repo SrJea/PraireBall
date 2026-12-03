@@ -28,7 +28,8 @@ function peerOptions() {
 
 const errorText = (err) => {
   switch (err && err.type) {
-    case 'peer-unavailable': return 'No hay ninguna sala con ese código.';
+    case 'peer-unavailable': return 'No hay ninguna sala con ese código (o el anfitrión ha cerrado o bloqueado la pantalla).';
+    case 'timeout': return 'El servidor de salas no responde. Prueba otra vez en unos segundos.';
     case 'network': case 'server-error': case 'socket-error': case 'socket-closed': return 'No se pudo conectar con el servidor de salas. Revisa la conexión.';
     case 'browser-incompatible': return 'Este navegador no permite partidas online.';
     default: return 'Error de conexión' + (err && err.type ? ` (${err.type})` : '') + '.';
@@ -42,6 +43,8 @@ function attach(c) {
   c.on('error', () => { if (conn === c) { conn = null; handlers.close(); } });
 }
 
+/** Solo para pruebas. */
+export const _peer = () => peer;
 export function onMessage(fn) { handlers.message = fn; }
 export function onClose(fn) { handlers.close = fn; }
 export const connected = () => !!(conn && conn.open);
@@ -61,11 +64,19 @@ export async function host(onGuest) {
       await new Promise((resolve, reject) => {
         const p = new window.Peer(PREFIX + code, peerOptions());
         peer = p;
-        p.on('open', () => resolve());
+        const timer = setTimeout(() => { if (!p.open) { p.destroy(); reject({ type: 'timeout' }); } }, 12000);
+        p.on('open', () => { clearTimeout(timer); resolve(); });
         p.on('error', (err) => {
           if (peer !== p) return;
-          if (!p.open) { p.destroy(); reject(err); } else if (!conn) handlers.close(errorText(err));
+          clearTimeout(timer);
+          if (!p.open && !p.disconnected) { p.destroy(); reject(err); return; }
+          // Errores de red con la sala ya creada: se reintenta al volver (ver keepAlive).
+          if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err && err.type)) return;
+          if (!conn) handlers.close(errorText(err));
         });
+        // En el móvil, al cambiar de app para pasar el código se corta la conexión con el
+        // servidor de salas: se recupera sola con el mismo código.
+        p.on('disconnected', () => { if (peer === p && !p.destroyed) setTimeout(() => keepAlive(), 800); });
         p.on('connection', (c) => {
           if (conn) { c.on('open', () => c.close()); return; }
           c.on('open', () => { attach(c); onGuest(); });
@@ -80,21 +91,48 @@ export async function host(onGuest) {
   throw new Error('No se pudo crear la sala. Prueba otra vez.');
 }
 
-/** Entra en la sala de otro jugador. */
-export async function join(code) {
+function keepAlive() {
+  const p = peer;
+  if (p && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch { /* */ } }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAlive(); });
+window.addEventListener('online', keepAlive);
+
+/** Entra en la sala de otro jugador. Reintenta un par de veces por si el anfitrión se está reconectando. */
+export async function join(code, onRetry) {
   await loadLib();
   close();
   const id = PREFIX + code.trim().toUpperCase();
-  await new Promise((resolve, reject) => {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) { onRetry?.(attempt); await new Promise((r) => setTimeout(r, 2500)); }
+    try {
+      await joinOnce(id);
+      return;
+    } catch (e) {
+      lastErr = e;
+      if (e.type !== 'peer-unavailable') break;
+    }
+  }
+  throw new Error(lastErr && lastErr.type ? errorText(lastErr) : (lastErr && lastErr.message) || 'No se pudo conectar.');
+}
+
+function joinOnce(id) {
+  return new Promise((resolve, reject) => {
     const p = new window.Peer(peerOptions());
     peer = p;
-    let done = false;
-    const fail = (e) => { if (!done) { done = true; p.destroy(); reject(e); } };
-    const timer = setTimeout(() => fail(new Error('El anfitrión no responde.')), 15000);
-    p.on('error', (err) => { clearTimeout(timer); fail(new Error(errorText(err))); });
+    let done = false, opened = false;
+    const fail = (e) => { if (!done) { done = true; clearTimeout(timer); p.destroy(); if (peer === p) peer = null; reject(e); } };
+    // Sin respuesta: o el servidor de salas no contesta o la conexión directa no se puede establecer.
+    const timer = setTimeout(() => fail(opened
+      ? new Error('No se pudo conectar con el anfitrión. Si estáis en redes distintas (datos móviles, wifi de empresa), probad los dos en la misma wifi.')
+      : { type: 'timeout' }), 20000);
+    p.on('error', (err) => fail(err));
     p.on('open', () => {
+      opened = true;
       const c = p.connect(id, { reliable: true });
-      c.on('open', () => { clearTimeout(timer); done = true; attach(c); resolve(); });
+      c.on('open', () => { if (done) return; done = true; clearTimeout(timer); attach(c); resolve(); });
+      c.on('error', (err) => fail(err));
     });
   });
 }
