@@ -107,6 +107,18 @@ project.yml          Proyecto Xcode (XcodeGen)
 .github/workflows/   CI: tests del núcleo, compilación iOS y despliegue de la web en Pages
 ```
 
+## Instalar la app en el iPhone sin Mac
+
+Cada push a `main` compila un IPA sin firmar y lo publica en la release [ios-latest](https://github.com/SrJea/PraireBall/releases/tag/ios-latest). Para instalarlo hace falta firmarlo con tu Apple ID, por ejemplo con [Sideloadly](https://sideloadly.io) desde Windows o Mac:
+
+1. Instala Sideloadly. En Windows necesita iTunes e iCloud descargados de la web de Apple, no los de Microsoft Store.
+2. Conecta el iPhone por cable y acepta "Confiar en este ordenador".
+3. Arrastra `PraireBall-sin-firmar.ipa` a Sideloadly, escribe tu Apple ID y pulsa Start.
+4. En el iPhone (iOS 16 o posterior): Ajustes → Privacidad y seguridad → Modo de desarrollador → activar (se reinicia).
+5. Ajustes → General → VPN y gestión de dispositivos → tu Apple ID → Confiar.
+
+Con un Apple ID gratuito la app caduca a los 7 días: vuelve a pasarla con Sideloadly (el progreso de la carrera se conserva si no la borras).
+
 ## Compilar la app iOS
 
 Requiere macOS con Xcode 16 o posterior.
