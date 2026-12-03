@@ -65,6 +65,7 @@ struct SettingsView: View {
             }
             Section("Sonido y vibración") {
                 Toggle("Sonido", isOn: $settings.sound)
+                Toggle("Música en el menú", isOn: $settings.music)
                 Toggle("Vibración", isOn: $settings.haptics)
             }
         }

@@ -270,7 +270,13 @@ final class GameController: ObservableObject {
 
     func callPocket(_ id: PocketID) {
         guard state.requiresCalledPocket else { return }
+        // Una vez cantada, la tronera no se puede cambiar.
+        if let c = calledPocket {
+            if c != id { toast("Ya has cantado \(c.displayName)") }
+            return
+        }
         calledPocket = id
+        toast("Cantada: \(id.displayName). Ya no se puede cambiar")
         Haptics.selection()
     }
 

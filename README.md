@@ -84,11 +84,16 @@ Partidas entre dos navegadores con un código de sala de 5 letras (o un enlace `
 - La conexión es directa entre los dos (WebRTC con PeerJS, incluido en `web/vendor`, licencia MIT). El servidor público de PeerJS solo sirve para encontrarse con el código.
 - Cada tiro se simula en los dos navegadores y quien tira manda después el estado final, así nunca se desincroniza. El rival ve tu taco moverse mientras apuntas.
 - El anfitrión decide el ajuste de squirt de la partida y empieza las siguientes. Si alguien sale o se corta la conexión, el otro recibe un aviso.
+- Reglas de pool configurables, también en Partida rápida con 2 jugadores: oficiales, de bar (sin cantar la 8, falta = blanca detrás de la línea, sin regla de banda, la 8 en el saque gana) o personalizadas (cantar la 8, qué pasa tras una falta, falta por bola equivocada, regla de banda, saque con 4 bolas a banda, la 8 en el saque y tres faltas en 9 bolas).
 - Pruebas locales con un servidor propio: `?peerhost=127.0.0.1&peerport=9000`.
 
 ## Skins de mesa
 
 Diez mesas de color y mesas con fotos reales de gatos, perritos de las praderas, perros, pingüinos y un panda rojo. Todas las fotos vienen de Wikimedia Commons, son de fotógrafos identificados y tienen licencia CC0 o de dominio público. El autor, la licencia y el enlace de cada foto están en `web/assets/skins.json`, en la pantalla de Créditos y bajo la vista previa de Ajustes → Mesa.
+
+## Música del menú
+
+En los menús (web e iOS) suena una lista de cuatro temas de ascensor de [Pixabay](https://pixabay.com/es/music/search/ascensor/), con su licencia de contenido: "Lounge Jazz Elevator Music" (HitsLab), "Lounge Jazz Elevator Music" (MondaMusic), "Elevator Music" (The_Mountain) y "Elevator Music On Hold" (Alex Morgan). Están recodificados en mono a 64 kbps en `web/assets/music`. Se apaga en Ajustes → Música en el menú.
 
 ## Estructura
 

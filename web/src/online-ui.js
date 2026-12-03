@@ -1,7 +1,7 @@
 // Pantalla Online: crear sala (código de 5 letras) o unirse a una.
 import * as Net from './net.js';
 import { MODES } from './game-state.js';
-import { seg, loadMenuState } from './ui.js';
+import { seg, loadMenuState, renderRules } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'praireball.online.v1';
@@ -58,7 +58,9 @@ export function openOnline() {
   $('menu').hidden = true;
   $('online').hidden = false;
   $('ol-name').value = st.name;
-  seg($('ol-mode'), MODE_IDS.map((m) => [m, MODES[m].title]), st.mode, (v) => { st.mode = v; save(); });
+  const rules = () => renderRules($('ol-rules'), st.mode, () => st.rules, (r) => { st.rules = r; save(); });
+  seg($('ol-mode'), MODE_IDS.map((m) => [m, MODES[m].title]), st.mode, (v) => { st.mode = v; save(); rules(); });
+  rules();
   status('');
 }
 
@@ -74,7 +76,7 @@ async function hostRoom() {
   try {
     const code = await Net.host(() => {
       status('Rival conectado. Empezando…');
-      hooks.onHostReady(st.mode, myName());
+      hooks.onHostReady(st.mode, myName(), MODES[st.mode].isSnooker ? null : st.rules);
     });
     $('ol-code-val').textContent = code;
     $('ol-code').hidden = false;

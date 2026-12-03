@@ -127,6 +127,9 @@ struct CreditsView: View {
                         }
                     }
                 }
+                Section("Música del menú") {
+                    Text("Temas de ascensor de Pixabay (licencia de contenido de Pixabay): “Lounge Jazz Elevator Music” de HitsLab, “Lounge Jazz Elevator Music” de MondaMusic, “Elevator Music” de The_Mountain y “Elevator Music On Hold” de Alex Morgan.")
+                }
                 Section("Rivales") {
                     Text(Roster.shared.disclaimer)
                 }

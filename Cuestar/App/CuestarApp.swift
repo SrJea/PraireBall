@@ -52,6 +52,8 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: controller == nil)
+        .onAppear { LobbyMusic.shared.setEnabled(settings.music) }
+        .onChange(of: controller == nil) { _, lobby in LobbyMusic.shared.setLobby(lobby) }
         .animation(.easeInOut(duration: 0.2), value: screen)
     }
 

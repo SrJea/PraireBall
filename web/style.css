@@ -436,3 +436,10 @@ button.ghost:hover { background: #ffffff0d; }
 .net-badge { font-size: .62rem; color: #8fd3ff; }
 @media (max-width: 640px) { .ol-grid { grid-template-columns: 1fr; } }
 @media (max-height: 430px) { .hcard { padding-top: 7px; padding-bottom: 7px; } .home-cards { gap: 7px; } .hc-art { width: 44px; height: 44px; } }
+
+/* Reglas personalizadas */
+.rules { display: grid; gap: 8px; width: 100%; }
+.rules > .seg { flex-wrap: wrap; }
+.rules-note { margin: 0; font-size: .75rem; color: var(--muted); }
+.rules-card { width: 100%; box-sizing: border-box; }
+.rules-card .row .seg { flex-wrap: wrap; justify-content: flex-end; }

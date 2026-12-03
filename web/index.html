@@ -96,6 +96,8 @@
             <input id="name0" maxlength="14" placeholder="Jugador 1" autocomplete="off">
             <input id="name1" maxlength="14" placeholder="Jugador 2" autocomplete="off">
           </div>
+          <h3 class="set-h" id="rules-h" hidden>Reglas</h3>
+          <div id="quick-rules" class="rules" hidden></div>
         </div>
       </div>
     </div>
@@ -130,6 +132,7 @@
           <h3>Crear sala</h3>
           <p>Elige el juego y pasa el código a tu rival.</p>
           <div id="ol-mode" class="seg ol-modes"></div>
+          <div id="ol-rules" class="rules"></div>
           <button id="ol-host" class="primary" type="button">Crear sala</button>
           <div id="ol-code" class="ol-code" hidden>
             <span>Código de la sala</span>
@@ -221,6 +224,7 @@
             <div class="row"><label>Reloj de tiro<small>Agotar el tiempo es falta</small></label><div class="seg" id="set-timer"></div></div>
             <div class="row"><label>Squirt<small>Desvío de la blanca con efecto lateral</small></label><div id="set-squirt"></div></div>
             <div class="row"><label>Sonido</label><div id="set-sound"></div></div>
+            <div class="row"><label>Música en el menú<small>Música de ascensor mientras eliges</small></label><div id="set-music"></div></div>
           </div>
         </div>
         <div class="set-page" data-page="table">

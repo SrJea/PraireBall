@@ -35,13 +35,29 @@ export const groupContains = (g, n) => (g === 'solids' ? n >= 1 && n <= 7 : n >=
 export const groupOpposite = (g) => (g === 'solids' ? 'stripes' : 'solids');
 export const groupName = (g) => (g === 'solids' ? 'Lisas' : 'Rayadas');
 
+/** Reglas de pool configurables (partidas entre personas). */
+export const DEFAULT_RULES = {
+  callPocket: true,          // cantar la tronera de la 8 (8 bolas)
+  foulBallInHand: 'anywhere', // tras falta: 'anywhere' | 'kitchen' (detrás de la línea) | 'none' (solo cambio de turno)
+  railFoul: true,            // falta si ninguna bola toca banda tras el contacto
+  wrongBallFoul: true,       // falta si la primera bola tocada no es la tuya
+  breakFour: true,           // saque legal: 4 bolas a banda o alguna metida
+  eightOnBreak: 'respot',    // la 8 en el saque: 'respot' | 'win' | 'lose'
+  threeFouls: true,          // 9 bolas: tres faltas seguidas pierden
+};
+export const BAR_RULES = {
+  callPocket: false, foulBallInHand: 'kitchen', railFoul: false, wrongBallFoul: true,
+  breakFour: false, eightOnBreak: 'win', threeFouls: false,
+};
+
 export const makePlayer = (name, isCPU = false) => ({
   name, isCPU, score: 0, framesWon: 0, group: null, consecutiveFouls: 0, highestBreak: 0,
 });
 
 export class GameState {
-  constructor(mode, players, seed = Math.floor(Math.random() * 2 ** 31) + 1) {
+  constructor(mode, players, seed = Math.floor(Math.random() * 2 ** 31) + 1, rules = null) {
     this.mode = mode;
+    this.rules = { ...DEFAULT_RULES, ...(rules || {}) };
     this.players = players;
     this.rackSeed = seed;
     this.balls = [];
@@ -166,7 +182,8 @@ export class GameState {
     if (!g) return false;
     return !this.objectBallsOnTable.some((b) => groupContains(g, b.id));
   }
-  get requiresCalledPocket() { return this.mode === 'eightBall' && this.isShootingEight; }
+  get ruleset() { return { ...DEFAULT_RULES, ...(this.rules || {}) }; }
+  get requiresCalledPocket() { return this.mode === 'eightBall' && this.ruleset.callPocket && this.isShootingEight; }
 
   isValidCuePlacement(p) {
     const R = this.R;
@@ -224,7 +241,7 @@ export class GameState {
       this.pendingDecision = { kind: 'snookerFoul', freeBallAvailable: false };
     } else {
       this._foulPool(rep, 'Tiempo agotado', 'anywhere');
-      if (this.mode === 'nineBall' && this.players[me].consecutiveFouls >= 3) {
+      if (this.mode === 'nineBall' && this.ruleset.threeFouls && this.players[me].consecutiveFouls >= 3) {
         rep.frameOver = true; rep.winner = opp;
         rep.messages.push(`${this.players[me].name} hace tres faltas seguidas y pierde`);
       }

@@ -49,7 +49,7 @@ struct GameView: View {
             if controller.state.requiresCalledPocket && controller.isHumanTurn && controller.phase == .aiming {
                 VStack {
                     Spacer()
-                    Text(controller.calledPocket == nil ? "Toca una tronera para cantar la 8" : "Tronera cantada: \(controller.calledPocket!.displayName)")
+                    Text(controller.calledPocket == nil ? "Toca una tronera para cantar la 8 (no se puede cambiar)" : "Tronera cantada: \(controller.calledPocket!.displayName)")
                         .font(.footnote.bold())
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(Capsule().fill(.black.opacity(0.6)))

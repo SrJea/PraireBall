@@ -15,6 +15,7 @@ import * as UI from './ui.js';
 import * as Sound from './audio.js';
 import * as Net from './net.js';
 import * as Online from './online-ui.js';
+import * as Music from './music.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('table');
@@ -79,6 +80,7 @@ function layoutConfig() {
 
 function startGame(cfg) {
   Sound.unlockAudio();
+  Music.setLobby(false);
   app.reqId++; app.playback = null; app.cpuAnim = null; app.fx = []; app.clock = null; app.potStreak = 0; app.phaseKey = '';
   UI.thinking(false); UI.closeDialog();
   const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
@@ -86,7 +88,7 @@ function startGame(cfg) {
   app.career = cfg.career || null;
   app.mods = cfg.career ? cfg.career.mods : null;
   if (app.career) { players[0].framesWon = app.career.live.me; players[1].framesWon = app.career.live.them; }
-  app.gs = cfg.online && cfg.online.state ? GameState.restore(cfg.online.state) : new GameState(cfg.mode, players);
+  app.gs = cfg.online && cfg.online.state ? GameState.restore(cfg.online.state) : new GameState(cfg.mode, players, undefined, cfg.rules);
   app.cpu = cfg.cpu ? resolveProfile(cfg.cpu) : null;
   app.lastPlayer = -1;
   for (const id of ['menu', 'quick', 'arcade', 'career', 'online']) $(id).hidden = true;
@@ -99,6 +101,7 @@ function startGame(cfg) {
 
 function toMenu(netMsg) {
   app.clock = null; app.fx = [];
+  Music.setLobby(true);
   app.reqId++; app.phase = 'menu'; app.playback = null; app.cpuAnim = null;
   UI.thinking(false); UI.hint(''); UI.ffHint(false); UI.closeDialog();
   setControls(false);
@@ -191,7 +194,7 @@ function beginTurn() {
 
 function turnHint() {
   const gs = app.gs;
-  if (gs.requiresCalledPocket) return 'Toca la tronera donde cantas la 8';
+  if (gs.requiresCalledPocket) return app.calledPocket == null ? 'Toca la tronera donde cantas la 8 (no se puede cambiar)' : 'Tronera cantada: ' + POCKET_NAMES[app.calledPocket];
   switch (gs.ballInHand) {
     case 'anywhere': return 'Bola en mano: arrastra la blanca a cualquier punto';
     case 'behindHeadString': return 'Bola en mano: colócala detrás de la línea de cabecera';
@@ -617,7 +620,7 @@ function onNetMessage(msg) {
     const h = app.pendingHost;
     app.pendingHost = null;
     const names = [h.name, String(msg.name || 'Rival').slice(0, 14)];
-    startGame({ mode: h.mode, names, online: { me: 0, squirt: app.settings.squirt } });
+    startGame({ mode: h.mode, names, rules: h.rules, online: { me: 0, squirt: app.settings.squirt } });
     Net.send({ t: 'start', mode: h.mode, names, squirt: app.settings.squirt, state: app.gs });
     return;
   }
@@ -888,7 +891,9 @@ canvas.addEventListener('pointerdown', (e) => {
       if (d < bd) { bd = d; best = pk; }
     }
     if (best && bd < Math.max(36, 0.2 * renderer.s)) {
-      app.calledPocket = best.id; UI.toast('Cantada: ' + POCKET_NAMES[best.id]); return;
+      // Una vez cantada, la tronera no se puede cambiar.
+      if (app.calledPocket == null) { app.calledPocket = best.id; UI.toast('Cantada: ' + POCKET_NAMES[best.id] + '. Ya no se puede cambiar'); UI.hint(turnHint()); return; }
+      if (best.id !== app.calledPocket) { UI.toast('Ya has cantado ' + POCKET_NAMES[app.calledPocket], true); return; }
     }
   }
   canvas.setPointerCapture(e.pointerId);
@@ -966,6 +971,7 @@ wheel.addEventListener('pointercancel', () => { wheelY = null; });
 const settingsUI = UI.initSettings(() => app.settings, (k) => {
   if (['skin', 'ballSkin', 'cueSkin'].includes(k)) applySkin();
   if (k === 'sound') Sound.audioState.enabled = app.settings.sound;
+  if (k === 'music') Music.setMusicEnabled(app.settings.music !== false);
   app.guideKey = '';
 });
 const spinUI = UI.initSpinModal(() => app.aim, () => { spinUI.redrawMini(); app.guideKey = ''; });
@@ -999,6 +1005,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 (async function boot() {
   Sound.audioState.enabled = app.settings.sound;
+  Music.setMusicEnabled(app.settings.music !== false);
   await loadData();
   if (!app.settings.skin || !resolveSkin(app.settings.skin).skin) app.settings.skin = 'classic-green';
   UI.initMenu(startGame, () => settingsUI.open(), () => Career.refreshHome());
@@ -1011,7 +1018,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
   Net.onMessage(onNetMessage);
   Net.onClose((text) => onNetLost(text));
   Online.initOnline({
-    onHostReady: (mode, name) => { app.pendingHost = { mode, name }; },
+    onHostReady: (mode, name, rules) => { app.pendingHost = { mode, name, rules }; },
     onGuestReady: (name) => { app.awaitingStart = true; Net.send({ t: 'hello', v: 1, name }); },
     onBack: () => { app.pendingHost = null; app.awaitingStart = false; Career.refreshHome(); },
   });

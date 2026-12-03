@@ -22,6 +22,7 @@ final class AppSettings: ObservableObject {
     @Published var showGhostBall: Bool { didSet { d.set(showGhostBall, forKey: "showGhostBall") } }
     @Published var squirt: Bool { didSet { d.set(squirt, forKey: "squirt") } }
     @Published var sound: Bool { didSet { d.set(sound, forKey: "sound") } }
+    @Published var music: Bool { didSet { d.set(music, forKey: "music"); LobbyMusic.shared.setEnabled(music) } }
     @Published var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
     @Published var skinID: String { didSet { d.set(skinID, forKey: "skinID") } }
     @Published var playerName: String { didSet { d.set(playerName, forKey: "playerName") } }
@@ -35,6 +36,7 @@ final class AppSettings: ObservableObject {
         showGhostBall = d.object(forKey: "showGhostBall") as? Bool ?? true
         squirt = d.object(forKey: "squirt") as? Bool ?? true
         sound = d.object(forKey: "sound") as? Bool ?? true
+        music = d.object(forKey: "music") as? Bool ?? true
         haptics = d.object(forKey: "haptics") as? Bool ?? true
         skinID = d.string(forKey: "skinID") ?? "classic-green"
         playerName = d.string(forKey: "playerName") ?? "Jugador"

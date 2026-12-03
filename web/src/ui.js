@@ -1,9 +1,10 @@
 // Interfaz DOM: menú, ajustes, selector de efecto, HUD, diálogos y avisos.
-import { MODES, MODE_IDS, groupContains } from './game-state.js';
+import { MODES, MODE_IDS, groupContains, DEFAULT_RULES, BAR_RULES } from './game-state.js';
 import { PRESETS } from './ai.js';
 import { data, rosterFor, LEVEL_NAMES } from './data.js';
 import { poolBallColor, snookerBallColor } from './renderer.js';
 import { audioState } from './audio.js';
+import { TRACKS, MUSIC_SOURCE } from './music.js';
 import { loadUnlocks } from './career.js';
 import { BALL_SKINS, CUE_SKINS, ballSkinFor, cueSkinFor, drawEquipmentPreview } from './equipment-art.js';
 
@@ -18,7 +19,7 @@ export function el(tag, cls, text) {
 // ---------- Ajustes persistentes ----------
 const KEY = 'cuestar.settings.v2';
 export const defaultSettings = () => ({
-  guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, skin: 'classic-green', timer: 30,
+  guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, music: true, skin: 'classic-green', timer: 30,
   ballSkin: 'classic', cueSkin: 'ash',
 });
 export function loadSettings() {
@@ -117,6 +118,9 @@ export function initMenu(onPlay, onSettings, onBack) {
     $('name1').value = st.name1;
     $('name1').style.display = st.opp === 'human' ? '' : 'none';
     $('name0').parentElement.style.gridTemplateColumns = st.opp === 'human' ? '1fr 1fr' : '1fr';
+    const showRules = st.opp === 'human';
+    $('rules-h').hidden = !showRules; $('quick-rules').hidden = !showRules;
+    if (showRules) renderRules($('quick-rules'), st.mode, () => st.rules, (r) => { st.rules = r; save(); });
   };
   $('name0').oninput = () => { st.name0 = $('name0').value; save(); };
   $('name1').oninput = () => { st.name1 = $('name1').value; save(); };
@@ -140,6 +144,7 @@ export function initMenu(onPlay, onSettings, onBack) {
       mode: st.mode,
       names: [(st.name0 || 'Jugador 1').trim() || 'Jugador 1', profile ? profile.name : ((st.name1 || 'Jugador 2').trim() || 'Jugador 2')],
       cpu: profile,
+      rules: st.opp === 'human' && !MODES[st.mode].isSnooker ? st.rules : null,
     });
   };
   return { rerender: renderOpp };
@@ -155,6 +160,15 @@ function openCredits() {
     p.appendChild(link(s.credit.source, 'fuente'));
     box.appendChild(p);
   }
+  box.appendChild(el('h3', '', 'Música del menú'));
+  for (const t of TRACKS) {
+    const mp = el('p', 'cred');
+    mp.append(el('b', '', `"${t.title}": `), document.createTextNode(`${t.author} (Pixabay, n.º ${t.id})`));
+    box.appendChild(mp);
+  }
+  const ml = el('p', 'cred', 'Licencia de contenido de Pixabay. ');
+  ml.appendChild(link(MUSIC_SOURCE, 'Ver en Pixabay'));
+  box.appendChild(ml);
   box.appendChild(el('h3', '', 'Jugadores de la CPU'));
   box.appendChild(el('p', 'cred', data.disclaimer));
   $('credits').hidden = false;
@@ -180,6 +194,53 @@ function toggle(container, value, onPick) {
   b.onclick = () => onPick(!value);
   container.appendChild(b);
 }
+/**
+ * Editor de reglas de pool para partidas entre personas.
+ * `get()` devuelve las reglas actuales (o null = oficiales); `set(r)` las guarda.
+ */
+export function renderRules(box, mode, get, set) {
+  box.textContent = '';
+  if (MODES[mode].isSnooker) { box.appendChild(el('p', 'rules-note', 'El snooker se juega siempre con reglas oficiales.')); return; }
+  const cur = { ...DEFAULT_RULES, ...(get() || {}) };
+  const same = (a, b) => Object.keys(DEFAULT_RULES).every((k) => a[k] === b[k]);
+  const preset = cur._custom ? 'custom' : same(cur, DEFAULT_RULES) ? 'official' : same(cur, BAR_RULES) ? 'bar' : 'custom';
+  const top = el('div', 'seg');
+  box.appendChild(top);
+  seg(top, [['official', 'Oficiales'], ['bar', 'De bar'], ['custom', 'Personalizadas']], preset, (v) => {
+    if (v === 'official') set({ ...DEFAULT_RULES });
+    else if (v === 'bar') set({ ...BAR_RULES });
+    else set({ ...cur, _custom: true });
+    renderRules(box, mode, get, set);
+  });
+  if (preset !== 'custom') {
+    box.appendChild(el('p', 'rules-note', preset === 'bar'
+      ? 'Sin cantar la 8, falta = blanca detrás de la línea, sin regla de banda, la 8 en el saque gana.'
+      : 'Reglas de competición: cantar la 8, bola en mano en toda la mesa tras falta.'));
+    return;
+  }
+  const card = el('div', 'set-card rules-card');
+  box.appendChild(card);
+  const put = (k, v) => { set({ ...cur, [k]: v, _custom: true }); renderRules(box, mode, get, set); };
+  const row = (label, small, build) => {
+    const r = el('div', 'row');
+    const l = el('label', '', label);
+    if (small) l.appendChild(el('small', '', small));
+    const c = el('div');
+    build(c);
+    r.append(l, c);
+    card.appendChild(r);
+  };
+  const sw = (k) => (c) => toggle(c, cur[k], (v) => put(k, v));
+  const sg = (k, opts) => (c) => { c.className = 'seg'; seg(c, opts, cur[k], (v) => put(k, v)); };
+  if (mode === 'eightBall') row('Cantar la tronera de la 8', null, sw('callPocket'));
+  row('Tras una falta', null, sg('foulBallInHand', [['anywhere', 'Bola en mano'], ['kitchen', 'Detrás de la línea'], ['none', 'Solo turno']]));
+  row('Falta por bola equivocada', mode === 'nineBall' ? 'Tocar primero otra que no sea la más baja' : 'Tocar primero una bola del rival', sw('wrongBallFoul'));
+  row('Falta si nadie toca banda', 'Tras el contacto, sin meter bola', sw('railFoul'));
+  row('Saque con 4 bolas a banda', null, sw('breakFour'));
+  if (mode !== 'nineBall') row('La 8 en el saque', null, sg('eightOnBreak', [['respot', 'Se recoloca'], ['win', 'Gana'], ['lose', 'Pierde']]));
+  else row('Tres faltas seguidas pierden', null, sw('threeFouls'));
+}
+
 let settingsTab = 'game';
 export function initSettings(getS, onChange) {
   const tabs = [...document.querySelectorAll('.set-tabs [data-tab]')];
@@ -206,6 +267,7 @@ export function initSettings(getS, onChange) {
     toggle($('set-ghost'), s.ghost, set('ghost'));
     seg($('set-timer'), [[0, 'No'], [20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], s.timer, set('timer'));
     toggle($('set-sound'), s.sound, (v) => { audioState.enabled = v; set('sound')(v); });
+    toggle($('set-music'), s.music !== false, set('music'));
     renderSkins(s, set('skin'));
     renderEquipment('set-balls', 'ball', BALL_SKINS, s.ballSkin, set('ballSkin'));
     renderEquipment('set-cues', 'cue', CUE_SKINS, s.cueSkin, set('cueSkin'));
