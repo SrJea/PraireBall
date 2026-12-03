@@ -118,16 +118,57 @@ export function drawPocketPlates(c,v,spec,table) {
     c.beginPath(); c.arc(p.x,p.y,r*1.48,0,TAU); c.fill(); c.restore();
   }
 }
-export function drawPockets(c,v,table) {
+function convexHull(pts) {
+  const P = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [], hi = [];
+  for (const p of P) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+/** Garganta de la tronera: la zona entre las mandíbulas y el agujero es paño (la caída), no madera. */
+function throatHull(table, pk) {
+  const jaws = table.segments.filter((sg) => !sg.isRail)
+    .map((sg) => ({ sg, d: Math.hypot((sg.a.x + sg.b.x) / 2 - pk.center.x, (sg.a.y + sg.b.y) / 2 - pk.center.y) }))
+    .sort((a, b) => a.d - b.d).slice(0, 2).map((o) => o.sg);
+  const pts = [];
+  for (const sg of jaws) pts.push(sg.a, sg.b);
+  // las narices curvas de las mandíbulas: sin ellas queda base negra entre goma y agujero
+  const near = table.jaws.map((j) => ({ j, d: Math.hypot(j.center.x - pk.center.x, j.center.y - pk.center.y) }))
+    .sort((a, b) => a.d - b.d).slice(0, 2).map((o) => o.j);
+  for (const j of near) for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU;
+    pts.push({ x: j.center.x + j.radius * Math.cos(a), y: j.center.y + j.radius * Math.sin(a) });
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * TAU;
+    pts.push({ x: pk.center.x + pk.radius * Math.cos(a), y: pk.center.y + pk.radius * Math.sin(a) });
+  }
+  return convexHull(pts);
+}
+export function drawPockets(c,v,table,cl) {
   for(const pk of table.pockets) {
     const p=v.w2s(pk.center),r=pk.radius*v.s;
-    ellipse(c,p.x,p.y,r*1.12,r*1.12,'#493526');
-    c.strokeStyle='#c19b6344'; c.lineWidth=.6; c.setLineDash([1.5,2.5]); c.beginPath();c.arc(p.x,p.y,r*1.065,0,TAU);c.stroke();c.setLineDash([]);
-    // Radio de captura exacto, sin un trazo que agrande el agujero.
+    // paño de la caída, más oscuro hacia el agujero
+    const hull=throatHull(table,pk);
+    // solo fuera de la línea de nariz: la caída nunca invade la zona de juego
+    const hl=table.halfLength,hw=table.halfWidth,tl=v.w2s({x:-hl,y:-hw}),br=v.w2s({x:hl,y:hw});
+    c.save();c.beginPath();c.rect(-1e4,-1e4,2e4,2e4);
+    c.rect(Math.min(tl.x,br.x),Math.min(tl.y,br.y),Math.abs(br.x-tl.x),Math.abs(br.y-tl.y));c.clip('evenodd');
+    // ...y solo dentro de la banda de la goma: fuera es madera/placa
+    const cw=table.spec.cushionWidth,o1=v.w2s({x:-hl-cw,y:-hw-cw}),o2=v.w2s({x:hl+cw,y:hw+cw});
+    c.beginPath();c.rect(Math.min(o1.x,o2.x),Math.min(o1.y,o2.y),Math.abs(o2.x-o1.x),Math.abs(o2.y-o1.y));c.clip();
+    c.beginPath(); hull.forEach((q,i)=>{const w=v.w2s(q); i?c.lineTo(w.x,w.y):c.moveTo(w.x,w.y);}); c.closePath();
+    const fall=c.createRadialGradient(p.x,p.y,r*.95,p.x,p.y,r*1.5);
+    fall.addColorStop(0,cl?cl.lo:'#0b2a1a'); fall.addColorStop(1,cl?cl.c:'#1c4a32');
+    c.fillStyle=fall; c.fill();
+    c.globalAlpha=.16; c.fillStyle=feltPattern(c); c.fill(); c.globalAlpha=1;
+    c.fillStyle='rgba(0,18,14,.18)'; c.fill(); c.restore();
+    // agujero: radio de captura exacto
     const depth=c.createRadialGradient(p.x,p.y,r*.18,p.x,p.y,r);
-    depth.addColorStop(0,'#010304');depth.addColorStop(.7,'#050807');depth.addColorStop(.91,'#101612');depth.addColorStop(1,'#30261d');
+    depth.addColorStop(0,'#010304');depth.addColorStop(.75,'#050807');depth.addColorStop(.94,'#0d120f');depth.addColorStop(1,'#1d1712');
     c.fillStyle=depth;c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fill();
-    c.strokeStyle='#6b594333';c.lineWidth=.5;c.beginPath();c.arc(p.x,p.y,r*.82,.15,Math.PI-.15);c.stroke();
+    c.strokeStyle='#000000aa';c.lineWidth=1;c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.stroke();
   }
 }
 
@@ -187,6 +228,11 @@ export function cushionPath(c,v,poly,close=true) {
   }
 }
 export function drawCushions(c,v,spec,cl,table) {
+  // Las bandas nunca tapan el agujero: se recortan con el círculo de cada tronera.
+  c.save();
+  c.beginPath(); c.rect(-1e4,-1e4,2e4,2e4);
+  for(const pk of table.pockets){const p=v.w2s(pk.center);c.moveTo(p.x+pk.radius*v.s,p.y);c.arc(p.x,p.y,pk.radius*v.s,0,TAU);}
+  c.clip('evenodd');
   for(const poly of cushionPolygons(table)) {
     const p=v.w2s(poly.nose),q=v.w2s({x:poly.nose.x+poly.n.x*spec.cushionWidth,y:poly.nose.y+poly.n.y*spec.cushionWidth});
     c.save();c.shadowColor='#00120ccc';c.shadowBlur=3;c.shadowOffsetY=2;
@@ -198,6 +244,7 @@ export function drawCushions(c,v,spec,cl,table) {
     for(const e of [poly.a,poly.b])if(e.nose){const a=v.w2s(e.far),b=v.w2s(e.nose);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
     cushionPath(c,v,poly,false);c.strokeStyle='#ddffd04d';c.lineWidth=1.2;c.stroke();c.restore();
   }
+  c.restore();
 }
 export function drawMarkings(c,v,spec,m) {
   const s=v.s,hl=spec.length/2,hw=spec.width/2,P=(x,y)=>v.w2s({x,y});

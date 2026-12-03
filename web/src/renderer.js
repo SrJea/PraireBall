@@ -120,7 +120,7 @@ export class Renderer {
     drawFrame(c, this, spec, this.skin.rail || '#5a3418', shade);
     drawPocketPlates(c, this, spec, table);
     drawCloth(c, this, spec, cl);
-    drawPockets(c, this, table);
+    drawPockets(c, this, table, cl);
     drawCushions(c, this, spec, cl, table);
     drawMarkings(c, this, spec, markingsFor(this.mode));
     // Textura de sombra compartida: ninguna generación de ruido o blur por frame.
