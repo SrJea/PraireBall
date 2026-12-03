@@ -13,6 +13,8 @@ import { loadData, resolveSkin } from './data.js';
 import { resolveProfile } from './ai.js';
 import * as UI from './ui.js';
 import * as Sound from './audio.js';
+import * as Net from './net.js';
+import * as Online from './online-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('table');
@@ -32,7 +34,8 @@ const app = {
 window.__cuestar = app; window.__renderer = renderer; // depuración y pruebas
 
 const HUD_H = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-h')) || 46;
-const options = () => ({ ...defaultOptions(), squirtThrottle: app.settings.squirt ? 1 : 0 });
+// En online manda el ajuste de squirt del anfitrión: los dos simulan exactamente lo mismo.
+const options = () => ({ ...defaultOptions(), squirtThrottle: (app.net ? app.net.squirt : app.settings.squirt) ? 1 : 0 });
 const simFor = (gs) => new Simulator(gs.table, gs.physics, gs.cueSpecs, options());
 
 // ---------- Worker de IA ----------
@@ -79,13 +82,14 @@ function startGame(cfg) {
   app.reqId++; app.playback = null; app.cpuAnim = null; app.fx = []; app.clock = null; app.potStreak = 0; app.phaseKey = '';
   UI.thinking(false); UI.closeDialog();
   const players = [makePlayer(cfg.names[0]), makePlayer(cfg.names[1], !!cfg.cpu)];
+  app.net = cfg.online ? { me: cfg.online.me, squirt: cfg.online.squirt, seq: 0, pendingSync: null, queue: [], aimKey: '', aimSent: 0 } : null;
   app.career = cfg.career || null;
   app.mods = cfg.career ? cfg.career.mods : null;
   if (app.career) { players[0].framesWon = app.career.live.me; players[1].framesWon = app.career.live.them; }
-  app.gs = new GameState(cfg.mode, players);
+  app.gs = cfg.online && cfg.online.state ? GameState.restore(cfg.online.state) : new GameState(cfg.mode, players);
   app.cpu = cfg.cpu ? resolveProfile(cfg.cpu) : null;
   app.lastPlayer = -1;
-  for (const id of ['menu', 'quick', 'arcade', 'career']) $(id).hidden = true;
+  for (const id of ['menu', 'quick', 'arcade', 'career', 'online']) $(id).hidden = true;
   $('toasts').textContent = '';
   renderer.configure({ mode: cfg.mode, ...layoutConfig() });
   applySkin();
@@ -93,13 +97,21 @@ function startGame(cfg) {
   beginTurn();
 }
 
-function toMenu() {
+function toMenu(netMsg) {
   app.clock = null; app.fx = [];
   app.reqId++; app.phase = 'menu'; app.playback = null; app.cpuAnim = null;
   UI.thinking(false); UI.hint(''); UI.ffHint(false); UI.closeDialog();
   setControls(false);
   $('hud').hidden = true;
   if (app.career) { app.career = null; app.mods = null; Career.backToCareer(); return; }
+  if (app.net) {
+    clearTimeout(app.net.syncTimer);
+    netSend({ t: 'bye' });
+    app.net = null;
+    Net.close();
+    Online.backToOnline(typeof netMsg === 'string' ? netMsg : '');
+    return;
+  }
   $('menu').hidden = false; Career.refreshHome();
 }
 
@@ -123,6 +135,20 @@ function beginTurn() {
   UI.updateHUD(gs);
   if (gs.frameOver) return showGameOver();
   const cur = gs.players[gs.current];
+  if (app.net && gs.current !== app.net.me) {
+    // Turno del rival online: miramos su taco y esperamos su tiro.
+    app.clock = null; app.phase = 'remote'; setControls(false);
+    if (app.lastPlayer !== gs.current) {
+      app.aim.side = 0; app.aim.vertical = 0; app.aim.elevation = 0;
+      if (app.lastPlayer !== -1) UI.toast(`Turno de ${cur.name}`);
+      app.lastPlayer = gs.current;
+    }
+    announceSnookerPhase(gs);
+    app.aim.power = 0; app.calledPocket = null;
+    app.aim.angle = defaultAim();
+    UI.hint(gs.pendingDecision.kind === 'snookerFoul' ? `${cur.name} decide cómo seguir tras la falta…` : `Turno de ${cur.name}`);
+    return undefined;
+  }
   if (gs.pendingDecision.kind === 'snookerFoul') {
     const fb = gs.pendingDecision.freeBallAvailable;
     if (cur.isCPU) {
@@ -131,11 +157,12 @@ function beginTurn() {
       return beginTurn();
     }
     app.phase = 'decision'; setControls(false); UI.hint('');
+    const decide = (playOn, free) => { netSend({ t: 'decision', p: playOn, f: free }); gs.resolveSnookerFoulDecision(playOn, free); beginTurn(); };
     const buttons = [
-      { label: 'Jugar', primary: true, onClick: () => { gs.resolveSnookerFoulDecision(true, false); beginTurn(); } },
+      { label: 'Jugar', primary: true, onClick: () => decide(true, false) },
     ];
-    if (fb) buttons.push({ label: 'Bola libre', primary: true, onClick: () => { gs.resolveSnookerFoulDecision(true, true); beginTurn(); } });
-    buttons.push({ label: 'Que repita', onClick: () => { gs.resolveSnookerFoulDecision(false, false); beginTurn(); } });
+    if (fb) buttons.push({ label: 'Bola libre', primary: true, onClick: () => decide(true, true) });
+    buttons.push({ label: 'Que repita', onClick: () => decide(false, false) });
     UI.dialog('Falta del rival', `${cur.name}, ¿cómo continúas?${fb ? '\nLa blanca está snookerada: puedes pedir bola libre.' : ''}`, buttons);
     return undefined;
   }
@@ -184,6 +211,7 @@ function showGameOver() {
   const gs = app.gs;
   app.phase = 'over'; setControls(false); UI.hint('');
   if (app.career) return careerGameOver(gs);
+  if (app.net) return onlineGameOver(gs);
   const w = gs.players[gs.winner ?? 0];
   const l = gs.lastReport;
   const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
@@ -193,6 +221,22 @@ function showGameOver() {
     { label: 'Otra partida', primary: true, onClick: () => { gs.nextFrame(); app.lastPlayer = -1; beginTurn(); } },
     { label: 'Menú', onClick: toMenu },
   ]);
+}
+
+function onlineGameOver(gs) {
+  const w = gs.players[gs.winner ?? 0];
+  const l = gs.lastReport;
+  const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
+    + (gs.isSnooker ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
+    + `Partidas: ${gs.players[0].name} ${gs.players[0].framesWon} - ${gs.players[1].framesWon} ${gs.players[1].name}`;
+  if (app.net.me === 0) {
+    UI.dialog(`${w.name} gana`, text, [
+      { label: 'Otra partida', primary: true, onClick: () => { gs.nextFrame(); app.lastPlayer = -1; netSend({ t: 'state', state: gs }); beginTurn(); } },
+      { label: 'Salir', onClick: toMenu },
+    ]);
+  } else {
+    UI.dialog(`${w.name} gana`, text + `\nEsperando a que ${gs.players[0].name} empiece otra partida…`, [{ label: 'Salir', onClick: toMenu }]);
+  }
 }
 
 function careerGameOver(gs) {
@@ -244,6 +288,7 @@ function stepClock(dt) {
 function timeOut() {
   const gs = app.gs;
   app.clock = null;
+  netSend({ t: 'timeout' });
   app.aim.power = 0; updatePowerUI();
   Sound.soundBuzzer();
   const rep = gs.applyTimeFoul();
@@ -441,10 +486,10 @@ function simulateShot(gs, shot) {
   });
 }
 
-function shoot(shot, calledPocket) {
+function shoot(shot, calledPocket, local = true) {
   const gs = app.gs;
   const pb = {
-    res: null, shot, calledPocket, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
+    res: null, shot, calledPocket, local, balls: gs.balls, stroke: { t0: app.time, pull: app.aim.power }, simT: 0, speed: 1,
     started: false, ev: 0, fi: 0, lastTime: app.time,
   };
   app.playback = pb;
@@ -473,6 +518,7 @@ function tryShoot() {
     const g = Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
     shot.angle += g * m.aimSigma * (0.6 + 0.8 * a.power);
   }
+  if (app.net) netSend({ t: 'shot', seq: ++app.net.seq, shot, called: app.calledPocket, cue: gs.cueBall.pos, pull: a.power });
   shoot(shot, app.calledPocket);
 }
 
@@ -541,7 +587,122 @@ function finishPlayback() {
   if (gs.frameOver) Sound.soundApplause(0.9);
   if (report.foul && !report.messages.length) UI.toast('Falta', true);
   app.aim.power = 0;
+  if (app.net) {
+    // Quien tira manda el estado final; el otro lo adopta (corrige cualquier diferencia mínima de cálculo).
+    if (pb.local) netSend({ t: 'sync', seq: app.net.seq, state: gs });
+    else if (app.net.pendingSync) { adoptSync(); }
+    else {
+      app.phase = 'waitSync';
+      app.net.syncTimer = setTimeout(() => { if (app.phase === 'waitSync') { beginTurn(); flushNet(); } }, 4000);
+      return;
+    }
+  }
   beginTurn();
+  flushNet();
+}
+
+// ---------- Online ----------
+function netSend(msg) { if (app.net) Net.send(msg); }
+function adoptSync() {
+  const n = app.net;
+  if (!n || !n.pendingSync) return;
+  clearTimeout(n.syncTimer);
+  app.gs = GameState.restore(n.pendingSync.state);
+  n.pendingSync = null;
+}
+function onNetMessage(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  // Antes de la partida
+  if (msg.t === 'hello' && app.pendingHost) {
+    const h = app.pendingHost;
+    app.pendingHost = null;
+    const names = [h.name, String(msg.name || 'Rival').slice(0, 14)];
+    startGame({ mode: h.mode, names, online: { me: 0, squirt: app.settings.squirt } });
+    Net.send({ t: 'start', mode: h.mode, names, squirt: app.settings.squirt, state: app.gs });
+    return;
+  }
+  if (msg.t === 'start' && app.awaitingStart) {
+    app.awaitingStart = false;
+    startGame({ mode: msg.mode, names: msg.names, online: { me: 1, squirt: !!msg.squirt, state: msg.state } });
+    return;
+  }
+  const n = app.net, gs = app.gs;
+  if (!n || !gs) return;
+  // Mientras se anima un tiro, lo siguiente del rival espera su turno.
+  if ((app.phase === 'playing' || app.phase === 'waitSync') && ['shot', 'decision', 'timeout', 'state'].includes(msg.t)) {
+    n.queue.push(msg);
+    return;
+  }
+  switch (msg.t) {
+    case 'aim':
+      if (app.phase !== 'remote') return;
+      Object.assign(app.aim, { angle: msg.a, power: msg.p, side: msg.s, vertical: msg.v, elevation: msg.e });
+      if (msg.cue && gs.ballInHand !== 'none') { const i = gs.cueIndex; gs.balls[i] = { ...gs.balls[i], pos: msg.cue }; }
+      break;
+    case 'shot': {
+      if (app.phase === 'waitSync') adoptSync();
+      const g = app.gs;
+      if (msg.cue) { const i = g.cueIndex; g.balls[i] = { ...g.balls[i], pos: msg.cue }; }
+      Object.assign(app.aim, { angle: msg.shot.angle, power: msg.pull ?? msg.shot.power, side: msg.shot.side, vertical: msg.shot.vertical, elevation: msg.shot.elevation });
+      n.seq = msg.seq;
+      UI.hint('');
+      shoot(msg.shot, msg.called, false);
+      break;
+    }
+    case 'sync':
+      n.pendingSync = msg;
+      if (app.phase === 'playing') return; // se adopta al terminar la animación
+      adoptSync();
+      if (app.phase === 'waitSync' || app.phase === 'remote' || app.phase === 'aim') { beginTurn(); flushNet(); }
+      break;
+    case 'decision':
+      if (gs.pendingDecision.kind !== 'snookerFoul') return;
+      gs.resolveSnookerFoulDecision(!!msg.p, !!msg.f);
+      beginTurn();
+      break;
+    case 'timeout': {
+      Sound.soundBuzzer();
+      const rep = gs.applyTimeFoul();
+      for (const m of rep.messages) UI.toast(m, true);
+      beginTurn();
+      break;
+    }
+    case 'state':
+      UI.closeDialog();
+      app.gs = GameState.restore(msg.state);
+      app.lastPlayer = -1;
+      beginTurn();
+      break;
+    case 'bye':
+      onNetLost(`${gs.players[1 - n.me].name} ha salido de la partida.`);
+      break;
+    default: break;
+  }
+}
+function flushNet() {
+  const n = app.net;
+  while (n && n.queue.length && app.phase !== 'playing' && app.phase !== 'waitSync') onNetMessage(n.queue.shift());
+}
+function onNetLost(text) {
+  if (app.net) {
+    const msg = text || `Se ha perdido la conexión con ${app.gs ? app.gs.players[1 - app.net.me].name : 'el rival'}.`;
+    app.net.closed = true;
+    UI.closeDialog();
+    toMenu(msg);
+  } else if (app.pendingHost || app.awaitingStart) {
+    app.pendingHost = null; app.awaitingStart = false;
+    Online.backToOnline(text || 'Se ha perdido la conexión.');
+  }
+}
+/** Manda la puntería al rival unas 10 veces por segundo para que vea el taco moverse. */
+function streamAim(now) {
+  const n = app.net;
+  if (!n || app.phase !== 'aim' || now - n.aimSent < 90) return;
+  const a = app.aim, gs = app.gs, c = gs.cueBall.pos;
+  const key = [a.angle.toFixed(4), a.power.toFixed(2), a.side.toFixed(2), a.vertical.toFixed(2), a.elevation, c.x.toFixed(3), c.y.toFixed(3)].join('|');
+  if (key === n.aimKey) return;
+  n.aimKey = key; n.aimSent = now;
+  Net.send({ t: 'aim', a: a.angle, p: a.power, s: a.side, v: a.vertical, e: a.elevation, cue: gs.ballInHand !== 'none' ? c : null });
 }
 
 // ---------- Escena ----------
@@ -649,7 +810,7 @@ function buildScene() {
   const gs = app.gs;
   const cueB = gs.cueBall;
   const R = gs.R;
-  const showCue = (app.phase === 'aim' || app.phase === 'cpuAim' || (app.phase === 'playing' && app.playback && !app.playback.started)) && isOnTable(cueB);
+  const showCue = (app.phase === 'aim' || app.phase === 'cpuAim' || app.phase === 'remote' || (app.phase === 'playing' && app.playback && !app.playback.started)) && isOnTable(cueB);
   const humanAim = app.phase === 'aim';
   const placingActive = humanAim && gs.ballInHand !== 'none';
   return {
@@ -677,7 +838,7 @@ function frame(now) {
   if (app.gs && app.phase !== 'menu') {
     if (app.phase === 'playing') stepPlayback(dt);
     else if (app.phase === 'cpuAim') updateCPUAnim();
-    else if (app.phase === 'aim') stepClock(dt);
+    else if (app.phase === 'aim') { stepClock(dt); streamAim(now); }
     stepFx(dt);
     UI.setClockBar(app.gs.current, clockScene());
     if (app.phase === 'aim' || app.phase === 'cpuAim' || app.phase === 'playing') {
@@ -811,6 +972,12 @@ const spinUI = UI.initSpinModal(() => app.aim, () => { spinUI.redrawMini(); app.
 $('spin-btn').addEventListener('click', () => { if (app.phase === 'aim') spinUI.open(); });
 $('btn-settings').onclick = () => settingsUI.open();
 $('btn-menu').onclick = () => {
+  if (app.net) {
+    UI.dialog('¿Salir de la partida online?', 'Tu rival verá que has salido.', [
+      { label: 'Cancelar' }, { label: 'Salir', primary: true, onClick: toMenu },
+    ]);
+    return;
+  }
   if (app.career) {
     UI.dialog('¿Volver al panel de carrera?', 'El partido queda guardado con el marcador actual; la partida en curso se repetirá desde el principio.', [
       { label: 'Cancelar' }, { label: 'Al panel', primary: true, onClick: toMenu },
@@ -840,6 +1007,13 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
     onExit: () => { $('menu').hidden = false; Career.refreshHome(); },
     defaultName: () => UI.loadMenuState().name0,
     dialog: UI.dialog, toast: UI.toast, onUnlock: () => applySkin(),
+  });
+  Net.onMessage(onNetMessage);
+  Net.onClose((text) => onNetLost(text));
+  Online.initOnline({
+    onHostReady: (mode, name) => { app.pendingHost = { mode, name }; },
+    onGuestReady: (name) => { app.awaitingStart = true; Net.send({ t: 'hello', v: 1, name }); },
+    onBack: () => { app.pendingHost = null; app.awaitingStart = false; Career.refreshHome(); },
   });
   Career.refreshHome();
   renderer.configure({ mode: 'eightBall', ...layoutConfig() });

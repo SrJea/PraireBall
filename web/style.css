@@ -413,3 +413,26 @@ button.ghost:hover { background: #ffffff0d; }
   .back { width: 32px; height: 32px; font-size: 1.3rem; }
 }
 @media (max-width: 700px) { .home { grid-template-columns: 1fr; } .home-hero .logo { width: 72px; } #menu h1 { font-size: 1.4rem; } .home-foot { margin-top: 8px; } }
+
+/* Online */
+.hc-online { --hc: #4cb6ff; }
+.ol-name { display: flex; align-items: center; gap: 8px; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.ol-name input, .ol-input { font: inherit; color: var(--ink); border-radius: 12px; padding: 8px 12px; border: 1px solid var(--line); background: #0d1a13; -webkit-user-select: text; user-select: text; }
+.ol-name input { width: 150px; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+.ol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ol-card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--lift); }
+.ol-card h3 { margin: 0; font-size: 1.05rem; }
+.ol-card p { margin: 0; font-size: .8rem; color: var(--muted); }
+.ol-modes { flex-wrap: wrap; }
+.ol-input { width: 100%; box-sizing: border-box; font-size: 1.6rem; letter-spacing: .4em; text-align: center; text-transform: uppercase; font-weight: 800; }
+.ol-code { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 14px; background: #0d1a13; border: 1px dashed #4cb6ff88; }
+.ol-code span { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.ol-code b { font-size: 2.2rem; letter-spacing: .35em; text-indent: .35em; color: #8fd3ff; font-variant-numeric: tabular-nums; }
+.ol-code small { color: var(--muted); }
+.ol-acts { display: flex; gap: 8px; margin-top: 4px; }
+.ol-status { min-height: 1.2em; margin: 12px auto 0; text-align: center; font-size: .85rem; color: var(--accent2); word-break: break-all; }
+.ol-status.err { color: var(--danger); }
+.ol-note { margin: 6px auto 0; text-align: center; font-size: .7rem; color: var(--muted); }
+.net-badge { font-size: .62rem; color: #8fd3ff; }
+@media (max-width: 640px) { .ol-grid { grid-template-columns: 1fr; } }
+@media (max-height: 430px) { .hcard { padding-top: 7px; padding-bottom: 7px; } .home-cards { gap: 7px; } .hc-art { width: 44px; height: 44px; } }

@@ -76,6 +76,16 @@ Carrera de un jugador propio, al estilo del modo Jugador de los juegos de fútbo
 
 Cualquier torneo del circuito de pool o de snooker, o uno personalizado (modo y 8 o 16 jugadores), suelto y sin carrera. Eliges el nivel de los rivales (Fácil, Normal, Difícil o Leyenda) y la duración. El torneo a medias se guarda y se puede reanudar. En web y en iOS.
 
+## Online (web)
+
+Partidas entre dos navegadores con un código de sala de 5 letras (o un enlace `?sala=CODIGO`):
+
+- Uno crea la sala y elige el juego; el otro escribe el código. Funciona en móvil y ordenador.
+- La conexión es directa entre los dos (WebRTC con PeerJS, incluido en `web/vendor`, licencia MIT). El servidor público de PeerJS solo sirve para encontrarse con el código.
+- Cada tiro se simula en los dos navegadores y quien tira manda después el estado final, así nunca se desincroniza. El rival ve tu taco moverse mientras apuntas.
+- El anfitrión decide el ajuste de squirt de la partida y empieza las siguientes. Si alguien sale o se corta la conexión, el otro recibe un aviso.
+- Pruebas locales con un servidor propio: `?peerhost=127.0.0.1&peerport=9000`.
+
 ## Skins de mesa
 
 Diez mesas de color y mesas con fotos reales de gatos, perritos de las praderas, perros, pingüinos y un panda rojo. Todas las fotos vienen de Wikimedia Commons, son de fotógrafos identificados y tienen licencia CC0 o de dominio público. El autor, la licencia y el enlace de cada foto están en `web/assets/skins.json`, en la pantalla de Créditos y bajo la vista previa de Ajustes → Mesa.
@@ -141,7 +151,7 @@ Para publicarla, en GitHub ve a *Settings → Pages* y en *Source* elige **GitHu
 - 9 bolas: no hay push-out tras el saque.
 - Heyball: no he podido consultar el reglamento oficial completo de la WPA/IHPA. Están implementadas las reglas que coinciden en varias fuentes (saque desde detrás de la línea de cabecera, mínimo 4 bolas a banda, sin cantar troneras, bola en mano tras falta). La 8 metida en el saque se recoloca y la medida exacta de las troneras es aproximada.
 - Sin saltos de bola: la física es 2D, aunque la elevación del taco sí genera massé.
-- Sin multijugador online.
+- Online solo en la web (en iOS queda pendiente con Game Center). No hay emparejamiento automático: se juega con código de sala.
 
 ## Licencia
 
