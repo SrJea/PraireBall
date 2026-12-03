@@ -56,7 +56,7 @@ export function seg(container, options, value, onPick) {
 }
 
 // ---------- Menú ----------
-export function initMenu(onPlay, onSettings) {
+export function initMenu(onPlay, onSettings, onBack) {
   const MODE_ICON = {
     snooker15: ['#c8102e', '#c8102e', '#c8102e', '#111'],
     snooker6: ['#c8102e', '#f2d21b', '#1d4fd1', '#f28bab'],
@@ -121,6 +121,8 @@ export function initMenu(onPlay, onSettings) {
   $('name0').oninput = () => { st.name0 = $('name0').value; save(); };
   $('name1').oninput = () => { st.name1 = $('name1').value; save(); };
   renderModes(); renderOpp();
+  $('go-quick').onclick = () => { $('menu').hidden = true; $('quick').hidden = false; };
+  for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => { b.closest('.screen').hidden = true; $('menu').hidden = false; onBack?.(); };
   $('btn-menu-settings').onclick = onSettings;
   $('btn-credits').onclick = openCredits;
   $('btn-play').onclick = () => {

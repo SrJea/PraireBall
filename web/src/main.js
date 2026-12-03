@@ -85,7 +85,8 @@ function startGame(cfg) {
   app.gs = new GameState(cfg.mode, players);
   app.cpu = cfg.cpu ? resolveProfile(cfg.cpu) : null;
   app.lastPlayer = -1;
-  $('menu').hidden = true; $('toasts').textContent = '';
+  for (const id of ['menu', 'quick', 'arcade', 'career']) $(id).hidden = true;
+  $('toasts').textContent = '';
   renderer.configure({ mode: cfg.mode, ...layoutConfig() });
   applySkin();
   app.aim = { angle: 0, power: 0, side: 0, vertical: 0, elevation: 0 };
@@ -99,7 +100,7 @@ function toMenu() {
   setControls(false);
   $('hud').hidden = true;
   if (app.career) { app.career = null; app.mods = null; Career.backToCareer(); return; }
-  $('menu').hidden = false;
+  $('menu').hidden = false; Career.refreshHome();
 }
 
 function setControls(on) {
@@ -833,12 +834,14 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
   Sound.audioState.enabled = app.settings.sound;
   await loadData();
   if (!app.settings.skin || !resolveSkin(app.settings.skin).skin) app.settings.skin = 'classic-green';
-  UI.initMenu(startGame, () => settingsUI.open());
+  UI.initMenu(startGame, () => settingsUI.open(), () => Career.refreshHome());
   Career.initCareer({
     onPlay: ({ info, me, mods }) => startGame({ mode: info.def.mode, names: [me.name, info.profile.name], cpu: info.profile, career: { live: info.live, mods } }),
-    onExit: () => { $('menu').hidden = false; },
+    onExit: () => { $('menu').hidden = false; Career.refreshHome(); },
+    defaultName: () => UI.loadMenuState().name0,
     dialog: UI.dialog, toast: UI.toast, onUnlock: () => applySkin(),
   });
+  Career.refreshHome();
   renderer.configure({ mode: 'eightBall', ...layoutConfig() });
   applySkin();
   requestAnimationFrame(frame);

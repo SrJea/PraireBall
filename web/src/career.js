@@ -102,9 +102,9 @@ export const ATTRS = {
 };
 const START_ATTRS = { precision: 52, power: 58, spin: 48, vision: 50, nerve: 50 };
 export const XP_PER_LEVEL = 300;
-const ratingFromOvr = (o) => Math.round(1250 + o * 7.3);
+const ratingFromOvr = (o) => Math.round(1250 + (o - 40) * 12.4);
 /** Media 0-99 de cualquier jugador del circuito. */
-export const ovrOf = (p) => Math.max(1, Math.min(99, Math.round((p.rating - 1250) / 7.3)));
+export const ovrOf = (p) => Math.max(1, Math.min(99, Math.round(40 + (p.rating - 1250) / 12.4)));
 export const overall = (me) => Math.round(Object.values(me.attrs).reduce((a, b) => a + b, 0) / Object.keys(me.attrs).length);
 export function gainXP(st, xp) {
   const me = st.me;
@@ -175,7 +175,7 @@ export function newCareer({ name, country = '🇪🇸', avatar = 'perrito', tour
   return st;
 }
 
-export const calendar = (st) => CALENDARS[st.tour];
+export const calendar = (st) => st.customCalendar || CALENDARS[st.tour];
 export const currentEventDef = (st) => calendar(st)[st.eventIdx];
 export const playerById = (st, id) => st.players.find((p) => p.id === id);
 const totalPts = (p) => p.pts[0] + p.pts[1];
@@ -215,7 +215,9 @@ export function prepareEvent(st) {
   const others = rk.filter((id) => id !== 'me');
   const myRank = rk.indexOf('me') + 1;
   let entrants, qualifier = null, invited = true;
-  if (def.tier === 'finals') {
+  if (st.arcade) {
+    entrants = st.players.map((p) => p.id);
+  } else if (def.tier === 'finals') {
     entrants = rk.slice(0, 8);
     invited = entrants.includes('me');
   } else if (def.tier === 'major' || def.tier === 'world') {
@@ -232,7 +234,9 @@ export function prepareEvent(st) {
     entrants = ['me', ...top, ...rest.slice(0, def.size - 1 - top.length)];
   }
   let seeded = [...entrants].sort((a, b) => rk.indexOf(a) - rk.indexOf(b));
-  if (def.tier === 'challenger' || def.tier === 'open') {
+  if (st.arcade) {
+    seeded = seeded.map((v) => [rng(st), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  } else if (def.tier === 'challenger' || def.tier === 'open') {
     const tail = seeded.slice(4).map((v) => [rng(st), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
     seeded = seeded.slice(0, 4).concat(tail);
   }
@@ -257,8 +261,8 @@ function simMatch(st, m, race) {
 
 /** Lo que toca ahora en la carrera. */
 export function nextAction(st) {
-  if (st.season > 0 && !st.sponsor && st.eventIdx === 0 && !st.event) return { kind: 'sponsor' };
-  if (st.eventIdx >= calendar(st).length) return { kind: 'seasonEnd' };
+  if (!st.arcade && !st.sponsor && st.eventIdx === 0 && !st.event) return { kind: 'sponsor' };
+  if (st.eventIdx >= calendar(st).length) return { kind: st.arcade ? 'arcadeDone' : 'seasonEnd' };
   const ev = prepareEvent(st), def = currentEventDef(st);
   if (!ev.invited) return { kind: 'notInvited', def };
   if (ev.qualifier && !ev.qualifier.done) {
@@ -301,7 +305,7 @@ export function finishLive(st) {
   const h = st.stats.h2h[L.opp] || (st.stats.h2h[L.opp] = { w: 0, l: 0 });
   if (won) h.w++; else h.l++;
   gainXP(st, won ? 90 : 20);
-  if (won && st.sponsor) st.money += SPONSORS.find((s) => s.id === st.sponsor)?.perWin || 0;
+  if (won && st.sponsor && !st.arcade) st.money += SPONSORS.find((s) => s.id === st.sponsor)?.perWin || 0;
   const rivalTxt = L.opp === st.rival ? ' ante su gran rival' : '';
   if (L.qualifier) {
     ev.qualifier.done = true;
@@ -387,7 +391,7 @@ function closeEvent(st) {
     st.stats.titles++; st.sponsorProgress.titles++;
     gainXP(st, 150 * mult);
     addNews(st, `¡${st.me.name} campeón del ${def.name}! Se lleva ${fmtMoney(BASE_PRIZE.W * mult)}.`, 'title');
-    if (TROPHY_UNLOCKS[def.tier]) unlock(st, TROPHY_UNLOCKS[def.tier]);
+    if (TROPHY_UNLOCKS[def.tier] && !st.arcade) unlock(st, TROPHY_UNLOCKS[def.tier]);
   } else {
     addNews(st, `${champ.name} gana el ${def.name}.`, 'result');
   }
@@ -449,6 +453,56 @@ export function buy(st, id) {
   unlock(st, id);
   return true;
 }
+
+// ---------- Torneos arcade ----------
+export const ARCADE_KEY = 'praireball.arcade.v1';
+export const ARCADE_LEVELS = {
+  easy: { name: 'Fácil', range: [1290, 1520] },
+  normal: { name: 'Normal', range: [1440, 1720] },
+  hard: { name: 'Difícil', range: [1600, 1880] },
+  legend: { name: 'Leyenda', range: [1760, 1980] },
+};
+export const CUSTOM_EVENT = (mode, size) => ({ id: 'custom', name: 'Torneo personalizado', mode, tier: 'open', size, city: 'Tu club' });
+const tourOfMode = (mode) => (mode === 'snooker15' || mode === 'snooker6' ? 'snooker' : 'pool');
+
+/** Un solo torneo con rivales del nivel elegido, sin afectar a la carrera. */
+export function newArcade({ def, level = 'normal', length = 'normal', name = 'Jugador', country = '🇪🇸', avatar = 'perrito', roster = [], seed }) {
+  const st = {
+    version: 1, arcade: true, seed: (seed ?? Date.now()) >>> 0, tour: tourOfMode(def.mode), length, level,
+    customCalendar: [def],
+    me: { id: 'me', name: (name || 'Jugador').slice(0, 16), country, avatar, attrs: { ...START_ATTRS }, xp: 0, level: 1, points: 0 },
+    season: 1, eventIdx: 0, money: 0, sponsor: null, players: [], event: null, news: [], trophies: [], history: [], live: null,
+    stats: { played: 0, won: 0, framesFor: 0, framesAgainst: 0, bestRank: null, highestBreak: 0, titles: 0, h2h: {} },
+    sponsorProgress: { semis: 0, titles: 0 },
+  };
+  const [lo, hi] = ARCADE_LEVELS[level].range;
+  const disc = def.mode === 'heyball' ? ['heyball', 'pool', 'all'] : st.tour === 'snooker' ? ['snooker', 'all'] : ['pool', 'all'];
+  const fromRoster = roster.filter((p) => disc.includes(p.discipline))
+    .map((r) => ({ r, rating: LEVEL_RATING[r.level] ?? 1500 }))
+    .filter((x) => x.rating >= lo - 60 && x.rating <= hi + 60)
+    .map((x) => [rng(st), x]).sort((a, b) => a[0] - b[0]).map((y) => y[1])
+    .slice(0, Math.ceil((def.size - 1) / 2));
+  for (const { r, rating } of fromRoster) {
+    st.players.push({ id: r.id, name: r.name, nickname: r.nickname || '', country: r.country, rating,
+      ai: { level: r.level, noise: r.noise, aggression: r.aggression, power: r.power, speed: r.speed }, pts: [0, 0] });
+  }
+  const used = new Set(st.players.map((p) => p.name));
+  while (st.players.length < def.size - 1) {
+    const nm = `${pick(st, FIRST)} ${pick(st, LAST)}`;
+    if (used.has(nm)) continue;
+    used.add(nm);
+    st.players.push({ id: 'g' + st.players.length, name: nm, nickname: pick(st, NICKS) || '', country: pick(st, FLAGS), rating: Math.round(lo + rng(st) * (hi - lo)), pts: [0, 0] });
+  }
+  st.players.push({ id: 'me', name: st.me.name, nickname: '', country, rating: Math.round((lo + hi) / 2), pts: [0, 0] });
+  st.rival = null;
+  addNews(st, `${def.name}: ${def.size} jugadores, nivel ${ARCADE_LEVELS[level].name.toLowerCase()}.`, 'story');
+  return st;
+}
+export function loadArcade(storage = globalThis.localStorage) {
+  try { const s = JSON.parse(storage?.getItem(ARCADE_KEY) || 'null'); return s && s.arcade ? s : null; } catch { return null; }
+}
+export function saveArcade(st, storage = globalThis.localStorage) { try { storage?.setItem(ARCADE_KEY, JSON.stringify(st)); } catch { /* */ } }
+export function deleteArcade(storage = globalThis.localStorage) { try { storage?.removeItem(ARCADE_KEY); } catch { /* */ } }
 
 export const fmtMoney = (n) => `${Math.round(n).toLocaleString('es-ES')} €`;
 

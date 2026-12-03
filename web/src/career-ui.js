@@ -18,15 +18,32 @@ const TIER_CLASS = { challenger: 't-ch', open: 't-op', major: 't-ma', world: 't-
 
 let st = null, tab = 'home', hooks = null;
 
-const save = () => C.saveCareer(st);
+const save = () => (st.arcade ? C.saveArcade(st) : C.saveCareer(st));
 export const careerState = () => st;
 
 export function initCareer(h) {
   hooks = h;
   $('btn-career').onclick = () => openCareer();
-  $('cr-exit').onclick = () => { $('career').hidden = true; hooks.onExit(); };
+  $('go-arcade').onclick = () => openArcadePicker();
+  $('cr-exit').onclick = () => {
+    $('career').hidden = true;
+    if (st && st.arcade) { openArcadePicker(); return; }
+    hooks.onExit();
+  };
   $('cr-cancel').onclick = () => { $('career').hidden = true; hooks.onExit(); };
   for (const b of document.querySelectorAll('[data-ctab]')) b.onclick = () => { tab = b.dataset.ctab; render(); };
+}
+
+/** Resumen de la carrera y del torneo en curso en las tarjetas del inicio. */
+export function refreshHome() {
+  const c = C.loadCareer(), ar = C.loadArcade();
+  const av = $('hc-career-av');
+  if (c) {
+    av.style.backgroundImage = `url("${avatarOf(c.me.avatar).img}")`; av.classList.add('on');
+    const rk = C.standings(c).find((r) => r.isMe).rank;
+    $('hc-career-sub').textContent = `${c.me.name} · #${rk} · media ${C.overall(c.me)} · temporada ${c.season}`;
+  } else { av.style.backgroundImage = ''; av.classList.remove('on'); $('hc-career-sub').textContent = 'Crea tu jugador y llega a número uno'; }
+  $('hc-arcade-sub').textContent = ar && !ar.event?.done ? `En curso: ${ar.customCalendar[0].name}` : 'Juega cualquier torneo del circuito';
 }
 
 export function openCareer() {
@@ -68,9 +85,12 @@ function renderNew() {
 // ---------- Panel ----------
 function render() {
   const me = st.me;
+  $('career-hub').classList.toggle('is-arcade', !!st.arcade);
+  if (st.arcade) tab = 'home';
   $('cr-me-avatar').style.backgroundImage = `url("${avatarOf(me.avatar).img}")`;
   $('cr-me-name').textContent = `${me.country} ${me.name}`;
-  $('cr-me-sub').textContent = `Temporada ${st.season} · Nivel ${me.level}${me.points ? ` · ${me.points} puntos para mejorar` : ''}`;
+  $('cr-me-sub').textContent = st.arcade ? `Torneo arcade · rivales nivel ${C.ARCADE_LEVELS[st.level].name.toLowerCase()} · partidos ${C.LENGTHS[st.length].toLowerCase()}`
+    : `Temporada ${st.season} · Nivel ${me.level}${me.points ? ` · ${me.points} puntos para mejorar` : ''}`;
   $('cr-xp-fill').style.width = `${Math.min(100, (me.xp / (me.level * C.XP_PER_LEVEL)) * 100)}%`;
   $('cr-ovr').textContent = C.overall(me);
   $('cr-rank').textContent = `#${C.rankOf(st, 'me')}`;
@@ -98,6 +118,19 @@ function renderHome(body) {
       row.appendChild(b);
     }
     main.appendChild(row);
+  } else if (a.kind === 'arcadeDone') {
+    const def = C.calendar(st)[0], ev = st.history[0];
+    const won = ev && ev.reached === 'W';
+    main.append(el('div', 'cr-evhead'));
+    main.firstChild.append(tierBadge(def), el('h3', '', def.name));
+    main.append(el('div', 'cr-big-result' + (won ? ' won' : ''), won ? '🏆 ¡Campeón!' : `Tu resultado: ${ev && ev.reached ? C.REACHED_NAMES[ev.reached] : '-'}`));
+    const acts = el('div', 'menu-actions');
+    acts.append(button('Otro torneo', 'primary big', () => { C.deleteArcade(); $('career').hidden = true; openArcadePicker(); }));
+    acts.append(button('Repetir este', 'secondary', () => {
+      const n = C.newArcade({ def, level: st.level, length: st.length, name: st.me.name, country: st.me.country, avatar: st.me.avatar, roster: data.roster });
+      st = n; save(); render();
+    }));
+    main.appendChild(acts);
   } else if (a.kind === 'seasonEnd') {
     main.append(el('h3', '', `Fin de la temporada ${st.season}`));
     main.append(el('p', '', `Acabas n.º ${C.rankOf(st, 'me')} del ranking con ${st.trophies.filter((t) => t.season === st.season).length} títulos esta temporada.`));
@@ -108,19 +141,19 @@ function renderHome(body) {
   } else {
     const def = a.def, ev = st.event;
     const head = el('div', 'cr-evhead');
-    head.append(tierBadge(def), el('h3', '', def.name), el('span', 'cr-muted', `${MODES[def.mode].title} · ${def.city} · Torneo ${st.eventIdx + 1} de ${C.calendar(st).length}`));
+    head.append(tierBadge(def), el('h3', '', def.name), el('span', 'cr-muted', `${MODES[def.mode].title} · ${def.city}${st.arcade ? '' : ` · Torneo ${st.eventIdx + 1} de ${C.calendar(st).length}`}`));
     main.appendChild(head);
     if (a.kind === 'match') {
       const opp = C.playerById(st, a.opp), h2h = st.stats.h2h[a.opp];
       const vs = el('div', 'cr-vs');
       const meBox = el('div', 'cr-side');
       const mav = el('span', 'cr-avatar big'); mav.style.backgroundImage = `url("${avatarOf(st.me.avatar).img}")`;
-      meBox.append(mav, el('b', '', st.me.name), el('span', 'cr-muted', `#${C.rankOf(st, 'me')} · media ${C.overall(st.me)}`));
+      meBox.append(mav, el('b', '', st.me.name), el('span', 'cr-muted', st.arcade ? 'Tú' : `#${C.rankOf(st, 'me')} · media ${C.overall(st.me)}`));
       const mid = el('div', 'cr-mid');
       const live = st.live && st.live.opp === a.opp ? st.live : null;
       mid.append(el('span', 'cr-round', a.roundName), el('b', 'cr-score', live ? `${live.me} - ${live.them}` : 'VS'), el('span', 'cr-muted', `Al mejor de ${a.race * 2 - 1}`));
       const oBox = el('div', 'cr-side');
-      oBox.append(el('span', 'cr-flagbig', opp.country), el('b', '', opp.name), el('span', 'cr-muted', `${opp.nickname ? opp.nickname + ' · ' : ''}#${C.rankOf(st, a.opp)} · media ${C.ovrOf(opp)}`));
+      oBox.append(el('span', 'cr-flagbig', opp.country), el('b', '', opp.name), el('span', 'cr-muted', `${opp.nickname ? opp.nickname + ' · ' : ''}${st.arcade ? '' : `#${C.rankOf(st, a.opp)} · `}media ${C.ovrOf(opp)}`));
       vs.append(meBox, mid, oBox);
       main.appendChild(vs);
       const notes = [];
@@ -129,7 +162,7 @@ function renderHome(body) {
       if (notes.length) main.appendChild(el('p', 'cr-note', notes.join(' · ')));
       const acts = el('div', 'menu-actions');
       acts.append(button(live ? 'Reanudar partido' : 'Jugar partido', 'primary big', () => play()));
-      acts.append(button('Retirarse del torneo', 'secondary', () => hooks.dialog('¿Retirarte?', 'Perderás este partido y el resto del torneo se simulará.', [
+      acts.append(button('Retirarse del torneo', 'secondary', () => hooks.dialog('¿Retirarte?', st.arcade ? 'Quedarás eliminado y el resto del torneo se simulará.' : 'Perderás este partido y el resto del torneo se simulará.', [
         { label: 'Cancelar' }, { label: 'Retirarse', onClick: () => { st.live = null; C.simulateEvent(st); save(); render(); } },
       ])));
       main.appendChild(acts);
@@ -140,17 +173,18 @@ function renderHome(body) {
       main.appendChild(el('p', 'cr-result', !ev.invited ? 'No estabas invitado.' : mine ? `Tu resultado: ${C.REACHED_NAMES[mine]}` : ''));
       const champ = C.playerById(st, ev.rounds[ev.rounds.length - 1][0].w);
       main.appendChild(el('p', 'cr-muted', `Campeón: ${champ.country} ${champ.name}`));
-      main.append(button(ev.done ? 'Siguiente torneo' : 'Simular torneo', 'primary big', () => { if (!ev.done) C.simulateEvent(st); else C.nextEvent(st); save(); render(); }));
+      main.append(button(ev.done ? (st.arcade ? 'Ver resultado' : 'Siguiente torneo') : 'Simular torneo', 'primary big', () => { if (!ev.done) C.simulateEvent(st); else C.nextEvent(st); save(); render(); }));
     }
   }
   body.appendChild(main);
   const grid = el('div', 'cr-home-grid');
   body.appendChild(grid);
   const ev = st.event;
-  if (ev && ev.invited && a.def) {
+  const bdef = a.def || (st.arcade ? C.calendar(st)[0] : null);
+  if (ev && ev.invited && bdef) {
     const bc = card();
     bc.appendChild(el('h3', '', 'Cuadro'));
-    bc.appendChild(bracket(a.def, ev));
+    bc.appendChild(bracket(bdef, ev));
     grid.appendChild(bc);
   }
   const news = card('cr-news');
@@ -189,7 +223,7 @@ function play() {
   save();
   if (!info) return render();
   $('career').hidden = true;
-  return hooks.onPlay({ info, me: st.me, mods: C.playerMods(st.me) });
+  return hooks.onPlay({ info, me: st.me, mods: st.arcade ? null : C.playerMods(st.me) });
 }
 
 /** Lo llama la partida al terminar cada frame. */
@@ -316,4 +350,64 @@ function renderShop(body) {
   }
   c.appendChild(grid);
   body.appendChild(c);
+}
+
+// ---------- Torneos arcade ----------
+const LEVEL_OPTS = Object.entries(C.ARCADE_LEVELS).map(([k, v]) => [k, v.name]);
+const pickState = { def: null, level: 'normal', length: 'normal', customMode: 'eightBall', customSize: 16 };
+
+export function openArcadePicker() {
+  $('menu').hidden = true; $('career').hidden = true; $('arcade').hidden = false;
+  const career = C.loadCareer();
+  if (!$('ar-name').value) $('ar-name').value = career ? career.me.name : (hooks.defaultName() || 'Jugador');
+  $('arcade').querySelector('.sub-body').scrollTop = 0;
+  const saved = C.loadArcade();
+  const res = $('ar-resume'); res.textContent = '';
+  if (saved && !(saved.eventIdx >= 1)) {
+    const a = C.nextAction(saved), def = saved.customCalendar[0];
+    const b = button('', 'ar-continue', () => { st = saved; $('arcade').hidden = true; $('career').hidden = false; $('career-new').hidden = true; $('career-hub').hidden = false; render(); });
+    const live = saved.live ? ` · ${saved.live.me}-${saved.live.them}` : '';
+    b.append(el('span', 'hc-cup', '▶'), el('span', 'hc-txt'));
+    b.lastChild.append(el('b', '', `Continuar: ${def.name}`), el('span', '', a.kind === 'match' ? `${a.roundName} contra ${C.playerById(saved, a.opp).name}${live}` : 'Ver el cuadro'));
+    res.appendChild(b);
+  }
+  seg($('ar-level'), LEVEL_OPTS, pickState.level, (v) => { pickState.level = v; });
+  seg($('ar-length'), Object.entries(C.LENGTHS), pickState.length, (v) => { pickState.length = v; });
+  drawArcadeList();
+  $('ar-start').onclick = startArcade;
+}
+
+function drawArcadeList() {
+  const host = $('ar-list'); host.textContent = '';
+  const groups = [['Circuito de pool', C.CALENDARS.pool], ['Circuito de snooker', C.CALENDARS.snooker]];
+  for (const [title, list] of groups) {
+    host.appendChild(el('h3', 'set-h', title));
+    const grid = el('div', 'ar-grid');
+    for (const def of list) {
+      const sel = pickState.def && pickState.def.id === def.id && pickState.def.mode === def.mode;
+      const b = button('', 'ar-card' + (sel ? ' sel' : ''), () => { pickState.def = def; drawArcadeList(); });
+      b.append(tierBadge(def), el('b', '', def.name), el('span', 'cr-muted', `${MODES[def.mode].title} · ${def.size} jugadores · ${def.city}`));
+      grid.appendChild(b);
+    }
+    host.appendChild(grid);
+  }
+  host.appendChild(el('h3', 'set-h', 'Personalizado'));
+  const cust = el('div', 'ar-custom' + (pickState.def && pickState.def.id === 'custom' ? ' sel' : ''));
+  const modes = el('div', 'seg'), sizes = el('div', 'seg');
+  const choose = () => { pickState.def = C.CUSTOM_EVENT(pickState.customMode, pickState.customSize); drawArcadeList(); };
+  seg(modes, Object.values(MODES).map((m) => [m.id, m.title]), pickState.customMode, (v) => { pickState.customMode = v; choose(); });
+  seg(sizes, [[8, '8 jugadores'], [16, '16 jugadores']], pickState.customSize, (v) => { pickState.customSize = v; choose(); });
+  cust.append(modes, sizes);
+  cust.onclick = (e) => { if (e.target === cust) choose(); };
+  host.appendChild(cust);
+}
+
+function startArcade() {
+  if (!pickState.def) { hooks.toast('Elige un torneo', true); return; }
+  const career = C.loadCareer();
+  st = C.newArcade({ def: pickState.def, level: pickState.level, length: pickState.length, name: $('ar-name').value.trim() || 'Jugador',
+    country: career ? career.me.country : '🇪🇸', avatar: career ? career.me.avatar : 'perrito', roster: data.roster });
+  save();
+  $('arcade').hidden = true; $('career').hidden = false; $('career-new').hidden = true; $('career-hub').hidden = false;
+  render();
 }

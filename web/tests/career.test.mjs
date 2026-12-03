@@ -89,3 +89,22 @@ test('retirarse no da puntos ni premio', () => {
   assert.equal(st.money, 0);
   assert.equal(C.playerById(st, 'me').pts[1], 0);
 });
+
+for (const [mode, size] of [['eightBall', 16], ['snooker6', 8], ['heyball', 16]]) {
+  test(`arcade ${mode}: torneo de ${size} jugable hasta el final sin tocar la carrera`, () => {
+    globalThis.localStorage = mem();
+    const def = C.CUSTOM_EVENT(mode, size);
+    const st = C.newArcade({ def, level: 'hard', roster, seed: 5, name: 'Mei' });
+    assert.equal(st.players.length, size);
+    let guard = 0, a;
+    while ((a = C.nextAction(st)).kind !== 'arcadeDone') {
+      assert.ok(guard++ < 50);
+      if (a.kind === 'match') { C.startLive(st); let r; do r = C.recordFrame(st, true); while (!r.done); C.finishLive(st); }
+      else if (a.kind === 'simulate') C.simulateRound(st);
+      else C.nextEvent(st);
+    }
+    assert.equal(st.trophies.length, 1, 'ganando todo es campeón');
+    assert.equal(C.loadUnlocks().length, 0, 'el arcade no desbloquea trofeos de carrera');
+    assert.equal(C.loadCareer(), null);
+  });
+}
