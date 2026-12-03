@@ -164,27 +164,55 @@ export function initCredits() { $('credits-close').onclick = () => { $('credits'
 export const showMenu = (v) => { $('menu').hidden = !v; };
 
 // ---------- Ajustes ----------
+const GUIDE_HINT = {
+  basic: 'Línea recta hasta el primer contacto',
+  extended: 'Rebotes y salida de ambas bolas',
+  physical: 'Trayectoria simulada con potencia y efecto',
+};
+function toggle(container, value, onPick) {
+  container.textContent = '';
+  const b = el('button', 'switch' + (value ? ' on' : ''));
+  b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!value));
+  b.appendChild(el('span', 'knob'));
+  b.onclick = () => onPick(!value);
+  container.appendChild(b);
+}
+let settingsTab = 'game';
 export function initSettings(getS, onChange) {
+  const tabs = [...document.querySelectorAll('.set-tabs [data-tab]')];
+  const pages = [...document.querySelectorAll('.set-page')];
+  const showTab = (t) => {
+    settingsTab = t;
+    for (const b of tabs) { const on = b.dataset.tab === t; b.classList.toggle('sel', on); b.setAttribute('aria-selected', String(on)); }
+    for (const pg of pages) pg.hidden = pg.dataset.page !== t;
+    $('settings').querySelector('.set-body').scrollTop = 0;
+    if (t === 'table') drawSkinPreview(getS());
+  };
+  for (const b of tabs) b.onclick = () => showTab(b.dataset.tab);
   const render = () => {
     const s = getS();
     const set = (k) => (v) => { s[k] = v; saveSettings(s); onChange(k); render(); };
     seg($('set-guide'), [['basic', 'Básica'], ['extended', 'Extendida'], ['physical', 'Física']], s.guide, set('guide'));
+    $('guide-hint').textContent = GUIDE_HINT[s.guide] || '';
     const nb = [[0, '0'], [1, '1'], [2, '2'], [3, '3']];
     seg($('set-cuebounce'), nb, s.cueBounces, set('cueBounces'));
     seg($('set-objbounce'), nb, s.objBounces, set('objBounces'));
-    $('row-bounces').style.display = s.guide === 'extended' ? '' : 'none';
-    $('row-bounces2').style.display = s.guide === 'extended' ? '' : 'none';
-    const onoff = [[true, 'Sí'], [false, 'No']];
-    seg($('set-squirt'), onoff, s.squirt, set('squirt'));
-    seg($('set-ghost'), onoff, s.ghost, set('ghost'));
+    $('row-bounces').hidden = s.guide !== 'extended';
+    $('row-bounces2').hidden = s.guide !== 'extended';
+    toggle($('set-squirt'), s.squirt, set('squirt'));
+    toggle($('set-ghost'), s.ghost, set('ghost'));
     seg($('set-timer'), [[0, 'No'], [20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']], s.timer, set('timer'));
-    seg($('set-sound'), onoff, s.sound, (v) => { audioState.enabled = v; set('sound')(v); });
+    toggle($('set-sound'), s.sound, (v) => { audioState.enabled = v; set('sound')(v); });
     renderSkins(s, set('skin'));
     renderEquipment('set-balls', 'ball', BALL_SKINS, s.ballSkin, set('ballSkin'));
     renderEquipment('set-cues', 'cue', CUE_SKINS, s.cueSkin, set('cueSkin'));
+    if (settingsTab === 'table') drawSkinPreview(s);
   };
-  $('set-close').onclick = () => { $('settings').hidden = true; };
-  return { open() { $('settings').hidden = false; render(); } };
+  const close = () => { $('settings').hidden = true; };
+  $('set-close').onclick = close;
+  $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) close(); });
+  return { open() { $('settings').hidden = false; render(); showTab(settingsTab); } };
 }
 
 function renderEquipment(hostId, kind, skins, selected, pick) {
@@ -206,36 +234,92 @@ function renderEquipment(hostId, kind, skins, selected, pick) {
   }
 }
 
+const TAU = Math.PI * 2;
+const shadeHex = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+};
+const previewImgs = new Map();
+/** Mesa en miniatura con la skin, las bolas y el taco elegidos. */
+function drawSkinPreview(s) {
+  const cv = $('set-preview'), k = data.skins.find((x) => x.id === s.skin) || data.skins[0];
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5), W = cv.clientWidth || 480, H = cv.clientHeight || 240;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const rail = k.rail || '#5a3418', tw = Math.min(W - 16, (H - 16) * 2), th = tw / 2;
+  const x0 = (W - tw) / 2, y0 = (H - th) / 2, b = th * 0.085;
+  const wood = c.createLinearGradient(0, y0, 0, y0 + th);
+  wood.addColorStop(0, shadeHex(rail, 1.45)); wood.addColorStop(.5, rail); wood.addColorStop(1, shadeHex(rail, .7));
+  c.fillStyle = wood; c.beginPath(); c.roundRect(x0, y0, tw, th, b * .9); c.fill();
+  const cx = x0 + b, cy = y0 + b, cw = tw - 2 * b, ch = th - 2 * b;
+  const finish = () => {
+    const cloth = k.cloth || '#1c4a32', cu = b * .45;
+    c.save(); c.beginPath(); c.rect(cx, cy, cw, ch); c.clip();
+    const lamp = c.createRadialGradient(cx + cw / 2, cy + ch / 2, 0, cx + cw / 2, cy + ch / 2, cw * .6);
+    lamp.addColorStop(0, 'rgba(255,255,220,.10)'); lamp.addColorStop(1, 'rgba(0,0,0,.35)');
+    c.fillStyle = lamp; c.fillRect(cx, cy, cw, ch);
+    c.fillStyle = k.image ? '#1d3a2a' : shadeHex(cloth, .8);
+    c.fillRect(cx, cy, cw, cu); c.fillRect(cx, cy + ch - cu, cw, cu); c.fillRect(cx, cy, cu, ch); c.fillRect(cx + cw - cu, cy, cu, ch);
+    c.restore();
+    const pr = b * .62;
+    c.fillStyle = '#050505';
+    for (const [px, py] of [[cx, cy], [cx + cw / 2, cy - pr * .25], [cx + cw, cy], [cx, cy + ch], [cx + cw / 2, cy + ch + pr * .25], [cx + cw, cy + ch]]) {
+      c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+    }
+    const balls = el('canvas'); balls.width = 280; balls.height = 100;
+    drawEquipmentPreview(balls, 'ball', s.ballSkin);
+    const bw = cw * .34; c.drawImage(balls, cx + cw * .56, cy + ch * .3, bw, bw * 50 / 140);
+    const cue = el('canvas'); cue.width = 280; cue.height = 100;
+    drawEquipmentPreview(cue, 'cue', s.cueSkin);
+    c.save(); c.translate(cx + cw * .06, cy + ch * .66); c.rotate(-.12);
+    c.drawImage(cue, 0, 0, cw * .5, cw * .5 * 50 / 140); c.restore();
+  };
+  if (k.image) {
+    let img = previewImgs.get(k.image);
+    const paint = () => {
+      const r = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+      c.save(); c.beginPath(); c.rect(cx, cy, cw, ch); c.clip();
+      c.drawImage(img, cx + (cw - img.naturalWidth * r) / 2, cy + (ch - img.naturalHeight * r) / 2, img.naturalWidth * r, img.naturalHeight * r);
+      c.fillStyle = `rgba(8,40,22,${k.overlay ?? .2})`; c.fillRect(cx, cy, cw, ch); c.restore();
+      finish();
+    };
+    if (!img) { img = new Image(); img.src = k.image; previewImgs.set(k.image, img); }
+    if (img.complete && img.naturalWidth) paint();
+    else { c.fillStyle = '#1c4a32'; c.fillRect(cx, cy, cw, ch); finish(); img.onload = () => { if (s.skin === k.id) drawSkinPreview(s); }; }
+  } else {
+    c.fillStyle = k.cloth; c.fillRect(cx, cy, cw, ch); finish();
+  }
+  $('skin-name').textContent = k.name;
+  const cr = $('skin-credit'); cr.textContent = '';
+  if (k.credit) cr.append(`Foto: ${k.credit.author} · ${k.credit.license} · `, link(k.credit.source, 'fuente'));
+}
+
 function renderSkins(s, pick) {
   const host = $('set-skins');
   host.textContent = '';
   const groups = new Map();
   for (const k of data.skins) {
-    const g = k.category ? k.category.charAt(0).toUpperCase() + k.category.slice(1) : 'Clásicas';
+    const g = k.category ? k.category.charAt(0).toUpperCase() + k.category.slice(1) : 'Colores';
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(k);
   }
   for (const [g, list] of groups) {
-    host.appendChild(el('div', 'skin-group', g));
-    const row = el('div', 'skin-row');
+    host.appendChild(el('h3', 'set-h', g));
+    const row = el('div', 'skin-grid');
     for (const k of list) {
       const b = el('button', 'skin' + (s.skin === k.id ? ' sel' : ''));
       b.type = 'button';
       b.title = k.name;
+      b.setAttribute('aria-pressed', String(s.skin === k.id));
       const th = el('span', 'thumb');
       if (k.image) th.style.backgroundImage = `url("${k.image}")`;
-      else { th.style.background = k.cloth; th.style.boxShadow = `inset 0 0 0 4px ${k.rail}`; }
+      else th.style.background = `radial-gradient(circle at 50% 40%, ${shadeHex(k.cloth, 1.25)}, ${k.cloth} 55%, ${shadeHex(k.cloth, .7)})`;
+      th.style.borderColor = k.rail || '#5a3418';
       b.append(th, el('span', 'sn', k.name));
       b.onclick = () => pick(k.id);
       row.appendChild(b);
     }
     host.appendChild(row);
-  }
-  const cur = data.skins.find((k) => k.id === s.skin);
-  const cr = $('skin-credit');
-  cr.textContent = '';
-  if (cur && cur.credit) {
-    cr.append(`Foto: ${cur.credit.author} · ${cur.credit.license} · `, link(cur.credit.source, 'fuente'));
   }
 }
 

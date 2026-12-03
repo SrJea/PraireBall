@@ -61,7 +61,7 @@ Puedes elegir entre niveles Fácil, Media, Difícil y Pro, o un rival de la plan
 
 ## Skins de mesa
 
-Mesas clásicas y mesas con fotos reales de gatos durmiendo y perritos de las praderas. Todas las fotos vienen de Wikimedia Commons, son de fotógrafos identificados (con datos EXIF de cámara) y tienen licencia CC0 o de dominio público. El autor, la licencia y el enlace de cada foto están en `web/assets/skins.json` y en la pantalla de Créditos.
+Diez mesas de color y mesas con fotos reales de gatos, perritos de las praderas, perros, pingüinos y un panda rojo. Todas las fotos vienen de Wikimedia Commons, son de fotógrafos identificados y tienen licencia CC0 o de dominio público. El autor, la licencia y el enlace de cada foto están en `web/assets/skins.json`, en la pantalla de Créditos y bajo la vista previa de Ajustes → Mesa.
 
 ## Estructura
 

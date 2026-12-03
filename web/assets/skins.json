@@ -1,20 +1,233 @@
 {
   "skins": [
-    {"id": "classic-green", "name": "Clásico verde", "cloth": "#1f7a3a", "rail": "#5a3418"},
-    {"id": "tournament-blue", "name": "Torneo azul", "cloth": "#1d5c8f", "rail": "#2b2b2b"},
-    {"id": "gato-siesta-sol", "name": "Gato al sol", "image": "assets/skins/gato-siesta-sol.jpg", "overlay": 0.18, "rail": "#4a3020", "category": "gatos",
-     "credit": {"author": "Ranya", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Cute-wildlife-pet-cat-sleeping-feline.jpg"}},
-    {"id": "gato-ovillo", "name": "Gato ovillo", "image": "assets/skins/gato-ovillo.jpg", "overlay": 0.18, "rail": "#3b3b3b", "category": "gatos",
-     "credit": {"author": "Panini!", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Cyprus_Cat_Sleeping.jpg"}},
-    {"id": "gata-calico", "name": "Gata calicó", "image": "assets/skins/gata-calico.jpg", "overlay": 0.18, "rail": "#5a3418", "category": "gatos",
-     "credit": {"author": "TechnoKittyCat", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Calico_Cat_Napping_on_Wooden_Fence.jpg"}},
-    {"id": "gato-jardin", "name": "Gato del jardín", "image": "assets/skins/gato-jardin.jpg", "overlay": 0.18, "rail": "#3d2a1a", "category": "gatos",
-     "credit": {"author": "Abc46224", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Sleeping_cat_2683534.jpg"}},
-    {"id": "perritos-abrazo", "name": "Perritos de la pradera abrazados", "image": "assets/skins/perritos-abrazo.jpg", "overlay": 0.15, "rail": "#6b4a2a", "category": "perritos de la pradera",
-     "credit": {"author": "Photos of Japan", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Cynomys_ludovicianus_huddling_together_at_Uminonakamichi.jpg"}},
-    {"id": "perrito-arches", "name": "Perrito de Arches", "image": "assets/skins/perrito-arches.jpg", "overlay": 0.15, "rail": "#7a4a26", "category": "perritos de la pradera",
-     "credit": {"author": "Arches National Park (National Park Service)", "license": "Dominio público (obra del gobierno de EE. UU.)", "source": "https://commons.wikimedia.org/wiki/File:Prairie_Dog_(35290622360).jpg"}},
-    {"id": "perrito-vigia", "name": "Perrito vigía", "image": "assets/skins/perrito-vigia.jpg", "overlay": 0.15, "rail": "#4f3a22", "category": "perritos de la pradera",
-     "credit": {"author": "Prolete", "license": "CC0 1.0", "source": "https://commons.wikimedia.org/wiki/File:Prairie_Marmot.jpg"}}
+    {
+      "id": "classic-green",
+      "name": "Clásico verde",
+      "cloth": "#1f7a3a",
+      "rail": "#5a3418"
+    },
+    {
+      "id": "tournament-blue",
+      "name": "Torneo azul",
+      "cloth": "#1d5c8f",
+      "rail": "#2b2b2b"
+    },
+    {
+      "id": "burdeos",
+      "name": "Burdeos",
+      "cloth": "#7a2230",
+      "rail": "#2a1712"
+    },
+    {
+      "id": "pizarra",
+      "name": "Gris pizarra",
+      "cloth": "#56636d",
+      "rail": "#1f1f22"
+    },
+    {
+      "id": "purpura",
+      "name": "Púrpura",
+      "cloth": "#5a2f86",
+      "rail": "#231a2b"
+    },
+    {
+      "id": "turquesa",
+      "name": "Turquesa",
+      "cloth": "#137d7a",
+      "rail": "#2b2622"
+    },
+    {
+      "id": "camel",
+      "name": "Camel",
+      "cloth": "#a7804c",
+      "rail": "#3a2414"
+    },
+    {
+      "id": "noche",
+      "name": "Medianoche",
+      "cloth": "#1e2b4a",
+      "rail": "#121212"
+    },
+    {
+      "id": "oliva",
+      "name": "Oliva",
+      "cloth": "#5f6b2c",
+      "rail": "#3b2a18"
+    },
+    {
+      "id": "rosa",
+      "name": "Rosa empolvado",
+      "cloth": "#b0637f",
+      "rail": "#3a2a2c"
+    },
+    {
+      "id": "gato-siesta-sol",
+      "name": "Gato al sol",
+      "image": "assets/skins/gato-siesta-sol.jpg",
+      "overlay": 0.18,
+      "rail": "#4a3020",
+      "category": "gatos",
+      "credit": {
+        "author": "Ranya",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Cute-wildlife-pet-cat-sleeping-feline.jpg"
+      }
+    },
+    {
+      "id": "gato-ovillo",
+      "name": "Gato ovillo",
+      "image": "assets/skins/gato-ovillo.jpg",
+      "overlay": 0.18,
+      "rail": "#3b3b3b",
+      "category": "gatos",
+      "credit": {
+        "author": "Panini!",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Cyprus_Cat_Sleeping.jpg"
+      }
+    },
+    {
+      "id": "gata-calico",
+      "name": "Gata calicó",
+      "image": "assets/skins/gata-calico.jpg",
+      "overlay": 0.18,
+      "rail": "#5a3418",
+      "category": "gatos",
+      "credit": {
+        "author": "TechnoKittyCat",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Calico_Cat_Napping_on_Wooden_Fence.jpg"
+      }
+    },
+    {
+      "id": "gato-jardin",
+      "name": "Gato del jardín",
+      "image": "assets/skins/gato-jardin.jpg",
+      "overlay": 0.18,
+      "rail": "#3d2a1a",
+      "category": "gatos",
+      "credit": {
+        "author": "Abc46224",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sleeping_cat_2683534.jpg"
+      }
+    },
+    {
+      "id": "gatos-callejeros",
+      "name": "Gatos callejeros",
+      "image": "assets/skins/gatos-callejeros.jpg",
+      "overlay": 0.16,
+      "rail": "#3b3b3b",
+      "category": "gatos",
+      "credit": {
+        "author": "Bernard Spragg. NZ",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:A_couple_of_strays._(17010606239).jpg"
+      }
+    },
+    {
+      "id": "perritos-abrazo",
+      "name": "Perritos de la pradera abrazados",
+      "image": "assets/skins/perritos-abrazo.jpg",
+      "overlay": 0.15,
+      "rail": "#6b4a2a",
+      "category": "perritos de la pradera",
+      "credit": {
+        "author": "Photos of Japan",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Cynomys_ludovicianus_huddling_together_at_Uminonakamichi.jpg"
+      }
+    },
+    {
+      "id": "perrito-arches",
+      "name": "Perrito de Arches",
+      "image": "assets/skins/perrito-arches.jpg",
+      "overlay": 0.15,
+      "rail": "#7a4a26",
+      "category": "perritos de la pradera",
+      "credit": {
+        "author": "Arches National Park (National Park Service)",
+        "license": "Dominio público (obra del gobierno de EE. UU.)",
+        "source": "https://commons.wikimedia.org/wiki/File:Prairie_Dog_(35290622360).jpg"
+      }
+    },
+    {
+      "id": "perrito-vigia",
+      "name": "Perrito vigía",
+      "image": "assets/skins/perrito-vigia.jpg",
+      "overlay": 0.15,
+      "rail": "#4f3a22",
+      "category": "perritos de la pradera",
+      "credit": {
+        "author": "Prolete",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Prairie_Marmot.jpg"
+      }
+    },
+    {
+      "id": "corgi-playa",
+      "name": "Corgi en la playa",
+      "image": "assets/skins/corgi-playa.jpg",
+      "overlay": 0.16,
+      "rail": "#5a3418",
+      "category": "perros",
+      "credit": {
+        "author": "Bernard Spragg. NZ",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gracie.Day_at_the_beach._(20539043889).jpg"
+      }
+    },
+    {
+      "id": "pinguino-buceo",
+      "name": "Pingüino buceando",
+      "image": "assets/skins/pinguino-buceo.jpg",
+      "overlay": 0.16,
+      "rail": "#2a2f36",
+      "category": "pingüinos",
+      "credit": {
+        "author": "Bernard Spragg. NZ",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gentoo_Penguin._swimming_(10909435215).jpg"
+      }
+    },
+    {
+      "id": "pinguino-ojiamarillo",
+      "name": "Pingüino ojiamarillo",
+      "image": "assets/skins/pinguino-ojiamarillo.jpg",
+      "overlay": 0.16,
+      "rail": "#3a3020",
+      "category": "pingüinos",
+      "credit": {
+        "author": "Bernard Spragg. NZ",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:The_yellow-eyed_penguin._NZ_(26256510661).jpg"
+      }
+    },
+    {
+      "id": "pinguino-rey",
+      "name": "Pingüino rey",
+      "image": "assets/skins/pinguinos-rey.jpg",
+      "overlay": 0.16,
+      "rail": "#22262c",
+      "category": "pingüinos",
+      "credit": {
+        "author": "Bernard Spragg. NZ",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:King_Penguins_(11)_(8670570229).jpg"
+      }
+    },
+    {
+      "id": "panda-rojo",
+      "name": "Panda rojo",
+      "image": "assets/skins/panda-rojo.jpg",
+      "overlay": 0.16,
+      "rail": "#4a2a18",
+      "category": "pandas rojos",
+      "credit": {
+        "author": "Bernard Spragg. NZ",
+        "license": "CC0 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Red_panda_(9396927473).jpg"
+      }
+    }
   ]
 }

@@ -162,7 +162,7 @@ export function drawPockets(c,v,table,cl) {
     const fall=c.createRadialGradient(p.x,p.y,r*.95,p.x,p.y,r*1.5);
     fall.addColorStop(0,cl?cl.lo:'#0b2a1a'); fall.addColorStop(1,cl?cl.c:'#1c4a32');
     c.fillStyle=fall; c.fill();
-    c.globalAlpha=.16; c.fillStyle=feltPattern(c); c.fill(); c.globalAlpha=1;
+    if(typeof document!=='undefined'){c.globalAlpha=.16; c.fillStyle=feltPattern(c); c.fill(); c.globalAlpha=1;}
     c.fillStyle='rgba(0,18,14,.18)'; c.fill(); c.restore();
     // agujero: radio de captura exacto
     const depth=c.createRadialGradient(p.x,p.y,r*.18,p.x,p.y,r);

@@ -73,20 +73,43 @@
   </section>
 
   <section id="settings" class="screen modal" hidden>
-    <div class="panel">
-      <h2>Ajustes</h2>
-      <div class="row"><label>Guía de apuntado</label><div class="seg" id="set-guide"></div></div>
-      <div class="row" id="row-bounces"><label>Rebotes de la blanca</label><div class="seg" id="set-cuebounce"></div></div>
-      <div class="row" id="row-bounces2"><label>Rebotes de la bola objetivo</label><div class="seg" id="set-objbounce"></div></div>
-      <div class="equipment-row"><h3 id="balls-label">Bolas</h3><div class="equipment-grid" id="set-balls" role="group" aria-labelledby="balls-label"></div></div>
-      <div class="equipment-row"><h3 id="cues-label">Taco</h3><div class="equipment-grid" id="set-cues" role="group" aria-labelledby="cues-label"></div></div>
-      <div class="row skinrow"><label>Mesa (skin)</label><div id="set-skins"></div></div>
-      <div class="row"><label>Squirt (desvío por efecto lateral)</label><div class="seg" id="set-squirt"></div></div>
-      <div class="row"><label>Mostrar bola fantasma</label><div class="seg" id="set-ghost"></div></div>
-      <div class="row"><label>Reloj de tiro</label><div class="seg" id="set-timer"></div></div>
-      <div class="row"><label>Sonido</label><div class="seg" id="set-sound"></div></div>
-      <div id="skin-credit"></div>
-      <div class="actions"><button id="set-close" class="primary" type="button">Cerrar</button></div>
+    <div class="panel settings-panel" role="dialog" aria-labelledby="set-title">
+      <header class="set-head">
+        <h2 id="set-title">Ajustes</h2>
+        <nav class="set-tabs" role="tablist">
+          <button type="button" role="tab" data-tab="game">Juego</button>
+          <button type="button" role="tab" data-tab="table">Mesa</button>
+          <button type="button" role="tab" data-tab="gear">Equipo</button>
+        </nav>
+        <button id="set-close" class="set-x" type="button" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="set-body">
+        <div class="set-page" data-page="game">
+          <h3 class="set-h">Asistencia</h3>
+          <div class="set-card">
+            <div class="row"><label>Guía de apuntado<small id="guide-hint"></small></label><div class="seg" id="set-guide"></div></div>
+            <div class="row" id="row-bounces"><label>Rebotes de la blanca</label><div class="seg" id="set-cuebounce"></div></div>
+            <div class="row" id="row-bounces2"><label>Rebotes de la bola objetivo</label><div class="seg" id="set-objbounce"></div></div>
+            <div class="row"><label>Bola fantasma<small>Silueta donde la blanca toca a la objetivo</small></label><div id="set-ghost"></div></div>
+          </div>
+          <h3 class="set-h">Partida</h3>
+          <div class="set-card">
+            <div class="row"><label>Reloj de tiro<small>Agotar el tiempo es falta</small></label><div class="seg" id="set-timer"></div></div>
+            <div class="row"><label>Squirt<small>Desvío de la blanca con efecto lateral</small></label><div id="set-squirt"></div></div>
+            <div class="row"><label>Sonido</label><div id="set-sound"></div></div>
+          </div>
+        </div>
+        <div class="set-page" data-page="table">
+          <div class="set-preview"><canvas id="set-preview" aria-hidden="true"></canvas><div class="set-preview-cap"><b id="skin-name"></b><span id="skin-credit"></span></div></div>
+          <div id="set-skins"></div>
+        </div>
+        <div class="set-page" data-page="gear">
+          <h3 class="set-h" id="balls-label">Bolas</h3>
+          <div class="equipment-grid" id="set-balls" role="group" aria-labelledby="balls-label"></div>
+          <h3 class="set-h" id="cues-label">Taco</h3>
+          <div class="equipment-grid" id="set-cues" role="group" aria-labelledby="cues-label"></div>
+        </div>
+      </div>
     </div>
   </section>
 
