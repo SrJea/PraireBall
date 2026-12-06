@@ -186,7 +186,7 @@ Para publicarla, en GitHub ve a *Settings → Pages* y en *Source* elige **GitHu
 
 ## Licencia
 
-Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0.
+Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0. Las tipografías de los tacos de colección (`web/vendor/fonts/cues`) son Archivo Narrow, Archivo Black, Playfair Display y Jost (SIL OFL 1.1) y Special Elite (Apache 2.0), con sus licencias al lado. Los tacos de colección hacen referencia a marcas y personajes reales sin relación con el proyecto; los dibujos y rótulos están hechos a mano en canvas, sin imágenes ni logotipos oficiales.
 
 ## Icono
 

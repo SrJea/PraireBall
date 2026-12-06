@@ -24,6 +24,34 @@
 //   Pleasures»); «Riot! Riot! Riot!» (AW01, bomber de camuflaje con parches); bloques de color
 //   de «Power, Corruption & Lies».
 
+// Tipografías (SIL OFL 1.1 / Apache 2.0, en vendor/fonts/cues). Las de las marcas son diseños a
+// medida o comerciales que no se pueden redistribuir, así que se usan las libres más parecidas:
+//  Balenciaga y Vetements: grotesca condensada en negrita (Archivo Narrow).
+//  Rótulo de mensajería de Vetements: la misma en cursiva.
+//  Undercover: máquina de escribir (Special Elite). Raf Simons: palo seco muy negro (Archivo Black).
+//  The College Dropout: romana cursiva de contraste (Playfair Display). 808s: geométrica fina (Jost 300).
+const FONT_FILES = [
+  ['CueNarrow', 'archivo-narrow-latin-700-normal.woff2', { weight: '700' }],
+  ['CueNarrow', 'archivo-narrow-latin-700-italic.woff2', { weight: '700', style: 'italic' }],
+  ['CueBlack', 'archivo-black-latin-400-normal.woff2', {}],
+  ['CueType', 'special-elite-latin-400-normal.woff2', {}],
+  ['CueSerif', 'playfair-display-latin-700-italic.woff2', { weight: '700', style: 'italic' }],
+  ['CueGeo', 'jost-latin-300-normal.woff2', { weight: '300' }],
+  ['CueGeo', 'jost-latin-700-normal.woff2', { weight: '700' }],
+];
+const F = {
+  narrow: 'CueNarrow, "Arial Narrow", Arial, sans-serif', black: 'CueBlack, "Arial Black", Arial, sans-serif',
+  type: 'CueType, "Courier New", monospace', serif: 'CueSerif, Georgia, serif', geo: 'CueGeo, Arial, sans-serif',
+};
+// Se cargan antes de dibujar la primera textura (las texturas se guardan en caché).
+if (typeof FontFace !== 'undefined' && typeof document !== 'undefined') {
+  const load = Promise.all(FONT_FILES.map(([family, file, desc]) => {
+    const f = new FontFace(family, `url(${new URL(`../vendor/fonts/cues/${file}`, import.meta.url)})`, desc);
+    return f.load().then((ff) => document.fonts.add(ff)).catch(() => {});
+  }));
+  await Promise.race([load, new Promise((r) => setTimeout(r, 2500))]);
+}
+
 const MAPLE = ['#cda872', '#fff0c8', '#e7c68b', '#ae814b'];
 const EBONY = ['#141416', '#3a3a40', '#222226', '#060607'];
 
@@ -222,10 +250,10 @@ function drawYe(c, s) {
     base(c, s, { sleeve: '#4a2c1a' });
     for (let y = 2; y < 48; y += 5) line(c, [[0, y], [210, y + 1]], '#5c3a24', .8);
     goldFrame(c, 34, 6, 64, 36); bear(c, 66, 26, 11);
-    text(c, 'The College', 106, 17, 11, '#e8c766', { font: 'Georgia, "Times New Roman", serif', weight: 700, italic: true });
-    text(c, 'Dropout', 106, 31, 11, '#e8c766', { font: 'Georgia, "Times New Roman", serif', weight: 700, italic: true });
+    text(c, 'The College', 106, 17, 11, '#e8c766', { font: F.serif, weight: 700, italic: true });
+    text(c, 'Dropout', 106, 31, 11, '#e8c766', { font: F.serif, weight: 700, italic: true });
     for (let x = 216; x < 486; x += 30) goldFrame(c, x, 12, 22, 24);
-    text(c, 'KANYE WEST', 500, 24, 13, '#d4af37', { font: 'Georgia, serif', weight: 700, spacing: 2 });
+    text(c, 'KANYE WEST', 500, 24, 13, '#d4af37', { font: F.serif, weight: 700, italic: true, spacing: 2 });
     points(c, 640, 150, '#4a2c1a');
   } else if (e === '808') {
     // gris liso con el globo de corazón desinflado y la tipografía fina de la portada
@@ -235,15 +263,15 @@ function drawYe(c, s) {
     c.quadraticCurveTo(10, 8, 0, 13); c.fill();
     c.strokeStyle = '#ffffff66'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-12, -6); c.quadraticCurveTo(-8, -10, -3, -7); c.stroke();
     line(c, [[-3, -3], [3, 2], [-1, 6]], '#b33a5c', .8); c.restore();
-    text(c, '808s & Heartbreak', 100, 24, 11, '#c2365f', { weight: 400 });
+    text(c, '808s & Heartbreak', 100, 24, 12, '#c2365f', { font: F.geo, weight: 300 });
     for (let x = 210; x < 490; x += 4) rect(c, x, 0, 1, 48, '#a9acb1');
-    text(c, 'KANYE WEST', 500, 24, 11, '#c2365f', { weight: 400, spacing: 2 });
+    text(c, 'KANYE WEST', 500, 24, 12, '#c2365f', { font: F.geo, weight: 300, spacing: 3 });
   } else {
     // «Donda»: negro absoluto, el nombre apenas visible
     base(c, s, { sleeve: '#050505', sleeveEnd: 700 });
-    text(c, 'DONDA', 105, 24, 18, '#1d1d1f', { weight: 900, align: 'center', spacing: 6 });
+    text(c, 'DONDA', 105, 24, 18, '#1d1d1f', { font: F.geo, weight: 700, align: 'center', spacing: 6 });
     for (let x = 210; x < 490; x += 6) rect(c, x, 0, 3, 48, '#101012');
-    text(c, 'DONDA', 520, 24, 11, '#1d1d1f', { weight: 900, spacing: 4 });
+    text(c, 'DONDA', 520, 24, 11, '#1d1d1f', { font: F.geo, weight: 700, spacing: 4 });
   }
   rings(c, [206, 486, 640], s.accent, 2);
 }
@@ -260,31 +288,31 @@ function drawBalenciaga(c, s) {
       for (let x = 0; x <= 210; x += 15) c.lineTo(x, y0 + Math.sin(x / 22) * 2.5);
       c.lineTo(210, y1); c.lineTo(0, y1); c.fill();
     }
-    text(c, 'TRACK', 40, 24, 13, '#2a2c30', { weight: 900, spacing: 1 });
+    text(c, 'TRACK', 40, 24, 13, '#2a2c30', { font: F.narrow, weight: 700, spacing: 1 });
     rect(c, 210, 0, 280, 48, '#b9bcc0');
     c.save(); c.globalAlpha = .45; for (let x = 210; x < 490; x += 4) for (let y = 1; y < 48; y += 4) rect(c, x + (y % 8 ? 2 : 0), y, 1.5, 1.5, '#ffffff'); c.restore();
-    text(c, 'BALENCIAGA', 500, 24, 15, '#1a1a1a', { weight: 900, stretch: .9 });
+    text(c, 'BALENCIAGA', 500, 24, 15, '#1a1a1a', { font: F.narrow, weight: 700 });
   } else if (e === 'tape') {
     // cinta adhesiva amarilla con el logo repetido, enrollada en el puño
     base(c, s, { sleeve: '#141414' });
-    text(c, 'BALENCIAGA', 105, 24, 18, '#ffe500', { weight: 900, align: 'center', stretch: .9 });
+    text(c, 'BALENCIAGA', 105, 24, 18, '#ffe500', { font: F.narrow, weight: 700, align: 'center' });
     c.save(); c.beginPath(); c.rect(210, 0, 280, 48); c.clip();
     for (let x = 210, k = 0; x < 500; x += 34, k++) {
       c.fillStyle = k % 2 ? '#ffe500' : '#f5d900'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 38, 0); c.lineTo(x + 30, 48); c.lineTo(x - 8, 48); c.fill();
-      c.save(); c.translate(x + 15, 24); c.rotate(-1.4); text(c, 'BALENCIAGA', 0, 0, 7, '#111111', { weight: 900, align: 'center' }); c.restore();
+      c.save(); c.translate(x + 15, 24); c.rotate(-1.4); text(c, 'BALENCIAGA', 0, 0, 7, '#111111', { font: F.narrow, weight: 700, align: 'center' }); c.restore();
       line(c, [[x + 37, 0], [x + 29, 48]], '#c7aa00', .8);
     }
     c.restore();
     rect(c, 496, 17, 138, 14, '#ffe500');
-    text(c, 'BALENCIAGA', 565, 24, 9, '#111111', { weight: 900, align: 'center' });
+    text(c, 'BALENCIAGA', 565, 24, 9, '#111111', { font: F.narrow, weight: 700, align: 'center' });
   } else {
     // alta costura: negro lacado, filo marfil y firma
     base(c, s, { sleeve: '#060606', sleeveEnd: 700 });
     rect(c, 0, 22, 210, 1, '#e8e2d4');
-    text(c, 'BALENCIAGA', 105, 14, 13, '#e8e2d4', { weight: 900, align: 'center', stretch: .9, spacing: 1 });
-    text(c, 'Couture', 105, 33, 11, '#e8e2d4', { font: 'Georgia, serif', weight: 400, italic: true, align: 'center' });
+    text(c, 'BALENCIAGA', 105, 14, 13, '#e8e2d4', { font: F.narrow, weight: 700, align: 'center', spacing: 1 });
+    text(c, 'Couture', 105, 33, 11, '#e8e2d4', { font: F.serif, weight: 700, italic: true, align: 'center' });
     for (let x = 210; x < 490; x += 9) line(c, [[x, 0], [x + 9, 48]], '#1a1a1a', 2);
-    text(c, 'PARIS', 520, 24, 10, '#e8e2d4', { weight: 700, spacing: 5 });
+    text(c, 'PARIS', 520, 24, 10, '#e8e2d4', { font: F.narrow, weight: 700, spacing: 5 });
   }
   rings(c, [206, 486, 640], e === 'couture' ? '#e8e2d4' : e === 'track' ? '#2a2c30' : s.accent, 2);
 }
@@ -293,7 +321,7 @@ function drawBalenciaga(c, s) {
 function speedText(c, str, x, y, size) {
   // letras rojas inclinadas con líneas de velocidad, como el rótulo de mensajería
   for (const dy of [-9, -5, 5, 9]) rect(c, x - 30, y + dy, 26, 2, '#d40511');
-  text(c, str, x, y + 1, size, '#d40511', { weight: 900, italic: true, stretch: .92 });
+  text(c, str, x, y + 1, size, '#d40511', { font: F.narrow, weight: 700, italic: true });
 }
 function barcode(c, x, y, w, h, seed) {
   rect(c, x - 3, y - 3, w + 6, h + 6, '#ffffff');
@@ -306,12 +334,12 @@ function drawVetements(c, s) {
     base(c, s, { sleeve: '#ffcc00' });
     speedText(c, 'VETEMENTS', 40, 24, 19);
     for (let x = 210; x < 470; x += 90) speedText(c, 'DHL', x + 38, 24, 17);
-    text(c, 'EXPRESS', 500, 24, 13, '#d40511', { weight: 900, italic: true });
+    text(c, 'EXPRESS', 500, 24, 13, '#d40511', { font: F.narrow, weight: 700, italic: true });
   } else if (e === 'barcode') {
     // la etiqueta de envío con el código de barras de la espalda de la camiseta
     base(c, s, { sleeve: '#ffcc00' });
     barcode(c, 18, 10, 110, 28, 11);
-    text(c, 'VETEMENTS', 140, 18, 9, '#111111', { weight: 900 }); text(c, 'WAYBILL 00 01', 140, 31, 7, '#333333', { weight: 700 });
+    text(c, 'VETEMENTS', 140, 18, 9, '#111111', { font: F.narrow, weight: 700 }); text(c, 'WAYBILL 00 01', 140, 31, 7, '#333333', { font: F.narrow, weight: 700 });
     for (let x = 216; x < 486; x += 90) barcode(c, x, 14, 70, 20, x);
     speedText(c, 'VETEMENTS', 560, 24, 13);
   } else {
@@ -323,8 +351,8 @@ function drawVetements(c, s) {
       rect(c, x, y, 35, 24, blues[Math.floor(r() * blues.length)]);
       stitches(c, x + 2, x + 33, y + 3, '#e0913a'); stitches(c, x + 2, x + 33, y + 21, '#e0913a');
     }
-    rect(c, 150, 18, 24, 12, '#c8102e'); text(c, 'V', 157, 24, 10, '#ffffff', { weight: 900 });
-    text(c, 'VETEMENTS', 500, 24, 14, '#f4f3ee', { weight: 900 });
+    rect(c, 150, 18, 24, 12, '#c8102e'); text(c, 'V', 157, 24, 10, '#ffffff', { font: F.narrow, weight: 700 });
+    text(c, 'VETEMENTS', 500, 24, 14, '#f4f3ee', { font: F.narrow, weight: 700 });
   }
   rings(c, [206, 486, 640], '#d40511', 2);
 }
@@ -335,10 +363,10 @@ function drawUndercover(c, s) {
   if (e === 'chaos') {
     // mitad negra «CHAOS», mitad blanca «BALANCE»
     base(c, s, { butt: '#0b0b0b', grip: '#f1efe9', sleeve: '#0b0b0b' });
-    text(c, 'CHAOS', 105, 24, 22, '#f1efe9', { font: '"Courier New", monospace', weight: 900, align: 'center', spacing: 2 });
-    text(c, 'BALANCE', 350, 24, 20, '#0b0b0b', { font: '"Courier New", monospace', weight: 900, align: 'center', spacing: 4 });
+    text(c, 'CHAOS', 105, 24, 22, '#f1efe9', { font: F.type, weight: 400, align: 'center', spacing: 2 });
+    text(c, 'BALANCE', 350, 24, 20, '#0b0b0b', { font: F.type, weight: 400, align: 'center', spacing: 4 });
     rect(c, 210, 0, 2, 48, '#c8102e'); rect(c, 488, 0, 2, 48, '#c8102e');
-    text(c, 'UNDERCOVER', 500, 24, 13, '#f1efe9', { font: '"Courier New", monospace', weight: 900 });
+    text(c, 'UNDERCOVER', 500, 24, 13, '#f1efe9', { font: F.type, weight: 400 });
   } else if (e === 'rose') {
     // «Scab» (SS03): tela gastada, cortes cosidos a mano y parches de punk crust
     base(c, s, { sleeve: '#2a2622' });
@@ -348,17 +376,17 @@ function drawUndercover(c, s) {
       rect(c, x, 9, w, 30, col);
       c.save(); c.setLineDash([2, 2]); c.strokeStyle = '#efe9dc'; c.lineWidth = .8; c.strokeRect(x - 2, 7, w + 4, 34); c.restore();
     }
-    text(c, 'SCAB', 41, 24, 13, '#1a1714', { weight: 900, align: 'center' });
-    text(c, 'NO WAR', 276, 24, 10, '#1a1714', { weight: 900, align: 'center' });
+    text(c, 'SCAB', 41, 24, 13, '#1a1714', { font: F.type, weight: 400, align: 'center' });
+    text(c, 'NO WAR', 276, 24, 10, '#1a1714', { font: F.type, weight: 400, align: 'center' });
     for (const x of [100, 200, 340, 460]) { line(c, [[x, 6], [x + 6, 42]], '#0d0b09', 2); for (let y = 10; y < 42; y += 6) line(c, [[x - 3, y], [x + 8, y + 2]], '#d9d2c3', .7); }
-    text(c, 'UNDERCOVER', 500, 24, 13, '#d9d2c3', { font: '"Courier New", monospace', weight: 900 });
+    text(c, 'UNDERCOVER', 500, 24, 13, '#d9d2c3', { font: F.type, weight: 400 });
   } else {
     // «We make noise not clothes»
     base(c, s, { sleeve: '#0d0d0d', sleeveEnd: 700 });
-    text(c, 'WE MAKE NOISE', 105, 16, 12, '#f1efe9', { font: '"Courier New", monospace', weight: 900, align: 'center' });
-    text(c, 'NOT CLOTHES', 105, 32, 12, '#c8102e', { font: '"Courier New", monospace', weight: 900, align: 'center' });
+    text(c, 'WE MAKE NOISE', 105, 16, 12, '#f1efe9', { font: F.type, weight: 400, align: 'center' });
+    text(c, 'NOT CLOTHES', 105, 32, 12, '#c8102e', { font: F.type, weight: 400, align: 'center' });
     for (let x = 212; x < 488; x += 3) { const h = 4 + Math.abs(Math.sin(x * .13) * Math.cos(x * .041)) * 30; rect(c, x, 24 - h / 2, 1.6, h, '#f1efe9'); }
-    text(c, 'UNDERCOVER', 500, 24, 13, '#f1efe9', { font: '"Courier New", monospace', weight: 900 });
+    text(c, 'UNDERCOVER', 500, 24, 13, '#f1efe9', { font: F.type, weight: 400 });
   }
   rings(c, [206, 486, 640], s.accent, 2);
 }
@@ -381,9 +409,9 @@ function drawRaf(c, s) {
       line(c, pts, '#f2f2f2', .8);
     }
     c.restore();
-    text(c, 'RAF SIMONS', 105, 17, 13, '#f2f2f2', { weight: 900, align: 'center', spacing: 1 });
-    text(c, 'CLOSER · AW03', 105, 33, 8, '#9a9a9a', { weight: 700, align: 'center', spacing: 2 });
-    text(c, 'PETER SAVILLE', 500, 24, 9, '#9a9a9a', { weight: 700, spacing: 2 });
+    text(c, 'RAF SIMONS', 105, 17, 13, '#f2f2f2', { font: F.black, weight: 400, align: 'center', spacing: 1 });
+    text(c, 'CLOSER · AW03', 105, 33, 8, '#9a9a9a', { font: F.black, weight: 400, align: 'center', spacing: 2 });
+    text(c, 'PETER SAVILLE', 500, 24, 9, '#9a9a9a', { font: F.black, weight: 400, spacing: 2 });
   } else if (e === 'riot') {
     // «Riot! Riot! Riot!»: camuflaje blanco y negro con parches cosidos
     base(c, s, { sleeve: '#2e3328' });
@@ -392,9 +420,9 @@ function drawRaf(c, s) {
     for (let i = 0; i < 70; i++) ellipse(c, r() * 490, r() * 48, 6 + r() * 12, 3 + r() * 6, r() > .5 ? '#1b1b1b' : '#7d7a70', r() * 3);
     for (const [x, w, col, txt, tc] of [[16, 56, '#b3261e', 'RIOT!', '#ffffff'], [96, 46, '#f2f2f2', 'RIOT!', '#111111'], [160, 40, '#1d3c8f', 'RIOT!', '#ffffff'], [300, 64, '#111111', 'RAF', '#f2c94c']]) {
       rect(c, x, 12, w, 24, col); c.save(); c.setLineDash([2, 2]); c.strokeStyle = '#ffffffaa'; c.lineWidth = .7; c.strokeRect(x + 2, 14, w - 4, 20); c.restore();
-      text(c, txt, x + w / 2, 24, 10, tc, { weight: 900, align: 'center' });
+      text(c, txt, x + w / 2, 24, 10, tc, { font: F.black, weight: 400, align: 'center' });
     }
-    text(c, 'RAF SIMONS · AW01', 500, 24, 11, '#d9d6cc', { weight: 900, spacing: 1 });
+    text(c, 'RAF SIMONS · AW01', 500, 24, 9, '#d9d6cc', { font: F.black, weight: 400, spacing: 1 });
   } else {
     // «Power, Corruption & Lies»: la tira de bloques de color del código de Saville
     base(c, s, { sleeve: '#1c1a22' });
@@ -407,7 +435,7 @@ function drawRaf(c, s) {
     rect(c, 210, 0, 280, 48, '#e9e4d8');
     const code = ['#e8402a', '#f29a1d', '#f2d21d', '#3aa14a', '#1d74c9', '#7a3fb0', '#e8e8e8', '#1a1a1a', '#e8402a', '#3aa14a', '#f2d21d', '#1d74c9'];
     code.forEach((col, i) => rect(c, 222 + i * 22, 12, 18, 24, col));
-    text(c, 'RAF SIMONS', 500, 24, 13, '#e9e4d8', { weight: 900, spacing: 1 });
+    text(c, 'RAF SIMONS', 500, 24, 13, '#e9e4d8', { font: F.black, weight: 400, spacing: 1 });
   }
   rings(c, [206, 486, 640], s.accent, 2);
 }

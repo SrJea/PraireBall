@@ -177,6 +177,8 @@ function openCredits() {
   const ml = el('p', 'cred', 'Licencia de contenido de Pixabay. ');
   ml.appendChild(link(MUSIC_SOURCE, 'Ver en Pixabay'));
   box.appendChild(ml);
+  box.appendChild(el('h3', '', 'Tipografías de los tacos'));
+  box.appendChild(el('p', 'cred', 'Archivo Narrow y Archivo Black (Omnibus-Type), Playfair Display (Claus Eggers Sørensen) y Jost (indestructible type*), licencia SIL Open Font License 1.1; Special Elite (Astigmatic), licencia Apache 2.0.'));
   box.appendChild(el('h3', '', 'Jugadores de la CPU'));
   box.appendChild(el('p', 'cred', data.disclaimer));
   $('credits').hidden = false;
