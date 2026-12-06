@@ -73,7 +73,8 @@ struct SettingsView: View {
 
     private var guideHint: String {
         switch settings.guideMode {
-        case .basic: return "Línea recta hasta el primer contacto."
+        case .off: return "Sin ayuda: apuntas a ojo."
+        case .basic: return "Solo el principio de la trayectoria de la blanca."
         case .extended: return "Rebotes y salida de ambas bolas."
         case .physics: return "Trayectoria simulada con la potencia y el efecto elegidos."
         }

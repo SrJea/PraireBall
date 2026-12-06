@@ -489,9 +489,41 @@ final class TableScene: SKScene {
         return out
     }
 
-    func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool, simulatedDeflection: Bool = false, fullySimulated: Bool = false) {
+    /// Longitud de la guía corta (m): más o menos un sexto de la mesa.
+    static let shortGuide = 0.45
+
+    func drawGuide(_ g: AimGuide.Guide, basic: Bool, showGhost: Bool, legal: Bool, simulatedDeflection: Bool = false, fullySimulated: Bool = false, short: Bool = false) {
         let w: CGFloat = 0.0035
         let main = legal ? UIColor.white : UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
+        if short {
+            // Corta: solo el principio de la trayectoria de la blanca; la bola fantasma solo si el contacto cae dentro.
+            let pts = g.cueRay.points
+            let cp = CGMutablePath()
+            if pts.count >= 2 {
+                let a = pts[0], b = pts[1]
+                let reach = a.distance(to: b)
+                cp.move(to: a.cg)
+                cp.addLine(to: (a + (b - a).normalized * min(reach, TableScene.shortGuide)).cg)
+                if let ghost = g.ghost, showGhost, pts.count == 2, reach <= TableScene.shortGuide {
+                    ghostCircle.path = CGPath(ellipseIn: rect(ghost.x, ghost.y, 2 * R, 2 * R), transform: nil)
+                    ghostCircle.strokeColor = main.withAlphaComponent(0.9)
+                    ghostCircle.lineWidth = w
+                    ghostCircle.fillColor = main.withAlphaComponent(0.08)
+                } else {
+                    ghostCircle.path = nil
+                }
+            } else {
+                ghostCircle.path = nil
+            }
+            cueLine.path = cp
+            cueLine.strokeColor = main.withAlphaComponent(0.8)
+            cueLine.lineWidth = w
+            objLine.path = nil
+            deflLine.path = nil
+            guideMarks = []
+            updateBounceDots()
+            return
+        }
 
         let cp = CGMutablePath()
         if let first = g.cueRay.points.first {

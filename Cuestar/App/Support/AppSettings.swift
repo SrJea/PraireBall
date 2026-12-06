@@ -1,11 +1,12 @@
 import SwiftUI
 
 enum GuideMode: String, CaseIterable, Identifiable {
-    case basic, extended, physics
+    case off, basic, extended, physics
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .basic: return "Básica"
+        case .off: return "Ninguna"
+        case .basic: return "Corta"
         case .extended: return "Extendida (rebotes)"
         case .physics: return "Física real"
         }

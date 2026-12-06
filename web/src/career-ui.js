@@ -260,7 +260,7 @@ function renderPlayer(body) {
   }
   const fx = el('p', 'cr-muted cr-fx');
   const g = mods.guideCap;
-  fx.textContent = `En tus partidos de carrera: potencia máxima ${Math.round(mods.powerMax * 100)} % · efecto hasta ${Math.round(mods.spinMax * 100)} % del radio · temblor ±${(mods.aimSigma * 180 / Math.PI).toFixed(2)}° · reloj ${mods.clockBonus >= 0 ? '+' : ''}${mods.clockBonus} s · guía ${g.guide === 'basic' ? 'básica' : g.guide === 'physical' ? 'física completa' : `extendida, ${g.bounces} rebote${g.bounces > 1 ? 's' : ''}`}.`;
+  fx.textContent = `En tus partidos de carrera: potencia máxima ${Math.round(mods.powerMax * 100)} % · efecto hasta ${Math.round(mods.spinMax * 100)} % del radio · temblor ±${(mods.aimSigma * 180 / Math.PI).toFixed(2)}° · reloj ${mods.clockBonus >= 0 ? '+' : ''}${mods.clockBonus} s · guía ${g.guide === 'basic' ? 'corta' : g.guide === 'physical' ? 'física completa' : `extendida, ${g.bounces} rebote${g.bounces > 1 ? 's' : ''}`}.`;
   c.appendChild(fx);
   c.appendChild(el('p', 'cr-muted', `Ganas experiencia con cada partida y partido. Cada nivel da 3 puntos.`));
   body.appendChild(c);

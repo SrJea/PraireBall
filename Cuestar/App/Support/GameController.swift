@@ -426,6 +426,10 @@ final class GameController: ObservableObject {
         guard showGuide else { scene.clearGuide(); return }
 
         switch guideMode {
+        case .off:
+            scene.clearGuide()
+            scene.drawPhysicsPaths(cue: [], object: [])
+            guidePending = nil
         case .basic, .extended:
             let basic = guideMode == .basic
             let g = basic
@@ -434,7 +438,7 @@ final class GameController: ObservableObject {
                                      objectBounces: objectBounces, deflectBounces: cueBounces)
             let wantsSim = g.ghost != nil && (abs(spinSide) > 0.02 || abs(spinVertical) > 0.02 || elevation > 0.5 || power > 0.02)
             if !(wantsSim && showingSimulatedGuide) {
-                scene.drawGuide(g, basic: basic, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))
+                scene.drawGuide(g, basic: basic, showGhost: settings.showGhostBall, legal: isLegal(g.targetID), short: basic)
                 showingSimulatedGuide = false
             }
             scene.drawPhysicsPaths(cue: [], object: [])
@@ -534,7 +538,7 @@ final class GameController: ObservableObject {
     /// Guía efectiva: en la carrera, la Visión del jugador limita la ayuda.
     private var guideMode: GuideMode {
         guard let cap = match?.mods.flatMap({ GuideMode(rawValue: $0.guideCap) }) else { return settings.guideMode }
-        let rank: [GuideMode: Int] = [.basic: 0, .extended: 1, .physics: 2]
+        let rank: [GuideMode: Int] = [.off: -1, .basic: 0, .extended: 1, .physics: 2]
         return rank[settings.guideMode]! <= rank[cap]! ? settings.guideMode : cap
     }
     private var cueBounces: Int { min(settings.cueBounces, match?.mods?.bounceCap ?? 99) }

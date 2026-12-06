@@ -739,10 +739,12 @@ function sceneBalls() {
 function guideSettings() {
   const s = app.settings;
   if (!app.mods) return s;
-  const cap = app.mods.guideCap, rank = { basic: 0, extended: 1, physical: 2 };
+  const cap = app.mods.guideCap, rank = { none: -1, basic: 0, extended: 1, physical: 2 };
   const guide = rank[s.guide] <= rank[cap.guide] ? s.guide : cap.guide;
   return { ...s, guide, cueBounces: Math.min(s.cueBounces, cap.bounces), objBounces: Math.min(s.objBounces, cap.bounces) };
 }
+/** Longitud de la guía corta (m): más o menos un sexto de la mesa. */
+const SHORT_GUIDE = 0.45;
 function guideFor() {
   const gs = app.gs, s = guideSettings(), a = app.aim;
   if (app.phase !== 'aim' || app.dragCue) return null;
@@ -752,6 +754,7 @@ function guideFor() {
   const now = performance.now();
   if (key === app.guideKey && app.guide) return app.guide;
   const physical = s.guide === 'physical';
+  if (s.guide === 'none') { app.guideKey = key; app.guide = { lines: [], ghost: null }; return app.guide; }
   app.guideKey = key; app.lastGuideCalc = now; app.guideMode = s.guide;
   const lines = [];
   let ghost = null;
@@ -790,14 +793,18 @@ function guideFor() {
     }
   } else {
     lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
-    if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.28) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: !basic });
-    let defl = g.cueDeflection;
     if (basic) {
-      // Básica: solo la primera trayectoria de la blanca, la bola fantasma y dos trazos cortos de salida.
-      if (defl.length) lines.push({ pts: clipPolyline(defl, 0.14), color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4] });
+      // Corta: solo el principio de la trayectoria de la blanca; la bola fantasma solo si el contacto cae dentro.
+      const pts = g.cueRay.points;
+      lines.length = 0;
+      lines.push({ pts: clipPolyline(pts, SHORT_GUIDE), color: 'rgba(255,255,255,0.8)', width: 1.6 });
+      const reach = pts.length > 1 ? vdist(pts[0], pts[pts.length - 1]) : 0;
+      if (pts.length !== 2 || reach > SHORT_GUIDE) ghost = null;
       app.guide = { lines, ghost };
       return app.guide;
     }
+    if (g.objectRay) lines.push({ pts: g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: true });
+    let defl = g.cueDeflection;
     // Con efecto (o potencia elegida) la blanca no sigue la regla de los 90º: usar la simulación real.
     const spun = Math.abs(a.side) > 0.02 || Math.abs(a.vertical) > 0.02 || a.elevation > 0.5;
     if (g.ghost && (spun || a.power > 0.03)) {

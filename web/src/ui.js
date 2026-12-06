@@ -184,7 +184,8 @@ export const showMenu = (v) => { $('menu').hidden = !v; };
 
 // ---------- Ajustes ----------
 const GUIDE_HINT = {
-  basic: 'Solo la primera trayectoria de la blanca y la bola fantasma',
+  none: 'Sin ayuda: apuntas a ojo',
+  basic: 'Solo el principio de la trayectoria de la blanca',
   extended: 'Rebotes y salida de ambas bolas',
   physical: 'Trayectoria simulada con potencia y efecto',
 };
@@ -258,7 +259,7 @@ export function initSettings(getS, onChange) {
   const render = () => {
     const s = getS();
     const set = (k) => (v) => { s[k] = v; saveSettings(s); onChange(k); render(); };
-    seg($('set-guide'), [['basic', 'Básica'], ['extended', 'Extendida'], ['physical', 'Física']], s.guide, set('guide'));
+    seg($('set-guide'), [['none', 'Ninguna'], ['basic', 'Corta'], ['extended', 'Extendida'], ['physical', 'Física']], s.guide, set('guide'));
     $('guide-hint').textContent = GUIDE_HINT[s.guide] || '';
     const nb = [[0, '0'], [1, '1'], [2, '2'], [3, '3']];
     seg($('set-cuebounce'), nb, s.cueBounces, set('cueBounces'));
