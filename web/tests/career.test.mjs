@@ -108,3 +108,39 @@ for (const [mode, size] of [['eightBall', 16], ['snooker6', 8], ['heyball', 16]]
     assert.equal(C.loadCareer(), null);
   });
 }
+
+for (const def of C.COLLAB_CUPS) {
+  test(`${def.name}: se puede ganar, guardar y reanudar sin alterar la carrera`, async () => {
+    const K=await import('../src/crates.js');globalThis.localStorage=mem();
+    const career=C.newCareer({name:'Carrera',tour:'pool',roster,seed:27});C.saveCareer(career);
+    const careerBefore=localStorage.getItem(C.CAREER_KEY);
+    let st=C.newArcade({def,level:'hard',length:'short',roster,seed:5,name:'Mei'}),guard=0,a;
+    C.saveArcade(st);st=C.loadArcade();assert.equal(st.customCalendar[0].id,def.id);
+    while((a=C.nextAction(st)).kind!=='arcadeDone') {
+      assert.ok(guard++<50);
+      if(a.kind==='match'){C.startLive(st);let r;do r=C.recordFrame(st,true);while(!r.done);C.finishLive(st);}
+      else if(a.kind==='simulate')C.simulateRound(st);else C.nextEvent(st);
+    }
+    assert.equal(st.trophies[0].event,def.name);assert.equal(st.trophies.length,1);
+    assert.ok(K.loadCrates().gold>=1,'ganar en difícil da oro');
+    const rewards=JSON.stringify(K.loadCrates());C.saveArcade(st);st=C.loadArcade();C.nextAction(st);
+    assert.equal(JSON.stringify(K.loadCrates()),rewards,'reanudar no duplica el premio');
+    assert.equal(localStorage.getItem(C.CAREER_KEY),careerBefore);
+  });
+}
+
+test('actualiza nombres antiguos conservando resultados y partidos en curso', () => {
+  const storage=mem(),def=C.CALENDARS.pool[0];
+  const st=C.newArcade({def:{...def,name:def.formerName,city:'Valladolid'},roster,seed:9});
+  C.startLive(st);C.recordFrame(st,true);
+  st.history=[{event:'Campeonato del Mundo',mode:'nineBall',points:8000}];
+  st.trophies=[{event:'Campeonato del Mundo',mode:'snooker15',season:2}];
+  const live=JSON.stringify(st.live),event=JSON.stringify(st.event);C.saveArcade(st,storage);
+  const updated=C.loadArcade(storage);
+  assert.equal(updated.customCalendar[0].name,def.name);
+  assert.equal(updated.history[0].event,'World Pool Championship');
+  assert.equal(updated.trophies[0].event,'World Snooker Championship');
+  assert.equal(updated.history[0].points,8000);assert.equal(JSON.stringify(updated.live),live);assert.equal(JSON.stringify(updated.event),event);
+  const custom=C.newArcade({def:C.CUSTOM_EVENT('eightBall',8),roster,seed:2});C.saveArcade(custom,storage);
+  assert.deepEqual(C.loadArcade(storage).customCalendar,custom.customCalendar);
+});

@@ -444,44 +444,6 @@ button.ghost:hover { background: #ffffff0d; }
 .rules-card { width: 100%; box-sizing: border-box; }
 .rules-card .row .seg { flex-wrap: wrap; justify-content: flex-end; }
 
-/* ---------- Cajas de premio ---------- */
-.crate-btn { position: relative; }
-.crate-badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--danger); color: #fff; font-size: .72rem; font-weight: 700; line-height: 18px; text-align: center; }
-.crate-badge[hidden] { display: none; }
-.crates-panel { max-width: 640px; width: 94vw; max-height: 92vh; overflow-y: auto; }
-.crate-how { font-size: .8rem; opacity: .8; margin: 0 0 12px; }
-.crate-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.crate-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 14px; background: var(--glass); border: 1px solid var(--cc); box-shadow: 0 0 18px color-mix(in srgb, var(--cc) 25%, transparent) inset; }
-.crate-card.empty { opacity: .55; box-shadow: none; }
-.crate-card b { font-size: .85rem; text-align: center; }
-.crate-box { font-size: 2.2rem; filter: drop-shadow(0 0 8px var(--cc)); }
-.crate-n { font-size: .8rem; opacity: .85; }
-.crate-card button { padding: 6px 16px; }
-.crate-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.crate-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--rc); background: #0c1a12; font-size: .75rem; text-align: center; }
-.crate-item span { color: var(--rc); font-size: .7rem; }
-.crate-item canvas { width: 112px; height: 40px; }
-.crate-item.locked canvas, .crate-item.locked .crate-cloth { filter: brightness(0) opacity(.45); }
-.crate-cloth { display: block; width: 40px; height: 40px; border-radius: 50%; border: 5px solid; box-sizing: border-box; }
-.crate-cloth.big { width: 90px; height: 90px; border-width: 9px; }
-.crate-open-box { display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.crate-stage { min-height: 200px; display: flex; align-items: center; justify-content: center; }
-.crate-big { font-size: 6rem; filter: drop-shadow(0 0 22px var(--cc)); }
-.crate-big.shaking { animation: crate-shake 1.3s ease-in forwards; }
-@keyframes crate-shake {
-  0% { transform: scale(.6) rotate(0); } 15% { transform: scale(1) rotate(-6deg); } 30% { transform: rotate(6deg); }
-  45% { transform: rotate(-9deg); } 60% { transform: rotate(9deg); } 75% { transform: rotate(-12deg) scale(1.05); }
-  90% { transform: rotate(12deg) scale(1.15); } 100% { transform: scale(1.5); opacity: 0; }
-}
-.crate-reveal { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 30px; border-radius: 18px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 35%, #0c1a12), #0c1a12 70%); border: 2px solid var(--rc); box-shadow: 0 0 40px color-mix(in srgb, var(--rc) 50%, transparent); animation: crate-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
-.crate-reveal b { font-size: 1.2rem; }
-.crate-reveal canvas.big { width: 210px; height: 75px; }
-.crate-rar { color: var(--rc); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; }
-@keyframes crate-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.crate-toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-radius: 14px; background: #08130df2; border: 1px solid var(--cc); box-shadow: 0 0 20px color-mix(in srgb, var(--cc) 40%, transparent); pointer-events: none; font-size: .9rem; }
-.crate-toast .why { opacity: .75; font-size: .8rem; }
-.crate-toast.in { animation: crate-pop .4s ease-out; }
-
 /* =====================================================================
    Estilo v5: interfaz de juego con lenguaje de diseño de Apple (como Apple Arcade y la app Juegos).
    Cristal translúcido con brillo en el borde, tipografía del sistema grande y gruesa, botones en
@@ -665,3 +627,21 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ffffffb3; outlin
 #power-track { border-radius: 999px; background: #ffffff1a; border: 0; box-shadow: inset 0 0 0 1px #ffffff2e; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 #power-fill { border-radius: 999px; background: linear-gradient(#30d158, #ffd60a 55%, #ff453a); }
 #power-handle { border-radius: 999px; box-shadow: 0 2px 8px #0009; }
+
+/* Copas temáticas: trofeos vectoriales y carteles de colección. */
+.ar-format-note { color:#b0bec3; font-size:12px; line-height:1.6; margin:4px 0 20px; }
+.collab-grid { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+.ar-card.collab-card { position:relative; overflow:hidden; padding:16px; gap:9px; background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--cup-accent) 15%,transparent),transparent 65%),#121a24; border:1px solid #35404e; border-radius:18px; min-height:310px; text-align:left; transition:border-color .15s,transform .15s; }
+.ar-card.collab-card:hover { border-color:var(--cup-accent); transform:translateY(-2px); }
+.ar-card.collab-card.sel { border-color:var(--cup-accent); box-shadow:inset 0 0 0 2px var(--cup-accent); background-color:#202b39; }
+.ar-card.collab-card:focus-visible { outline:3px solid var(--cup-accent); outline-offset:3px; }
+.collab-art { width:100%; height:139px; }
+.collab-cup-art { width:100%; height:100%; display:block; }
+.collab-series { color:var(--cup-accent); font-size:9px; font-weight:800; letter-spacing:1.5px; }
+.collab-card > b { color:#f4f4f5; font-size:18px; line-height:1.25; }
+.collab-card .cr-tier { position:absolute; top:14px; right:14px; background:#0d141e; color:var(--cup-accent); }
+.collab-motto { color:#c8ced6; font-size:12px; line-height:1.4; }
+.collab-prize { border-top:1px solid #ffffff14; padding-top:10px; margin-top:auto; color:var(--cup-accent); font-size:10px; line-height:1.5; }
+.collab-hero-art { width:130px; height:98px; margin:0 auto 8px; }
+@media (max-width:600px) { .collab-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .ar-card.collab-card { padding:12px; min-height:290px; } .collab-art { height:110px; } .collab-card > b { font-size:15px; } }
+@media (prefers-reduced-motion:reduce) { .ar-card.collab-card { transition:none; } .ar-card.collab-card:hover { transform:none; } }

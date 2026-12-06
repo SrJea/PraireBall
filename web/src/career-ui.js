@@ -3,6 +3,7 @@ import * as C from './career.js';
 import { el, seg } from './ui.js';
 import { MODES } from './game-state.js';
 import { data } from './data.js';
+import { cupArt } from './cup-art.js';
 
 const $ = (id) => document.getElementById(id);
 const AVATARS = [
@@ -43,7 +44,7 @@ export function refreshHome() {
     const rk = C.standings(c).find((r) => r.isMe).rank;
     $('hc-career-sub').textContent = `${c.me.name} · #${rk} · media ${C.overall(c.me)} · temporada ${c.season}`;
   } else { av.style.backgroundImage = ''; av.classList.remove('on'); $('hc-career-sub').textContent = 'Crea tu jugador y llega a número uno'; }
-  $('hc-arcade-sub').textContent = ar && !ar.event?.done ? `En curso: ${ar.customCalendar[0].name}` : 'Juega cualquier torneo del circuito';
+  $('hc-arcade-sub').textContent = ar && !ar.event?.done ? `En curso: ${ar.customCalendar[0].name}` : '7 copas temáticas y los grandes torneos';
 }
 
 export function openCareer() {
@@ -122,6 +123,7 @@ function renderHome(body) {
     const def = C.calendar(st)[0], ev = st.history[0];
     const won = ev && ev.reached === 'W';
     main.append(el('div', 'cr-evhead'));
+    if (def.collab) { const art = el('div', 'collab-hero-art'); art.innerHTML = cupArt(def); main.firstChild.appendChild(art); }
     main.firstChild.append(tierBadge(def), el('h3', '', def.name));
     main.append(el('div', 'cr-big-result' + (won ? ' won' : ''), won ? '🏆 ¡Campeón!' : `Tu resultado: ${ev && ev.reached ? C.REACHED_NAMES[ev.reached] : '-'}`));
     const acts = el('div', 'menu-actions');
@@ -141,6 +143,7 @@ function renderHome(body) {
   } else {
     const def = a.def, ev = st.event;
     const head = el('div', 'cr-evhead');
+    if (def.collab) { const art = el('div', 'collab-hero-art'); art.innerHTML = cupArt(def); head.appendChild(art); }
     head.append(tierBadge(def), el('h3', '', def.name), el('span', 'cr-muted', `${MODES[def.mode].title} · ${def.city}${st.arcade ? '' : ` · Torneo ${st.eventIdx + 1} de ${C.calendar(st).length}`}`));
     main.appendChild(head);
     if (a.kind === 'match') {
@@ -379,14 +382,23 @@ export function openArcadePicker() {
 
 function drawArcadeList() {
   const host = $('ar-list'); host.textContent = '';
-  const groups = [['Circuito de pool', C.CALENDARS.pool], ['Circuito de snooker', C.CALENDARS.snooker]];
+  host.appendChild(el('p', 'ar-format-note', 'Eventos reales adaptados al formato de PraireBall y copas temáticas creadas para el juego.'));
+  const groups = [['Copas temáticas', C.COLLAB_CUPS], ['Circuito de pool', C.CALENDARS.pool], ['Circuito de snooker', C.CALENDARS.snooker]];
   for (const [title, list] of groups) {
     host.appendChild(el('h3', 'set-h', title));
-    const grid = el('div', 'ar-grid');
+    const grid = el('div', 'ar-grid' + (list === C.COLLAB_CUPS ? ' collab-grid' : ''));
     for (const def of list) {
       const sel = pickState.def && pickState.def.id === def.id && pickState.def.mode === def.mode;
       const b = button('', 'ar-card' + (sel ? ' sel' : ''), () => { pickState.def = def; drawArcadeList(); });
+      b.dataset.event = def.id;
+      b.setAttribute('aria-pressed', String(!!sel));
+      if (def.collab) {
+        b.classList.add('collab-card'); b.style.setProperty('--cup-accent', def.accent);
+        const art = el('div', 'collab-art'); art.innerHTML = cupArt(def);
+        b.append(art, el('span', 'collab-series', 'EDICIÓN TEMÁTICA / ' + String(C.COLLAB_CUPS.indexOf(def) + 1).padStart(2, '0')));
+      }
       b.append(tierBadge(def), el('b', '', def.name), el('span', 'cr-muted', `${MODES[def.mode].title} · ${def.size} jugadores · ${def.city}`));
+      if (def.collab) b.append(el('span', 'collab-motto', def.motto), el('span', 'collab-prize', 'Gana cajas · 3 tacos de esta colección entre los premios'));
       grid.appendChild(b);
     }
     host.appendChild(grid);

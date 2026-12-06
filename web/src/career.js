@@ -1,6 +1,9 @@
 // Modo carrera: circuito, calendario, cuadros, ranking, premios, patrocinadores y noticias.
 // Lógica pura y serializable (JSON): sin DOM, para poder probarla en node.
 
+import { CALENDARS, refreshTournamentNames } from './tournaments.js';
+export { CALENDARS, COLLAB_CUPS } from './tournaments.js';
+
 import { addCrate, crateForResult, CRATES } from './crates.js';
 
 export const CAREER_KEY = 'praireball.career.v1';
@@ -17,30 +20,6 @@ const BASE_POINTS = { W: 1000, F: 600, SF: 360, QF: 180, R16: 90, Q: 0, RET: 0 }
 const BASE_PRIZE = { W: 5000, F: 2500, SF: 1200, QF: 600, R16: 300, Q: 0, RET: 0 };
 export const REACHED_NAMES = { W: 'Campeón', F: 'Finalista', SF: 'Semifinal', QF: 'Cuartos', R16: 'Octavos', Q: 'Previa', RET: 'Retirado' };
 
-export const CALENDARS = {
-  pool: [
-    { id: 'pradera', name: 'Abierto de la Pradera', mode: 'eightBall', tier: 'challenger', size: 16, city: 'Valladolid' },
-    { id: 'primavera9', name: 'Copa 9 Bolas de Primavera', mode: 'nineBall', tier: 'open', size: 16, city: 'Lisboa' },
-    { id: 'heymasters', name: 'Masters de Heyball', mode: 'heyball', tier: 'open', size: 16, city: 'Qingdao' },
-    { id: 'clasico8', name: 'Clásico del 8', mode: 'eightBall', tier: 'major', size: 16, city: 'Las Vegas' },
-    { id: 'desafio9', name: 'Desafío Nueve', mode: 'nineBall', tier: 'challenger', size: 16, city: 'Manila' },
-    { id: 'otono', name: 'Gran Premio de Otoño', mode: 'eightBall', tier: 'open', size: 16, city: 'Viena' },
-    { id: 'heycopa', name: 'Gran Copa de Heyball', mode: 'heyball', tier: 'major', size: 16, city: 'Shanghái' },
-    { id: 'mundial9', name: 'Campeonato del Mundo', mode: 'nineBall', tier: 'world', size: 16, city: 'Doha' },
-    { id: 'finales', name: 'Finales del Tour', mode: 'eightBall', tier: 'finals', size: 8, city: 'Londres' },
-  ],
-  snooker: [
-    { id: 'madriguera', name: 'Clásico de la Madriguera', mode: 'snooker6', tier: 'challenger', size: 16, city: 'Sheffield' },
-    { id: 'altas', name: 'Open de las Tierras Altas', mode: 'snooker6', tier: 'open', size: 16, city: 'Glasgow' },
-    { id: 'norte', name: 'Trofeo del Norte', mode: 'snooker6', tier: 'open', size: 16, city: 'Leeds' },
-    { id: 'masters', name: 'Masters de Invierno', mode: 'snooker15', tier: 'major', size: 16, city: 'Londres' },
-    { id: 'seisrojas', name: 'Copa de las Seis Rojas', mode: 'snooker6', tier: 'challenger', size: 16, city: 'Bangkok' },
-    { id: 'dorado', name: 'Gran Premio Dorado', mode: 'snooker6', tier: 'open', size: 16, city: 'Berlín' },
-    { id: 'internacional', name: 'Campeonato Internacional', mode: 'snooker15', tier: 'major', size: 16, city: 'Pekín' },
-    { id: 'mundial', name: 'Campeonato del Mundo', mode: 'snooker15', tier: 'world', size: 16, city: 'Sheffield' },
-    { id: 'finales', name: 'Finales del Tour', mode: 'snooker6', tier: 'finals', size: 8, city: 'Manchester' },
-  ],
-};
 
 export const LENGTHS = { short: 'Corta', normal: 'Normal', long: 'Larga' };
 const RACE = { short: [1, 1, 1, 2], normal: [1, 2, 2, 3], long: [2, 3, 3, 4] };
@@ -508,7 +487,7 @@ export function newArcade({ def, level = 'normal', length = 'normal', name = 'Ju
   return st;
 }
 export function loadArcade(storage = globalThis.localStorage) {
-  try { const s = JSON.parse(storage?.getItem(ARCADE_KEY) || 'null'); return s && s.arcade ? s : null; } catch { return null; }
+  try { const s = JSON.parse(storage?.getItem(ARCADE_KEY) || 'null'); return s && s.arcade ? refreshTournamentNames(s) : null; } catch { return null; }
 }
 export function saveArcade(st, storage = globalThis.localStorage) { try { storage?.setItem(ARCADE_KEY, JSON.stringify(st)); } catch { /* */ } }
 export function deleteArcade(storage = globalThis.localStorage) { try { storage?.removeItem(ARCADE_KEY); } catch { /* */ } }
@@ -516,7 +495,7 @@ export function deleteArcade(storage = globalThis.localStorage) { try { storage?
 export const fmtMoney = (n) => `${Math.round(n).toLocaleString('es-ES')} €`;
 
 export function loadCareer(storage = globalThis.localStorage) {
-  try { const s = JSON.parse(storage?.getItem(CAREER_KEY) || 'null'); return s && s.version === 1 ? s : null; } catch { return null; }
+  try { const s = JSON.parse(storage?.getItem(CAREER_KEY) || 'null'); return s && s.version === 1 ? refreshTournamentNames(s) : null; } catch { return null; }
 }
 export function saveCareer(st, storage = globalThis.localStorage) {
   try { storage?.setItem(CAREER_KEY, JSON.stringify(st)); } catch { /* sin almacenamiento */ }
