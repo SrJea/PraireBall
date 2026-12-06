@@ -129,8 +129,12 @@ struct ScoreBoardView: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 4)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 10).fill(active ? Color.orange.opacity(0.35) : Color.black.opacity(0.45)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(active ? Color.orange : .clear, lineWidth: 1.5))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.ultraThinMaterial))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(active ? 0.2 : 0)))
+        .overlay(GlassEdge(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white, lineWidth: active ? 2 : 0))
+        .shadow(color: active ? .white.opacity(0.25) : .clear, radius: 10)
+        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder

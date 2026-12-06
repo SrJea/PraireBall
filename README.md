@@ -23,7 +23,7 @@ Vista cenital y controles al estilo de los juegos de billar para móvil, centrad
 
 Las medidas de las troneras de sinuca, sinuquinha y pirámide son aproximadas: no hay una medida oficial publicada que haya podido comprobar, así que están ajustadas para que sean claramente más exigentes que en el pool.
 
-Todos los modos están en la web y en iOS. La interfaz imita una app nativa de macOS en modo oscuro (tipografía del sistema, materiales translúcidos, controles segmentados y botones como los de AppKit).
+Todos los modos están en la web y en iOS. La interfaz sigue el lenguaje de diseño de Apple aplicado a un juego (al estilo de Apple Arcade): cristal translúcido, tipografía del sistema grande, botones en cápsula y tarjetas ilustradas.
 
 ## Controles
 

@@ -76,7 +76,7 @@ struct CareerCreation: View {
                                     Button { country = f } label: {
                                         Text(f).font(.title3)
                                             .frame(width: 36, height: 32)
-                                            .background(RoundedRectangle(cornerRadius: 8).fill(country == f ? Theme.panel2 : .clear))
+                                            .background(RoundedRectangle(cornerRadius: 8).fill(country == f ? Color.white.opacity(0.22) : .clear))
                                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(country == f ? Theme.accent : .clear))
                                     }
                                     .buttonStyle(.plain)
