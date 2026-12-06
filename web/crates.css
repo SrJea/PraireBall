@@ -1,0 +1,85 @@
+/* Colección y estuches. Todo el arte es vectorial o se comparte con el render del juego. */
+#crates { z-index:50; padding:24px; background:#050b14d9; }
+#crates .crates-panel { width:min(1040px,100%); max-height:calc(100dvh - 48px); padding:0; overflow:hidden; display:flex; flex-direction:column; color:#f4f3ef; background:#131b27; border:1px solid #ffffff20; border-radius:26px; box-shadow:0 28px 90px #0009; }
+.crates-header { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:20px; padding:23px 30px 19px; border-bottom:1px solid #ffffff13; background:linear-gradient(120deg,#24334577,transparent); }
+.crate-eyebrow { font-size:10px; letter-spacing:2.5px; font-weight:800; color:#b5c5d5; }
+.crates-header h2 { font-size:30px; letter-spacing:-1px; line-height:1.15; margin:7px 0 0; color:#f4f3ef; }
+#crates .crate-close { width:38px; height:38px; padding:0; background:#ffffff0b; border:1px solid #ffffff20; border-radius:50%; font-size:25px; flex-shrink:0; color:#dee7ef; }
+.crates-scroll { overflow:auto; overscroll-behavior:contain; padding:22px 30px 30px; min-height:0; }
+.crate-section-head,.crate-collection-head { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:15px; }
+.crate-section-head h3,.crate-collection-head h3 { font-size:17px; margin:0; letter-spacing:-.3px; }
+#crate-total { color:#c6d4e5; border:1px solid #ffffff20; background:#ffffff06; border-radius:20px; padding:5px 11px; font-size:11px; }
+.crate-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+#crates .crate-card { position:relative; padding:16px; border:1px solid color-mix(in srgb,var(--cc) 35%,transparent); border-radius:17px; background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--cc) 16%,transparent),transparent 75%),#192330; text-align:center; min-width:0; }
+.crate-card-top { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.crate-edition { font-size:8px; letter-spacing:1.7px; color:var(--cc); font-weight:800; }
+.crate-n { font-size:13px; font-variant-numeric:tabular-nums; color:#e7edf4; padding:3px 7px; border-radius:8px; background:#0003; }
+.crate-art { display:block; }
+.crate-art svg { width:100%; height:100%; display:block; }
+.crate-card > .crate-art { height:140px; width:100%; margin:0 auto -6px; }
+.crate-card h3 { text-transform:capitalize; margin:0; font-size:23px; letter-spacing:-.6px; color:#f8f2e7; }
+.crate-card-note { color:#acb8c5; font-size:11px; margin:6px 0 16px; }
+#crates .crate-open-button { width:100%; color:#1b222b; background:var(--cc); border:0; padding:10px; border-radius:10px; font-size:13px; font-weight:800; box-shadow:inset 0 1px 0 #ffffff60; }
+#crates .crate-open-button:disabled { background:#ffffff0b; color:#8593a5; box-shadow:none; opacity:1; }
+.crate-odds { color:#b8c5d6; margin-top:12px; font-size:10px; text-align:left; }
+.crate-odds summary { cursor:pointer; text-align:center; padding:3px; }
+.crate-odds > div { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #ffffff0e; }
+.crate-odds small { display:block; margin-top:7px; line-height:1.5; color:#98a9ba; }
+.crate-how { margin:17px 0 24px; color:#aab8c7; font-size:11px; line-height:1.6; }
+.crate-how summary { cursor:pointer; color:#d5dfeb; }
+.crate-how p { margin:7px 0; }
+.crate-collection-head { border-top:1px solid #ffffff17; padding-top:23px; }
+.crate-collection-head > div:last-child { width:160px; text-align:right; }
+#crate-progress { font-size:10px; color:#b5c4d5; display:block; margin-bottom:5px; }
+#crate-meter { width:100%; height:4px; display:block; accent-color:#d6b77b; border:0; border-radius:10px; overflow:hidden; background:#29384b; }
+#crate-meter::-webkit-progress-bar { background:#29384b; }
+#crate-meter::-webkit-progress-value { background:#d6b77b; }
+.crate-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:16px 0; }
+#crate-filters { display:flex; padding:3px; background:#0b121d; border-radius:10px; }
+#crate-filters button { padding:7px 13px; font-size:11px; border:0; border-radius:7px; color:#9eafc3; background:transparent; box-shadow:none; }
+#crate-filters button[aria-pressed=true] { background:#344354; color:#fff; }
+.crate-toolbar select { color:#d2dfeb; background:#1b2837; border:1px solid #ffffff18; border-radius:8px; padding:8px; font-size:11px; max-width:190px; }
+.crate-owned { margin-left:auto; font-size:11px; color:#b9c9da; display:flex; align-items:center; gap:7px; }
+.crate-owned input { accent-color:#e7cc95; }
+.crate-items { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+#crates .crate-item { display:flex; flex-direction:column; gap:4px; padding:12px; min-width:0; text-align:left; color:#e6edf4; background:linear-gradient(135deg,#22314599,#15202d); border:1px solid #ffffff12; border-radius:13px; box-shadow:none; transition:border-color .15s,background .15s; }
+#crates .crate-item:hover { border-color:var(--rc); background:#263547; }
+.crate-item-top { display:flex; justify-content:space-between; gap:4px; color:#92a4b9; font-size:8px; }
+.crate-item-top span:last-child { color:#b5c3d5; }
+.crate-item canvas { display:block; width:100%; height:auto; margin:-8px 0 -7px; }
+.crate-item b { font-size:11px; line-height:1.4; font-weight:650; }
+.crate-item-rarity { color:var(--rc); font-size:9px; margin-top:auto; padding-top:4px; }
+.crate-item-rarity::before { content:'◆'; margin-right:5px; font-size:7px; }
+.crate-cloth { display:block; width:66%; height:35px; margin:9px auto; border:8px solid var(--wood); border-radius:7px; background:radial-gradient(ellipse at 45% 30%,#ffffff22,transparent 65%),var(--cloth); box-shadow:inset 0 0 8px #0009,0 5px 8px #0005; }
+.crate-cloth.big { width:250px; height:120px; border-width:15px; }
+.crate-footnote,#crate-empty { color:#91a5ba; font-size:10px; line-height:1.6; margin:18px 0 0; }
+#crate-empty { padding:25px; text-align:center; border:1px dashed #ffffff20; border-radius:12px; }
+#crate-open { z-index:60; padding:20px; background:#050b15e8; }
+.crate-open-box { width:min(580px,100%); max-height:calc(100dvh - 40px); overflow:auto; text-align:center; padding:26px; background:radial-gradient(ellipse at 50% 30%,#32415788,transparent 75%),#131c29; border:1px solid #ffffff25; border-radius:25px; box-shadow:0 25px 100px #000a; }
+#crate-result-title { font-size:11px; text-transform:uppercase; letter-spacing:2.3px; margin:0 0 12px; color:#a8bdd3; }
+.crate-stage { min-height:220px; display:grid; place-items:center; }
+.crate-stage > .crate-art { width:300px; max-width:100%; }
+.crate-reveal { width:100%; animation:crate-reveal .4s ease both; }
+.crate-rar { font-size:11px; color:var(--rc); letter-spacing:1px; }
+.crate-reveal > canvas.big { display:block; width:100%; max-height:170px; object-fit:contain; }
+.crate-reveal h3 { font-size:26px; line-height:1.2; margin:0 0 15px; color:#f2f4f6; letter-spacing:-.6px; }
+.crate-reveal p { color:#b6c5d6; font-size:12px; line-height:1.5; }
+.cue-detail { display:block; width:100%; height:auto; border:1px solid #ffffff18; border-radius:8px; padding:8px; box-sizing:border-box; background:#090e18; }
+#crate-actions { justify-content:center; gap:10px; margin-top:17px; }
+#crate-actions button,#crate-skip { font-size:13px; padding:10px 24px; }
+#crate-equip { background:#e2c48e; color:#1a222e; border:0; }
+#crate-ok,#crate-skip { background:#ffffff0b; color:#c6d7e8; border:1px solid #ffffff22; }
+#crate-skip { margin-top:14px; }
+.crate-opening .chest-lid { transform-origin:180px 70px; animation:crate-lid 1.1s ease-in both; }
+@keyframes crate-lid { 0%,35% { transform:translateY(0); } 45%,55% { transform:translateY(-4px); } 85%,100% { transform:translateY(-45px) rotate(-8deg); opacity:0; } }
+@keyframes crate-reveal { from { opacity:0; transform:translateY(12px) scale(.96); } to { opacity:1; transform:none; } }
+.crate-toast { position:fixed; z-index:70; left:50%; top:20px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; padding:10px 20px; background:#192534f5; color:#eef3f8; border:1px solid #ffffff30; border-radius:18px; box-shadow:0 10px 30px #0008; font-size:12px; max-width:90vw; }
+.crate-toast .crate-art { width:60px; flex-shrink:0; }
+.crate-toast .why { color:#b5c6da; font-size:10px; }
+#crates :focus-visible,#crate-open :focus-visible { outline:2px solid #e8cf99; outline-offset:3px; }
+.chest-btn { position:relative; }
+.crate-badge { position:absolute; top:-5px; right:-5px; min-width:18px; border-radius:20px; padding:2px 5px; background:#e5bf6b; color:#1a2028; font-size:10px; }
+@media (max-width:900px) { #crates { padding:12px; } #crates .crates-panel { max-height:calc(100dvh - 24px); } .crates-header { padding:16px 22px; } .crates-header h2 { font-size:25px; } .crates-scroll { padding:16px 22px 24px; } .crate-items { grid-template-columns:repeat(3,minmax(0,1fr)); } .crate-card > .crate-art { height:115px; } }
+@media (max-width:600px) { .crate-row { gap:7px; } #crates .crate-card { padding:10px 7px; } .crate-card > .crate-art { height:80px; } .crate-card-note { display:none; } .crate-card h3 { font-size:18px; margin-bottom:12px; } .crate-edition { font-size:6px; letter-spacing:0; } .crate-items { grid-template-columns:repeat(2,minmax(0,1fr)); } .crate-owned { margin-left:0; } .crates-scroll { padding:15px; } }
+@media (max-height:460px) { .crates-header { padding:10px 22px; } .crates-header h2 { font-size:23px; margin-top:4px; } .crate-open-box { padding:16px 24px; } .crate-stage { min-height:130px; } .crate-reveal > canvas.big { max-height:85px; } .crate-reveal h3 { font-size:20px; margin-bottom:9px; } .crate-reveal p { margin:8px 0; } #crate-actions { margin-top:10px; } .crate-stage > .crate-art { width:220px; } }
+@media (prefers-reduced-motion:reduce) { .crate-reveal,.crate-opening .chest-lid { animation:none; } #crates .crate-item { transition:none; } }

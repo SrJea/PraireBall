@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="PraireBall">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="crates.css">
 </head>
 <body>
 <div id="app">
@@ -272,24 +273,24 @@
     </div>
   </section>
 
-  <section id="crates" class="screen modal" hidden>
+  <section id="crates" class="screen modal" role="dialog" aria-modal="true" aria-labelledby="crates-title" hidden>
     <div class="panel crates-panel">
-      <h2>Cajas de premio</h2>
-      <p class="crate-how">Se ganan en los torneos (campeón: oro · final: plata · semifinal: bronce), al subir de nivel en la carrera, al acabar la temporada en el top 8, y a veces al ganar partidas rápidas u online. Cada caja trae bolas, taco o tapete exclusivos.</p>
-      <div id="crate-row" class="crate-row"></div>
-      <h3 id="crate-progress" class="set-h"></h3>
-      <div id="crate-items" class="crate-items"></div>
-      <div class="actions"><button id="crates-close" class="primary" type="button">Cerrar</button></div>
+      <header class="crates-header"><div><span class="crate-eyebrow">PRAIREBALL / COLECCIÓN</span><h2 id="crates-title">Un premio. Tu estilo.</h2></div><button id="crates-close" class="crate-close" type="button" aria-label="Cerrar cajas">×</button></header>
+      <div class="crates-scroll">
+        <div class="crate-section-head"><h3>Tus cajas</h3><span id="crate-total"></span></div>
+        <div id="crate-row" class="crate-row"></div>
+        <details class="crate-how"><summary>Cómo conseguir cajas</summary><p>Carrera: oro al ganar, plata en la final y bronce en semifinales. En Torneos: plata al ganar en fácil o normal, oro en difícil o leyenda y bronce al ser finalista. También se ganan al subir de nivel, al acabar la temporada entre los ocho primeros y en algunas victorias rápidas. Cada victoria online da bronce.</p><p>Cada caja contiene una pieza nueva hasta completar la colección. Los premios mezclan todas las colecciones.</p></details>
+        <div class="crate-collection-head"><div><span class="crate-eyebrow">ELIGE TU PRÓXIMA PIEZA</span><h3>La colección</h3></div><div><span id="crate-progress"></span><progress id="crate-meter" aria-label="Progreso de la colección" max="37" value="0"></progress></div></div>
+        <div class="crate-toolbar"><div id="crate-filters" role="group" aria-label="Tipo de premio"></div><select id="crate-family" aria-label="Colección"><option value="all">Todas las colecciones</option></select><label class="crate-owned"><input id="crate-owned" type="checkbox"> Solo conseguidos</label></div>
+        <div id="crate-items" class="crate-items"></div><p id="crate-empty" hidden>No hay piezas con estos filtros todavía.</p>
+        <p class="crate-footnote">21 tacos temáticos · 7 colecciones · 3 ediciones por colección. Diseños de fans creados para el juego.</p>
+      </div>
     </div>
   </section>
-
-  <section id="crate-open" class="screen modal" hidden>
-    <div class="crate-open-box">
-      <div id="crate-stage" class="crate-stage"></div>
-      <div id="crate-actions" class="actions" hidden>
-        <button id="crate-equip" class="primary" type="button">Equipar</button>
-        <button id="crate-ok" class="secondary" type="button">Seguir</button>
-      </div>
+  <section id="crate-open" class="screen modal" role="dialog" aria-modal="true" aria-labelledby="crate-result-title" hidden>
+    <div class="crate-open-box"><h2 id="crate-result-title">Tu premio</h2><div id="crate-stage" class="crate-stage" aria-live="polite"></div>
+      <button id="crate-skip" type="button" hidden>Ver premio</button>
+      <div id="crate-actions" class="actions" hidden><button id="crate-equip" class="primary" type="button">Equipar</button><button id="crate-ok" class="secondary" type="button">Seguir</button></div>
     </div>
   </section>
 
