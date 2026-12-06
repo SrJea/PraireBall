@@ -24,6 +24,34 @@ export const SPEC_SNOOKER12 = {
   sidePocketWidth: 0.1016, sidePocketAngle: 0, sidePocketDepth: 0.95 * 25.4 / 1000,
   sidePocketRadius: 1.68 * 25.4 / 1000, sideJawRadius: 2.5 * 25.4 / 1000,
 };
+// Sinuca brasileña: mesa de 2,84 × 1,42 m con troneras más estrechas que las del snooker
+// (no hay medida oficial publicada de la boca; ajustado para que sea exigente).
+export const SPEC_SINUCA = {
+  style: 'snooker', length: 2.84, width: 1.42,
+  cushionWidth: 1.4 * 25.4 / 1000, cushionHeight: 0.028,
+  cornerPocketWidth: 0.07, cornerPocketAngle: 0, cornerPocketDepth: 0.034,
+  cornerPocketRadius: 0.05, cornerJawRadius: 0.03,
+  sidePocketWidth: 0.066, sidePocketAngle: 0, sidePocketDepth: 0.022,
+  sidePocketRadius: 0.035, sideJawRadius: 0.02,
+};
+// Sinuquinha: mesa de bar pequeña con troneras muy ajustadas (bolas de 52 mm).
+export const SPEC_BAR = {
+  style: 'pool', length: 1.96, width: 0.98,
+  cushionWidth: 1.6 * 25.4 / 1000, cushionHeight: 0.036,
+  cornerPocketWidth: 0.068, cornerPocketAngle: 0, cornerPocketDepth: 0.03,
+  cornerPocketRadius: 0.04, cornerJawRadius: 0.025,
+  sidePocketWidth: 0.064, sidePocketAngle: 0, sidePocketDepth: 0.02,
+  sidePocketRadius: 0.032, sideJawRadius: 0.02,
+};
+// Pirámide rusa: mesa de 12 pies; las troneras apenas son más anchas que la bola (68 mm).
+export const SPEC_PYRAMID = {
+  style: 'pool', length: 3.55, width: 1.775,
+  cushionWidth: 1.9 * 25.4 / 1000, cushionHeight: 0.046,
+  cornerPocketWidth: 0.076, cornerPocketAngle: 0, cornerPocketDepth: 0.04,
+  cornerPocketRadius: 0.045, cornerJawRadius: 0.03,
+  sidePocketWidth: 0.076, sidePocketAngle: 0, sidePocketDepth: 0.03,
+  sidePocketRadius: 0.04, sideJawRadius: 0.02,
+};
 export const SPEC_HEYBALL = {
   style: 'pool', length: 2.54, width: 1.27,
   cushionWidth: 1.75 * 25.4 / 1000, cushionHeight: 0.64 * 2 * 0.028575,

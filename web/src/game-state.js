@@ -1,13 +1,14 @@
 // Estado de una partida (portado de GameState.swift).
 import { v2, vdist, vnorm, vsub, v2angle } from './vector.js';
-import { isOnTable, cueBall, SNOOKER_COLOURS, isRed, snookerColour } from './ball.js';
+import { isOnTable, cueBall, makeBall, SNOOKER_COLOURS, isRed, snookerColour } from './ball.js';
 import {
-  SPEC_POOL9, SPEC_SNOOKER12, SPEC_HEYBALL, makeTableGeometry, makeMarkings,
+  SPEC_POOL9, SPEC_SNOOKER12, SPEC_HEYBALL, SPEC_SINUCA, SPEC_BAR, SPEC_PYRAMID, makeTableGeometry, makeMarkings,
 } from './table.js';
-import { BALL_POOL, BALL_SNOOKER, CUE_POOL, CUE_SNOOKER } from './physics-params.js';
+import { BALL_POOL, BALL_SNOOKER, CUE_POOL, CUE_SNOOKER, BALL_BAR, BALL_PYRAMID, CUE_PYRAMID } from './physics-params.js';
 import * as Racks from './racks.js';
 import { snookerMethods } from './snooker-rules.js';
 import { poolMethods } from './pool-rules.js';
+import { extraMethods, SINUCA_FOUL, POINTS8_FOUL, SINUQUINHA_RULES } from './extra-rules.js';
 
 export const MODES = {
   snooker15: { id: 'snooker15', title: 'Snooker 15 rojas', subtitle: 'Mesa de 12 pies, reglas WPBSA', isSnooker: true, spec: SPEC_SNOOKER12 },
@@ -15,10 +16,17 @@ export const MODES = {
   eightBall: { id: 'eightBall', title: '8 Bolas clásico', subtitle: 'Lisas y rayadas, cantar tronera de la 8', isSnooker: false, spec: SPEC_POOL9 },
   nineBall: { id: 'nineBall', title: '9 Bolas', subtitle: 'Toca siempre la bola más baja', isSnooker: false, spec: SPEC_POOL9 },
   heyball: { id: 'heyball', title: 'Heyball', subtitle: '8 bolas chino, troneras estrechas', isSnooker: false, spec: SPEC_HEYBALL },
+  points8: { id: 'points8', title: 'Bola 8 a puntos', subtitle: 'Cada bola vale su número', isSnooker: false, scored: true, spec: SPEC_POOL9 },
+  sinuca: { id: 'sinuca', title: 'Sinuca brasileña', subtitle: 'Bola de la vez y castigo de 7', isSnooker: true, scored: true, spec: SPEC_SINUCA },
+  sinuquinha: { id: 'sinuquinha', title: 'Sinuquinha', subtitle: 'Bola 8 de bar: sin bola en mano', isSnooker: false, spec: SPEC_BAR, ball: BALL_BAR, fixedRules: SINUQUINHA_RULES },
+  bolinho: { id: 'bolinho', title: 'Bolinho', subtitle: '3 bolas: gana quien mete la última', isSnooker: false, spec: SPEC_BAR, ball: BALL_BAR, fixedRules: SINUQUINHA_RULES },
+  pyramid: { id: 'pyramid', title: 'Pirámide rusa', subtitle: 'Bolas blancas, tira con cualquiera', isSnooker: false, scored: true, spec: SPEC_PYRAMID, ball: BALL_PYRAMID, cue: CUE_PYRAMID },
 };
+/** Modos de snooker con las reglas WPBSA (rojas y colores). */
+export const isWPBSA = (mode) => mode === 'snooker15' || mode === 'snooker6';
 export const MODE_IDS = Object.keys(MODES);
-export const modePhysics = (mode) => (MODES[mode].isSnooker ? BALL_SNOOKER : BALL_POOL);
-export const modeCue = (mode) => (MODES[mode].isSnooker ? CUE_SNOOKER : CUE_POOL);
+export const modePhysics = (mode) => MODES[mode].ball || (MODES[mode].isSnooker ? BALL_SNOOKER : BALL_POOL);
+export const modeCue = (mode) => MODES[mode].cue || (MODES[mode].isSnooker ? CUE_SNOOKER : CUE_POOL);
 
 const tableCache = new Map();
 const markCache = new Map();
@@ -57,7 +65,7 @@ export const makePlayer = (name, isCPU = false) => ({
 export class GameState {
   constructor(mode, players, seed = Math.floor(Math.random() * 2 ** 31) + 1, rules = null) {
     this.mode = mode;
-    this.rules = { ...DEFAULT_RULES, ...(rules || {}) };
+    this.rules = { ...DEFAULT_RULES, ...(MODES[mode].fixedRules || rules || {}) };
     this.players = players;
     this.rackSeed = seed;
     this.balls = [];
@@ -74,6 +82,7 @@ export class GameState {
     this.freeBall = false;
     this.currentBreak = 0;
     this.respottedBlack = false;
+    this.sinucaState = 'start';
     this.lastReport = null;
     this.rack();
   }
@@ -84,6 +93,8 @@ export class GameState {
   clone() { return GameState.restore(this); }
 
   get isSnooker() { return MODES[this.mode].isSnooker; }
+  /** El marcador es por puntos (snooker, sinuca, bola 8 a puntos). */
+  get isScored() { return MODES[this.mode].isSnooker || !!MODES[this.mode].scored; }
   get table() { return tableFor(this.mode); }
   get markings() { return markingsFor(this.mode); }
   get physics() { return modePhysics(this.mode); }
@@ -97,12 +108,15 @@ export class GameState {
       case 'snooker15': list = Racks.snooker(m, R, 15); break;
       case 'snooker6': list = Racks.snooker(m, R, 6); break;
       case 'nineBall': list = Racks.nineBall(m, R, this.rackSeed); break;
+      case 'sinuca': list = Racks.sinuca(m, R, this.table.spec.width); break;
+      case 'bolinho': list = Racks.bolinho(m, R); break;
+      case 'pyramid': list = Racks.pyramid(m, R); break;
       default: list = Racks.eightBall(m, R, this.rackSeed);
     }
     const cueStart = this.isSnooker
       ? v2(m.baulkLineX - m.dRadius * 0.5, m.dRadius * 0.4)
       : v2(m.headStringX - 0.1, 0);
-    list.push(cueBall(cueStart));
+    list.push(this.mode === 'pyramid' ? makeBall(0, { t: 'pyrcue' }, cueStart) : cueBall(cueStart));
     this.balls = list.sort((a, b) => a.id - b.id);
     this.isBreakShot = true;
     this.ballInHand = this.isSnooker ? 'inD' : 'behindHeadString';
@@ -111,13 +125,14 @@ export class GameState {
     this.freeBall = false;
     this.currentBreak = 0;
     this.respottedBlack = false;
+    this.sinucaState = 'start';
     this.frameOver = false;
     this.winner = null;
     this.pendingDecision = { kind: 'none', freeBallAvailable: false };
     for (const p of this.players) {
       p.group = null;
       p.consecutiveFouls = 0;
-      if (this.isSnooker) p.score = 0;
+      if (this.isScored) p.score = 0;
     }
   }
 
@@ -165,6 +180,12 @@ export class GameState {
         const ids = this.objectBallsOnTable.map((b) => b.id);
         return ids.length ? [Math.min(...ids)] : [];
       }
+      case 'sinuca': {
+        const on = this.sinucaOnBall();
+        if (this.sinucaState === 'mustOn') return on != null ? [on] : [];
+        return this.objectBallsOnTable.map((b) => b.id).sort((a, b) => a - b);
+      }
+      case 'points8': case 'bolinho': case 'pyramid': return this.objectBallsOnTable.map((b) => b.id);
       default: {
         const ids = this.objectBallsOnTable.map((b) => b.id);
         if (this.isBreakShot) return ids;
@@ -177,7 +198,7 @@ export class GameState {
   }
 
   get isShootingEight() {
-    if (!(this.mode === 'eightBall' || this.mode === 'heyball') || this.tableOpen || this.isBreakShot) return false;
+    if (!(this.mode === 'eightBall' || this.mode === 'heyball' || this.mode === 'sinuquinha') || this.tableOpen || this.isBreakShot) return false;
     const g = this.players[this.current].group;
     if (!g) return false;
     return !this.objectBallsOnTable.some((b) => groupContains(g, b.id));
@@ -209,6 +230,11 @@ export class GameState {
     switch (this.mode) {
       case 'snooker15': case 'snooker6': report = this.applySnooker(result); break;
       case 'nineBall': report = this.applyNineBall(result, before); break;
+      case 'sinuca': report = this.applySinuca(result, before); break;
+      case 'points8': report = this.applyPoints8(result, before); break;
+      case 'sinuquinha': report = this.applySinuquinha(result, calledPocket, before); break;
+      case 'bolinho': report = this.applyBolinho(result, before); break;
+      case 'pyramid': report = this.applyPyramid(result, before); break;
       default: report = this.applyEightBall(result, calledPocket, before);
     }
     report.pottedIDs = result.pocketedIDs;
@@ -226,7 +252,19 @@ export class GameState {
   applyTimeFoul() {
     const rep = { foul: true, foulReason: 'Tiempo agotado', foulPoints: 0, messages: [], turnContinues: false, pointsScored: 0, pottedIDs: [], frameOver: false, winner: null };
     const me = this.current, opp = 1 - me;
-    if (this.isSnooker) {
+    if (this.mode === 'sinuca') {
+      this._sinucaFoul(rep, 'tiempo agotado', []);
+    } else if (this.mode === 'points8') {
+      this.players[opp].score += POINTS8_FOUL;
+      rep.foulPoints = POINTS8_FOUL;
+      this._endBreak();
+      this._foulPool(rep, `Tiempo agotado (+${POINTS8_FOUL} para el rival)`, 'anywhere');
+    } else if (this.mode === 'pyramid') {
+      this._pyramidPenalty(rep, 'tiempo agotado', [], false);
+    } else if (this.mode === 'bolinho') {
+      rep.messages.push(`Tiempo agotado. Turno de ${this.players[opp].name}`);
+      this.switchTurn();
+    } else if (this.isSnooker) {
       const ph = this.snookerPhase;
       const pts = ph.kind === 'clearance' ? Math.max(4, ph.colour) : 4;
       rep.foulPoints = pts;
@@ -241,6 +279,7 @@ export class GameState {
       this.pendingDecision = { kind: 'snookerFoul', freeBallAvailable: false };
     } else {
       this._foulPool(rep, 'Tiempo agotado', 'anywhere');
+      if (this.mode === 'sinuquinha') this._sinuquinhaPenalty(rep);
       if (this.mode === 'nineBall' && this.ruleset.threeFouls && this.players[me].consecutiveFouls >= 3) {
         rep.frameOver = true; rep.winner = opp;
         rep.messages.push(`${this.players[me].name} hace tres faltas seguidas y pierde`);
@@ -274,5 +313,5 @@ export class GameState {
 
   switchTurn() { this.current = 1 - this.current; }
 }
-Object.assign(GameState.prototype, snookerMethods, poolMethods);
+Object.assign(GameState.prototype, snookerMethods, poolMethods, extraMethods);
 export { SNOOKER_COLOURS, vnorm, vsub, v2angle };

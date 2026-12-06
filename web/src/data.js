@@ -36,6 +36,7 @@ export function resolveSkin(id) {
 
 export function rosterFor(mode) {
   const ok = mode === 'snooker15' || mode === 'snooker6' ? ['snooker', 'all']
+    : mode === 'sinuca' || mode === 'pyramid' ? ['snooker', 'pool', 'all']
     : mode === 'heyball' ? ['heyball', 'pool', 'all'] : ['pool', 'all'];
   return data.roster.filter((p) => ok.includes(p.discipline));
 }

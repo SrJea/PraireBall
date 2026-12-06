@@ -1,6 +1,6 @@
 // Colocación de bolas (portado de Racks.swift).
 import { v2 } from './vector.js';
-import { poolBall, redBall, colourBall, SNOOKER_COLOURS, YELLOW, GREEN, BROWN, BLUE, PINK, BLACK } from './ball.js';
+import { makeBall, poolBall, redBall, colourBall, SNOOKER_COLOURS, YELLOW, GREEN, BROWN, BLUE, PINK, BLACK } from './ball.js';
 
 /** PRNG determinista (mulberry32). */
 export function makeRNG(seed) {
@@ -86,3 +86,22 @@ export function snooker(m, R, reds) {
   return balls;
 }
 export { BLACK };
+
+/** Sinuca brasileña: colores en sus marcas y la roja en el campo superior, entre la rosa y la banda. */
+export function sinuca(m, R, width) {
+  const balls = [redBall(0, v2(m.pinkSpot.x, width / 4))];
+  for (const c of SNOOKER_COLOURS) balls.push(colourBall(c, spotFor(c, m)));
+  return balls;
+}
+
+/** Bolinho: la 1 delante y la 2 y la 3 detrás, en el punto de pie. */
+export function bolinho(m, R) {
+  const pos = triangle(m.footSpot, 2, R).flat();
+  return [poolBall(1, pos[0]), poolBall(2, pos[1]), poolBall(3, pos[2])];
+}
+
+/** Pirámide rusa: 15 bolas blancas numeradas en triángulo (la roja es la bola de tiro). */
+export function pyramid(m, R) {
+  const pos = triangle(m.footSpot, 5, R).flat();
+  return pos.map((p, i) => makeBall(i + 1, { t: 'pyr', n: i + 1 }, p));
+}

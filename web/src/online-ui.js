@@ -5,7 +5,7 @@ import { seg, loadMenuState, renderRules } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'praireball.online.v1';
-const MODE_IDS = ['eightBall', 'nineBall', 'heyball', 'snooker6', 'snooker15'];
+const MODE_IDS = ['eightBall', 'nineBall', 'heyball', 'points8', 'sinuquinha', 'bolinho', 'sinuca', 'pyramid', 'snooker6', 'snooker15'];
 let hooks = null;
 let st = null;
 
@@ -76,7 +76,7 @@ async function hostRoom() {
   try {
     const code = await Net.host(() => {
       status('Rival conectado. Empezando…');
-      hooks.onHostReady(st.mode, myName(), MODES[st.mode].isSnooker ? null : st.rules);
+      hooks.onHostReady(st.mode, myName(), MODES[st.mode].isSnooker || MODES[st.mode].fixedRules || st.mode === 'pyramid' ? null : st.rules);
     });
     $('ol-code-val').textContent = code;
     $('ol-code').hidden = false;

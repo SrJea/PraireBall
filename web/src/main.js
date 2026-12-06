@@ -1,6 +1,6 @@
 // Controlador del juego: estados, entrada, reproducción de tiros, CPU y bucle de dibujo.
 import { v2, vsub, vadd, vscale, vangle, vdist, vnorm, clamp, v2angle } from './vector.js';
-import { GameState, makePlayer, MODES, modePhysics } from './game-state.js';
+import { GameState, makePlayer, MODES, modePhysics, isWPBSA } from './game-state.js';
 import { Simulator, SimulationResult } from './engine.js';
 import { defaultOptions } from './physics-params.js';
 import * as AimGuide from './aim-guide.js';
@@ -202,6 +202,16 @@ function turnHint() {
     case 'inD': return 'Coloca la blanca dentro de la D';
     default: {
       if (gs.freeBall) return 'Bola libre: puedes tocar cualquier bola';
+      if (gs.mode === 'sinuca') {
+        const on = gs.ball(gs.sinucaOnBall());
+        const n = on ? (on.id > 100 ? 'roja' : COLOUR_NAMES[on.id].toLowerCase()) : '';
+        if (gs.sinucaState === 'mustOn') return `Ahora toca la bola de la vez: la ${n}`;
+        if (gs.sinucaState === 'free') return 'Tiro libre: cualquier bola sin castigo';
+        return `Bola de la vez: la ${n}. Otra bola: castigo de 7 si no entra`;
+      }
+      if (gs.mode === 'points8') return 'Cada bola suma su número';
+      if (gs.mode === 'pyramid') return 'Doble toque en una bola para tirar con ella';
+      if (gs.mode === 'bolinho') return 'Vale cualquier bola: gana quien mete la última';
       if (!gs.isSnooker) return '';
       const ph = gs.snookerPhase;
       if (ph.kind === 'colour') return 'Toca un color (el que elijas)';
@@ -220,7 +230,7 @@ function showGameOver() {
   if (app.cpu && (gs.winner ?? 0) === 0) Crates.quickWin();
   const l = gs.lastReport;
   const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
-    + (gs.isSnooker ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
+    + (gs.isScored ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
     + `Partidas ganadas: ${gs.players[0].name} ${gs.players[0].framesWon} - ${gs.players[1].framesWon} ${gs.players[1].name}`;
   UI.dialog(`${w.name} gana`, text, [
     { label: 'Otra partida', primary: true, onClick: () => { gs.nextFrame(); app.lastPlayer = -1; beginTurn(); } },
@@ -233,7 +243,7 @@ function onlineGameOver(gs) {
   if ((gs.winner ?? 0) === app.net.me) Crates.quickWin({ online: true });
   const l = gs.lastReport;
   const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
-    + (gs.isSnooker ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
+    + (gs.isScored ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
     + `Partidas: ${gs.players[0].name} ${gs.players[0].framesWon} - ${gs.players[1].framesWon} ${gs.players[1].name}`;
   if (app.net.me === 0) {
     UI.dialog(`${w.name} gana`, text, [
@@ -332,7 +342,7 @@ function commentary(gs, report, res, shooter, prevBreak) {
     if (cross(100)) { UI.toast(`¡Tacada centenaria de ${me.name}!`); Sound.soundApplause(1); }
     else if (cross(50)) { UI.toast(`¡Tacada de ${br}!`); Sound.soundApplause(0.6); }
     else if (cross(30)) Sound.soundApplause(0.3);
-    if (!pots.length && report.turnContinues === false && gs.current !== shooter && gs.isSnookered && gs.isSnookered()) {
+    if (!pots.length && report.turnContinues === false && gs.current !== shooter && isWPBSA(gs.mode) && gs.isSnookered()) {
       UI.toast('¡Snooker!'); Sound.soundApplause(0.4);
     }
   }
@@ -342,7 +352,7 @@ function commentary(gs, report, res, shooter, prevBreak) {
 // ---------- Snooker: qué bola toca ----------
 const COLOUR_NAMES = { 2: 'Amarilla', 3: 'Verde', 4: 'Marrón', 5: 'Azul', 6: 'Rosa', 7: 'Negra' };
 function announceSnookerPhase(gs) {
-  if (!gs.isSnooker) { app.phaseKey = ''; return; }
+  if (!isWPBSA(gs.mode)) { app.phaseKey = ''; return; }
   const ph = gs.snookerPhase;
   const key = ph.kind === 'clearance' ? 'c' + ph.colour : ph.kind;
   if (key === app.phaseKey) return;
@@ -357,6 +367,7 @@ function announceSnookerPhase(gs) {
 /** Bolas en juego resaltadas en snooker (fase de colores, color tras roja o bola libre). */
 function highlightedTargets(gs) {
   if (!gs.isSnooker || app.phase !== 'aim') return null;
+  if (gs.mode === 'sinuca') return new Set([gs.sinucaOnBall()]);
   const ph = gs.snookerPhase;
   if (ph.kind === 'red' && !gs.freeBall) return null;
   return new Set(gs.legalTargets);
@@ -428,6 +439,7 @@ function startCPU() {
 
 function beginCPUAnim(plan, prof) {
   const gs = app.gs;
+  if (plan.striker) { gs.selectStriker(plan.striker); app.guideKey = ''; }
   if (plan.cuePos) {
     const i = gs.cueIndex;
     gs.balls[i] = { ...gs.balls[i], pos: plan.cuePos };
@@ -567,8 +579,8 @@ function stepPlayback(dtReal) {
           Sound.soundChime(pb.pots + app.potStreak);
           const col = app.gs.isSnooker ? (BALL_FX_COLOR[snookerValue(b) || 1]) : '#ffd75e';
           burst(pk.center, col, 18, 0.7);
-          if (app.gs.isSnooker) {
-            const v = snookerValue(b);
+          if (app.gs.isScored) {
+            const v = app.gs.isSnooker ? snookerValue(b) : app.gs.mode === 'pyramid' ? 1 : b.id;
             if (v) floatText(pk.center, '+' + v, col, 26);
           }
         } else {
@@ -644,6 +656,11 @@ function onNetMessage(msg) {
       if (app.phase !== 'remote') return;
       Object.assign(app.aim, { angle: msg.a, power: msg.p, side: msg.s, vertical: msg.v, elevation: msg.e });
       if (msg.cue && gs.ballInHand !== 'none') { const i = gs.cueIndex; gs.balls[i] = { ...gs.balls[i], pos: msg.cue }; }
+      break;
+    case 'striker':
+      if (app.phase !== 'remote') return;
+      gs.selectStriker(msg.id);
+      app.guideKey = '';
       break;
     case 'shot': {
       if (app.phase === 'waitSync') adoptSync();
@@ -883,6 +900,10 @@ function clampToZone(p) {
   }
   return q;
 }
+function defaultAimFromStriker() {
+  app.aim.angle = defaultAim();
+  updateWheelUI();
+}
 function setAimToward(w) {
   const cue = app.gs.cueBall.pos;
   if (vdist(w, cue) < app.gs.R * 1.2) return;
@@ -908,6 +929,20 @@ canvas.addEventListener('pointerdown', (e) => {
       if (app.calledPocket == null) { app.calledPocket = best.id; UI.toast('Cantada: ' + POCKET_NAMES[best.id] + '. Ya no se puede cambiar'); UI.hint(turnHint()); return; }
       if (best.id !== app.calledPocket) { UI.toast('Ya has cantado ' + POCKET_NAMES[app.calledPocket], true); return; }
     }
+  }
+  // Pirámide: doble toque en una bola para tirar con ella.
+  if (gs.mode === 'pyramid' && gs.ballInHand === 'none') {
+    const hit = gs.objectBallsOnTable.find((b) => vdist(b.pos, w) < Math.max(1.4 * gs.R, 18 / renderer.s));
+    const now = performance.now();
+    if (hit && app.lastTap && app.lastTap.id === hit.id && now - app.lastTap.t < 450) {
+      app.lastTap = null;
+      gs.selectStriker(hit.id);
+      netSend({ t: 'striker', id: hit.id });
+      app.guideKey = '';
+      defaultAimFromStriker();
+      return;
+    }
+    app.lastTap = hit ? { id: hit.id, t: now } : null;
   }
   canvas.setPointerCapture(e.pointerId);
   const cue = gs.cueBall;

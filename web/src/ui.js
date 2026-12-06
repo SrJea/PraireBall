@@ -67,6 +67,11 @@ export function initMenu(onPlay, onSettings, onBack) {
     eightBall: ['#f2c400', '#111', '#c8102e', '#1d4fd1'],
     nineBall: ['#f2c400', '#1d4fd1', '#e8661e', '#f2c400'],
     heyball: ['#7a2ab8', '#111', '#0f8a3f', '#e8661e'],
+    points8: ['#e8661e', '#0f8a3f', '#7a2ab8', '#111'],
+    sinuca: ['#c8102e', '#f2d21b', '#0f8a3f', '#111'],
+    sinuquinha: ['#f2c400', '#c8102e', '#111', '#1d4fd1'],
+    bolinho: ['#f2c400', '#1d4fd1', '#c8102e'],
+    pyramid: ['#c4161c', '#f4eedc', '#f4eedc', '#f4eedc'],
   };
   const st = loadMenuState();
   const save = () => { try { localStorage.setItem(MKEY, JSON.stringify(st)); } catch { /* */ } };
@@ -147,7 +152,7 @@ export function initMenu(onPlay, onSettings, onBack) {
       mode: st.mode,
       names: [(st.name0 || 'Jugador 1').trim() || 'Jugador 1', profile ? profile.name : ((st.name1 || 'Jugador 2').trim() || 'Jugador 2')],
       cpu: profile,
-      rules: st.opp === 'human' && !MODES[st.mode].isSnooker ? st.rules : null,
+      rules: st.opp === 'human' && !MODES[st.mode].isSnooker && !MODES[st.mode].fixedRules && st.mode !== 'pyramid' ? st.rules : null,
     });
   };
   return { rerender: renderOpp };
@@ -172,6 +177,8 @@ function openCredits() {
   const ml = el('p', 'cred', 'Licencia de contenido de Pixabay. ');
   ml.appendChild(link(MUSIC_SOURCE, 'Ver en Pixabay'));
   box.appendChild(ml);
+  box.appendChild(el('h3', '', 'Tipografías'));
+  box.appendChild(el('p', 'cred', 'Lilita One (Juan Montoreano) y Nunito (The Nunito Project Authors), licencia SIL Open Font License 1.1.'));
   box.appendChild(el('h3', '', 'Jugadores de la CPU'));
   box.appendChild(el('p', 'cred', data.disclaimer));
   $('credits').hidden = false;
@@ -204,6 +211,9 @@ function toggle(container, value, onPick) {
  */
 export function renderRules(box, mode, get, set) {
   box.textContent = '';
+  if (MODES[mode].fixedRules) { box.appendChild(el('p', 'rules-note', mode === 'bolinho' ? 'Bolinho: vale cualquier bola, sin bola en mano, gana quien mete la última.' : 'Sinuquinha: sin bola en mano; tras una falta el rival retira su bola más baja.')); return; }
+  if (mode === 'pyramid') { box.appendChild(el('p', 'rules-note', 'Pirámide libre: tira con cualquier bola, 1 punto por bola, gana quien llega a 8. Falta: +1 para el rival.')); return; }
+  if (mode === 'sinuca') { box.appendChild(el('p', 'rules-note', 'La sinuca se juega con las reglas de la CBBS: bola de la vez, castigo de 7 y bola en mano en la D.')); return; }
   if (MODES[mode].isSnooker) { box.appendChild(el('p', 'rules-note', 'El snooker se juega siempre con reglas oficiales.')); return; }
   const cur = { ...DEFAULT_RULES, ...(get() || {}) };
   const same = (a, b) => Object.keys(DEFAULT_RULES).every((k) => a[k] === b[k]);
@@ -238,10 +248,10 @@ export function renderRules(box, mode, get, set) {
   const sg = (k, opts) => (c) => { c.className = 'seg'; seg(c, opts, cur[k], (v) => put(k, v)); };
   if (mode === 'eightBall') row('Cantar la tronera de la 8', null, sw('callPocket'));
   row('Tras una falta', null, sg('foulBallInHand', [['anywhere', 'Bola en mano'], ['kitchen', 'Detrás de la línea'], ['none', 'Solo turno']]));
-  row('Falta por bola equivocada', mode === 'nineBall' ? 'Tocar primero otra que no sea la más baja' : 'Tocar primero una bola del rival', sw('wrongBallFoul'));
+  if (mode !== 'points8') row('Falta por bola equivocada', mode === 'nineBall' ? 'Tocar primero otra que no sea la más baja' : 'Tocar primero una bola del rival', sw('wrongBallFoul'));
   row('Falta si nadie toca banda', 'Tras el contacto, sin meter bola', sw('railFoul'));
   row('Saque con 4 bolas a banda', null, sw('breakFour'));
-  if (mode !== 'nineBall') row('La 8 en el saque', null, sg('eightOnBreak', [['respot', 'Se recoloca'], ['win', 'Gana'], ['lose', 'Pierde']]));
+  if (mode === 'points8') { /* sin regla de la 8 ni tres faltas */ } else if (mode !== 'nineBall') row('La 8 en el saque', null, sg('eightOnBreak', [['respot', 'Se recoloca'], ['win', 'Gana'], ['lose', 'Pierde']]));
   else row('Tres faltas seguidas pierden', null, sw('threeFouls'));
 }
 
@@ -500,7 +510,7 @@ function miniBall(mode, b, next) {
 
 export function updateHUD(gs) {
   $('hud').hidden = false;
-  const isS = gs.isSnooker;
+  const isS = gs.isScored;
   for (let i = 0; i < 2; i++) {
     const p = gs.players[i];
     const c = $('p' + i);
@@ -509,10 +519,10 @@ export function updateHUD(gs) {
     c.appendChild(el('div', 'nm', p.name + (p.isCPU ? '' : '')));
     if (isS) {
       c.appendChild(el('div', 'sc', String(p.score)));
-      c.appendChild(el('div', 'sub', `Frames: ${p.framesWon} · Mejor tacada: ${p.highestBreak}`));
+      c.appendChild(el('div', 'sub', `${gs.isSnooker ? 'Frames' : 'Partidas'}: ${p.framesWon} · Mejor tacada: ${p.highestBreak}`));
     } else {
       c.appendChild(el('div', 'sc', String(p.framesWon)));
-      if (gs.mode !== 'nineBall') {
+      if (gs.mode !== 'nineBall' && gs.mode !== 'bolinho') {
         const row = el('div', 'balls');
         if (p.group) {
           for (const b of gs.objectBallsOnTable.filter((b) => groupContains(p.group, b.id))) row.appendChild(miniBall(gs.mode, b));
@@ -530,7 +540,20 @@ export function updateHUD(gs) {
   mid.textContent = '';
   const cur = gs.players[gs.current];
   const line = (html) => { const d = el('div'); d.append(...html); mid.appendChild(d); };
-  if (isS) {
+  if (gs.mode === 'sinuca') {
+    const on = gs.ball(gs.sinucaOnBall());
+    const row = el('div', 'balls');
+    line([document.createTextNode('Turno: '), el('b', '', cur.name), document.createTextNode(gs.sinucaState === 'free' ? ' · tiro libre' : gs.sinucaState === 'mustOn' ? ' · a la bola de la vez' : ' · bola de la vez:')]);
+    if (on) row.appendChild(miniBall(gs.mode, on, true));
+    row.appendChild(el('span', 'sub', ` Tacada ${gs.currentBreak}`));
+    mid.appendChild(row);
+  } else if (gs.mode === 'pyramid') {
+    line([document.createTextNode('Turno: '), el('b', '', cur.name)]);
+    line([document.createTextNode(`A 8 bolas · Tacada ${gs.currentBreak}`)]);
+  } else if (gs.mode === 'points8') {
+    line([document.createTextNode('Turno: '), el('b', '', cur.name)]);
+    line([document.createTextNode(`Tacada ${gs.currentBreak} · Quedan ${gs.points8Remaining()} pts`)]);
+  } else if (isS) {
     const on = gs.freeBall ? 'Bola libre'
       : gs.snookerPhase.kind === 'red' ? 'Roja' : gs.snookerPhase.kind === 'colour' ? 'Color'
         : ['', '', 'Amarilla', 'Verde', 'Marrón', 'Azul', 'Rosa', 'Negra'][gs.snookerPhase.colour];
@@ -538,10 +561,10 @@ export function updateHUD(gs) {
     line([document.createTextNode(`Tacada ${gs.currentBreak} · Quedan ${gs.snookerPointsRemaining} pts`)]);
   } else {
     line([document.createTextNode('Turno: '), el('b', '', cur.name)]);
-    if (gs.mode === 'nineBall') {
+    if (gs.mode === 'nineBall' || gs.mode === 'bolinho') {
       const row = el('div', 'balls');
       const low = Math.min(...gs.objectBallsOnTable.map((b) => b.id), 99);
-      for (const b of gs.objectBallsOnTable) row.appendChild(miniBall(gs.mode, b, b.id === low));
+      for (const b of gs.objectBallsOnTable) row.appendChild(miniBall(gs.mode, b, gs.mode === 'nineBall' && b.id === low));
       mid.appendChild(row);
     } else {
       mid.appendChild(el('div', '', gs.tableOpen ? 'Mesa abierta' : gs.isShootingEight ? 'Tira a la 8' : `${cur.group === 'solids' ? 'Lisas' : 'Rayadas'}`));

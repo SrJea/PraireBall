@@ -96,7 +96,7 @@ function evaluate(state, res, me, calledPocket) {
     return s;
   }
   if (rep.turnContinues && g.current === me) {
-    const pts = state.isSnooker ? rep.pointsScored : res.pocketedIDs.filter((i) => i !== 0).length * 3;
+    const pts = state.isScored ? rep.pointsScored : res.pocketedIDs.filter((i) => i !== 0).length * 3;
     // posición: tiros fáciles para la siguiente bola, sin quedarse pegado ni lejísimos
     const d = nearestTargetDist(g);
     s += 500 + pts * 25 + 45 * Math.min(E, 3) + (d > 0.12 && d < 1.2 ? 30 : 0);
@@ -105,13 +105,45 @@ function evaluate(state, res, me, calledPocket) {
     // turno para el rival: cuanto menos le dejemos, mejor
     s -= 90 * E;
     s += 40 * Math.min(nearestTargetDist(g), 2.5);
-    if (state.isSnooker && g.isSnookered()) s += 260;
+    if ((state.mode === 'snooker15' || state.mode === 'snooker6') && g.isSnookered()) s += 260;
     if (!state.isSnooker && g.ballInHand !== 'none') s -= 300;
   }
   return s;
 }
 
+/** Pirámide rusa: se puede tirar con cualquier bola; prueba las más prometedoras. */
 export function chooseShot(state, profileIn = 'media', opts = {}) {
+  if (state.mode !== 'pyramid' || state.ballInHand !== 'none') return chooseShotCore(state, profileIn, opts);
+  const balls = state.balls.filter((b) => isOnTable(b));
+  const pockets = state.table.pockets;
+  // Puntuación barata: bola de tiro cerca de una bola que está bien orientada a una tronera.
+  const rate = (s) => {
+    let best = Infinity;
+    for (const o of balls) {
+      if (o === s) continue;
+      for (const p of pockets) {
+        const a = vsub(o.pos, s.pos), b = vsub(p.center, o.pos);
+        const la = vlen(a), lb = vlen(b);
+        if (vdot(a, b) / (la * lb) < 0.75) continue;
+        best = Math.min(best, la + lb);
+      }
+    }
+    return best;
+  };
+  const cands = balls.map((b) => ({ b, r: rate(b) })).sort((x, y) => x.r - y.r).slice(0, 5).map((c) => c.b.id);
+  if (!cands.includes(0)) cands.push(0);
+  const budget = opts.timeBudgetMs ? { ...opts, timeBudgetMs: opts.timeBudgetMs / cands.length } : opts;
+  let best = null;
+  for (const id of cands) {
+    const st = state.clone();
+    if (id !== 0) st.selectStriker(id);
+    const plan = chooseShotCore(st, profileIn, budget);
+    if (!best || plan.score > best.score) best = { ...plan, striker: id };
+  }
+  return best;
+}
+
+function chooseShotCore(state, profileIn = 'media', opts = {}) {
   const prof = resolveProfile(profileIn);
   const lv = { K: LEVEL_K[prof.level] || 8, sigma: prof.noise };
   const powers = POWERS.map((p) => Math.min(1, p * prof.power));

@@ -45,35 +45,38 @@
   <div id="ff-hint" hidden>Toca para acelerar</div>
 
   <section id="menu" class="screen">
-    <div class="home">
-      <div class="home-hero">
+    <div class="home-top">
+      <div class="home-brand">
         <img class="logo" src="icons/icon-512.png" alt="">
-        <h1>PRAIREBALL</h1>
-        <p class="tag">Billar y snooker con física realista</p>
-        <div class="home-foot">
-          <button id="btn-menu-settings" class="ghost" type="button">Ajustes</button>
-          <button id="btn-credits" class="ghost" type="button">Créditos</button>
-          <button id="btn-crates" class="ghost crate-btn" type="button">🎁 Cajas <span id="crate-badge" class="crate-badge" hidden></span></button>
-        </div>
+        <div><h1>PRAIREBALL</h1><p class="tag">Billar y snooker con física realista</p></div>
       </div>
-      <div class="home-cards">
-        <button id="go-quick" class="hcard hc-quick" type="button">
-          <span class="hc-art"><i style="--c:#f2c400"></i><i style="--c:#1d4fd1"></i><i style="--c:#c8102e"></i><i style="--c:#111"></i></span>
-          <span class="hc-txt"><b>Partida rápida</b><span>Elige modo y rival, y a jugar</span></span><span class="hc-go">›</span>
-        </button>
-        <button id="btn-career" class="hcard hc-career" type="button">
-          <span class="hc-art hc-avatar" id="hc-career-av"></span>
-          <span class="hc-txt"><b>Carrera</b><span id="hc-career-sub">Crea tu jugador y llega a número uno</span></span><span class="hc-go">›</span>
-        </button>
-        <button id="go-arcade" class="hcard hc-arcade" type="button">
-          <span class="hc-art hc-cup">🏆</span>
-          <span class="hc-txt"><b>Torneos</b><span id="hc-arcade-sub">Juega cualquier torneo del circuito</span></span><span class="hc-go">›</span>
-        </button>
-        <button id="go-online" class="hcard hc-online" type="button">
-          <span class="hc-art hc-cup">🌐</span>
-          <span class="hc-txt"><b>Online</b><span>Juega contra un amigo con un código de sala</span></span><span class="hc-go">›</span>
-        </button>
+      <div class="home-actions">
+        <button id="btn-crates" class="chest-btn crate-btn" type="button"><span class="chest">🎁</span><span>Cajas</span><span id="crate-badge" class="crate-badge" hidden></span></button>
+        <button id="btn-menu-settings" class="icon-btn" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.7 7.7 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></button>
+        <button id="btn-credits" class="icon-btn" type="button" aria-label="Créditos" title="Créditos"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"/></svg></button>
       </div>
+    </div>
+    <div class="home-tiles">
+      <button id="go-quick" class="hcard hc-quick" type="button">
+        <span class="hc-art"><i style="--c:#f2c400"></i><i style="--c:#1d4fd1"></i><i style="--c:#c8102e"></i><i style="--c:#111"></i></span>
+        <span class="hc-txt"><b>Partida rápida</b><span>Elige modo y rival, y a jugar</span></span>
+        <span class="hc-play">JUGAR</span>
+      </button>
+      <button id="btn-career" class="hcard hc-career" type="button">
+        <span class="hc-art hc-avatar" id="hc-career-av"></span>
+        <span class="hc-txt"><b>Carrera</b><span id="hc-career-sub">Crea tu jugador y llega a número uno</span></span>
+        <span class="hc-play">ENTRAR</span>
+      </button>
+      <button id="go-arcade" class="hcard hc-arcade" type="button">
+        <span class="hc-art hc-cup">🏆</span>
+        <span class="hc-txt"><b>Torneos</b><span id="hc-arcade-sub">Juega cualquier torneo del circuito</span></span>
+        <span class="hc-play">JUGAR</span>
+      </button>
+      <button id="go-online" class="hcard hc-online" type="button">
+        <span class="hc-art hc-cup">🌐</span>
+        <span class="hc-txt"><b>Online</b><span>Juega contra un amigo con un código de sala</span></span>
+        <span class="hc-play">JUGAR</span>
+      </button>
     </div>
   </section>
 

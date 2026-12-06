@@ -30,6 +30,8 @@ function ballLook(kind, skin) {
     case 'cue': return { color: pal?.cue || '#f7f4ea', dots: '#c0392b', dotR: 0.13 };
     case 'pool': { const n = kind.n > 8 ? kind.n - 8 : kind.n; return { color: pal ? pal.pool[n] : poolBallColor(kind.n), stripe: kind.n > 8, number: kind.n }; }
     case 'red': return { color: pal?.red || '#c8141c', dots: 'rgba(0,0,0,0.28)', dotR: 0.1 };
+    case 'pyr': return { color: '#f4eedc', number: kind.n, ivory: true };
+    case 'pyrcue': return { color: '#c4161c', dots: 'rgba(0,0,0,0.25)', dotR: 0.1 };
     default: return { color: pal?.snooker[kind.c] || SNOOKER_COLORS[kind.c], dots: 'rgba(0,0,0,0.28)', dotR: 0.1 };
   }
 }
@@ -370,8 +372,8 @@ export class Renderer {
 
     ctx.drawImage(this.ballFinish, -r, -r, 2 * r, 2 * r);
     if (look.number != null) {
-      this.disc(r, ez, ex, ey, 0.46, '#f8f6ee', look.number, look.number === 8 || false);
-      this.disc(r, neg(ez), ex, neg(ey), 0.46, '#f8f6ee', look.number);
+      this.disc(r, ez, ex, ey, 0.46, look.ivory ? look.color : '#f8f6ee', look.number, look.number === 8 || false);
+      this.disc(r, neg(ez), ex, neg(ey), 0.46, look.ivory ? look.color : '#f8f6ee', look.number);
     }
     if (look.dots) {
       const dr = look.dotR;

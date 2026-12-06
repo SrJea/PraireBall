@@ -15,6 +15,13 @@ Vista cenital y controles al estilo de los juegos de billar para móvil, centrad
 | 8 Bolas clásico | 9 pies | WPA: saque legal (bola metida o 4 bolas a banda), mesa abierta, grupos, la 8 se canta |
 | 9 Bolas | 9 pies | WPA: primero la bola más baja, la 9 gana, tres faltas seguidas pierden |
 | Heyball | 9 pies, troneras estrechas | 8 bolas chino: saque con 4 bolas a banda, sin cantar troneras, falta = bola en mano |
+| Bola 8 a puntos | 9 pies | Regla de bar: cada bola suma su número (120 en total), vale cualquier bola; falta = 4 puntos para el rival, bola en mano y las bolas metidas vuelven |
+| Sinuquinha | Mesa de bar (1960 × 980 mm), troneras muy ajustadas, bolas de 52 mm | Bola 8 brasileña de bar: lisas y rayadas, sin bola en mano; tras cualquier falta el rival retira su bola más baja (una menos que meter). La blanca metida vuelve a la cabecera |
+| Bolinho | Mesa de bar | Tres bolas (1, 2 y 3): vale tocar cualquiera y gana quien mete la última; sin bola en mano |
+| Sinuca brasileña | 2840 × 1420 mm, troneras más estrechas que el snooker | CBBS: 7 bolas (roja 1 a negra 7), bola de la vez (la más baja), numerada con castigo de 7 si no entra, tiro libre tras meter la bola de la vez, falta = 7 puntos y bola en mano en la D |
+| Pirámide rusa (libre) | 12 pies, troneras apenas más anchas que la bola (68 mm) | 15 bolas blancas y una roja; se tira con cualquier bola (doble toque para elegirla), 1 punto por bola (también la bola de tiro si entra tras tocar otra), gana quien llega a 8; falta = 1 punto para el rival, que retira una bola |
+
+Las medidas de las troneras de sinuca, sinuquinha y pirámide son aproximadas: no hay una medida oficial publicada que haya podido comprobar, así que están ajustadas para que sean claramente más exigentes que en el pool.
 
 ## Controles
 
@@ -177,7 +184,7 @@ Para publicarla, en GitHub ve a *Settings → Pages* y en *Source* elige **GitHu
 
 ## Licencia
 
-Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0.
+Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0. Las tipografías de la web (Lilita One y Nunito, en `web/vendor/fonts`) son SIL Open Font License 1.1.
 
 ## Icono
 
