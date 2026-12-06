@@ -89,6 +89,7 @@ function trap(e) {
 function closeCrates(){$('crates').hidden=true;$('btn-crates').focus();}
 export function initCrates(h={}) {
   hooks=h;K.onCrate(crateToast);
+  $('btn-crates').querySelector('.chest').replaceChildren(crateArt('gold'));
   const select=$('crate-family');for(const name of new Set(K.CRATE_ITEMS.map(i=>i.family).filter(Boolean))){const o=el('option','',name);o.value=name;select.append(o);}
   select.onchange=()=>{family=select.value;renderCollection();};$('crate-owned').onchange=e=>{ownedOnly=e.target.checked;renderCollection();};
   $('btn-crates').onclick=()=>{render();$('crates').hidden=false;$('crates-close').focus();};$('crates-close').onclick=closeCrates;
