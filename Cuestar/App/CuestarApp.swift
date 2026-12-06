@@ -39,7 +39,9 @@ struct RootView: View {
                         .transition(.opacity)
                 case .quick:
                     MenuView(onBack: { screen = .home }) { mode, opponent, p2 in
-                        controller = GameController(mode: mode, settings: settings, opponent: opponent, secondPlayerName: p2)
+                        let gc = GameController(mode: mode, settings: settings, opponent: opponent, secondPlayerName: p2)
+                        if opponent != nil { gc.onFrameEnd = { [store] won, _ in if won { store.quickWin() }; return nil } }
+                        controller = gc
                     }
                     .transition(.opacity)
                 case .career:
@@ -51,6 +53,7 @@ struct RootView: View {
                 }
             }
         }
+        .overlay(alignment: .top) { CrateToast() }
         .animation(.easeInOut(duration: 0.25), value: controller == nil)
         .onAppear { LobbyMusic.shared.setEnabled(settings.music) }
         .onChange(of: controller == nil) { _, lobby in LobbyMusic.shared.setLobby(lobby) }

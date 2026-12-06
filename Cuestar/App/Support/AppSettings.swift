@@ -6,7 +6,7 @@ enum GuideMode: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .off: return "Ninguna"
-        case .basic: return "Corta"
+        case .basic: return "Básica"
         case .extended: return "Extendida (rebotes)"
         case .physics: return "Física real"
         }

@@ -16,6 +16,7 @@ import * as Sound from './audio.js';
 import * as Net from './net.js';
 import * as Online from './online-ui.js';
 import * as Music from './music.js';
+import * as Crates from './crates-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('table');
@@ -115,7 +116,7 @@ function toMenu(netMsg) {
     Online.backToOnline(typeof netMsg === 'string' ? netMsg : '');
     return;
   }
-  $('menu').hidden = false; Career.refreshHome();
+  $('menu').hidden = false; Career.refreshHome(); Crates.refreshBadge();
 }
 
 function setControls(on) {
@@ -216,6 +217,7 @@ function showGameOver() {
   if (app.career) return careerGameOver(gs);
   if (app.net) return onlineGameOver(gs);
   const w = gs.players[gs.winner ?? 0];
+  if (app.cpu && (gs.winner ?? 0) === 0) Crates.quickWin();
   const l = gs.lastReport;
   const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
     + (gs.isSnooker ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
@@ -228,6 +230,7 @@ function showGameOver() {
 
 function onlineGameOver(gs) {
   const w = gs.players[gs.winner ?? 0];
+  if ((gs.winner ?? 0) === app.net.me) Crates.quickWin({ online: true });
   const l = gs.lastReport;
   const text = (l && l.messages.length ? l.messages[l.messages.length - 1] + '\n' : '')
     + (gs.isSnooker ? `Marcador: ${gs.players[0].score} - ${gs.players[1].score}\n` : '')
@@ -743,8 +746,6 @@ function guideSettings() {
   const guide = rank[s.guide] <= rank[cap.guide] ? s.guide : cap.guide;
   return { ...s, guide, cueBounces: Math.min(s.cueBounces, cap.bounces), objBounces: Math.min(s.objBounces, cap.bounces) };
 }
-/** Longitud de la guía corta (m): más o menos un sexto de la mesa. */
-const SHORT_GUIDE = 0.45;
 function guideFor() {
   const gs = app.gs, s = guideSettings(), a = app.aim;
   if (app.phase !== 'aim' || app.dragCue) return null;
@@ -794,12 +795,11 @@ function guideFor() {
   } else {
     lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
     if (basic) {
-      // Corta: solo el principio de la trayectoria de la blanca; la bola fantasma solo si el contacto cae dentro.
-      const pts = g.cueRay.points;
+      // Básica (como en 8 Ball Pool): la primera trayectoria entera de la blanca hasta la bola o la banda.
+      const pts = g.cueRay.points.slice(0, 2);
       lines.length = 0;
-      lines.push({ pts: clipPolyline(pts, SHORT_GUIDE), color: 'rgba(255,255,255,0.8)', width: 1.6 });
-      const reach = pts.length > 1 ? vdist(pts[0], pts[pts.length - 1]) : 0;
-      if (pts.length !== 2 || reach > SHORT_GUIDE) ghost = null;
+      lines.push({ pts, color: 'rgba(255,255,255,0.85)', width: 1.7 });
+      if (g.cueRay.points.length !== 2) ghost = null;
       app.guide = { lines, ghost };
       return app.guide;
     }
@@ -1035,6 +1035,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
     onGuestReady: (name) => { app.awaitingStart = true; Net.send({ t: 'hello', v: 1, name }); },
     onBack: () => { app.pendingHost = null; app.awaitingStart = false; Career.refreshHome(); },
   });
+  Crates.initCrates({ onEquip: (s) => { Object.assign(app.settings, { skin: s.skin, ballSkin: s.ballSkin, cueSkin: s.cueSkin }); applySkin(); } });
   Career.refreshHome();
   renderer.configure({ mode: 'eightBall', ...layoutConfig() });
   applySkin();

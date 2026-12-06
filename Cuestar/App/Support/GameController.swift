@@ -99,9 +99,10 @@ final class GameController: ObservableObject {
         calledPocket = nil
         power = 0
         if state.frameOver {
-            if match != nil && !frameRecorded {
+            if !frameRecorded {
                 frameRecorded = true
-                matchScore = onFrameEnd?(state.winner == 0, state.players[0].highestBreak)
+                let score = onFrameEnd?(state.winner == 0, state.players[0].highestBreak)
+                if match != nil { matchScore = score }
             }
             phase = .frameOver
             scene.showCue(false)

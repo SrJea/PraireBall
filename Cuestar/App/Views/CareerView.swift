@@ -410,7 +410,7 @@ struct CareerHub: View {
 
     private func guideText(_ m: PlayerMods) -> String {
         switch m.guideCap {
-        case "basic": return "corta"
+        case "basic": return "básica"
         case "physics": return "física completa"
         default: return "extendida, \(m.bounceCap) rebote\(m.bounceCap > 1 ? "s" : "")"
         }

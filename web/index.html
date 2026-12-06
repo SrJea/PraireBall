@@ -53,6 +53,7 @@
         <div class="home-foot">
           <button id="btn-menu-settings" class="ghost" type="button">Ajustes</button>
           <button id="btn-credits" class="ghost" type="button">Créditos</button>
+          <button id="btn-crates" class="ghost crate-btn" type="button">🎁 Cajas <span id="crate-badge" class="crate-badge" hidden></span></button>
         </div>
       </div>
       <div class="home-cards">
@@ -266,6 +267,29 @@
       <div class="actions"><button id="credits-close" class="primary" type="button">Cerrar</button></div>
     </div>
   </section>
+
+  <section id="crates" class="screen modal" hidden>
+    <div class="panel crates-panel">
+      <h2>Cajas de premio</h2>
+      <p class="crate-how">Se ganan en los torneos (campeón: oro · final: plata · semifinal: bronce), al subir de nivel en la carrera, al acabar la temporada en el top 8, y a veces al ganar partidas rápidas u online. Cada caja trae bolas, taco o tapete exclusivos.</p>
+      <div id="crate-row" class="crate-row"></div>
+      <h3 id="crate-progress" class="set-h"></h3>
+      <div id="crate-items" class="crate-items"></div>
+      <div class="actions"><button id="crates-close" class="primary" type="button">Cerrar</button></div>
+    </div>
+  </section>
+
+  <section id="crate-open" class="screen modal" hidden>
+    <div class="crate-open-box">
+      <div id="crate-stage" class="crate-stage"></div>
+      <div id="crate-actions" class="actions" hidden>
+        <button id="crate-equip" class="primary" type="button">Equipar</button>
+        <button id="crate-ok" class="secondary" type="button">Seguir</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="crate-toast" class="crate-toast" hidden></div>
 
   <section id="dialog" class="screen modal" hidden>
     <div class="panel dlg">

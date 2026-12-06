@@ -283,6 +283,8 @@ struct Career: Codable {
     var rival: String?
     /// Desbloqueos nuevos que la app debe guardar (fuera de la carrera).
     var pendingUnlocks: [String] = []
+    /// Cajas ganadas que la app debe sumar ("tipo|motivo"). Opcional para leer partidas guardadas antiguas.
+    var pendingCrates: [String]? = nil
 
     static let startAttrs: [Attr: Int] = [.precision: 52, .power: 58, .spin: 48, .vision: 50, .nerve: 50]
     static let xpPerLevel = 300
@@ -402,6 +404,7 @@ struct Career: Codable {
         var ups = 0
         while me.xp >= me.level * Career.xpPerLevel { me.xp -= me.level * Career.xpPerLevel; me.level += 1; me.points += 3; ups += 1 }
         if ups > 0 { addNews("\(me.name) sube a nivel \(me.level): tiene \(me.points) puntos de mejora.", "level") }
+        if ups > 0 && !arcade { for _ in 0..<ups { award(.bronze, "Nivel \(me.level)") } }
         syncMyRating()
     }
     @discardableResult mutating func spend(_ a: Attr) -> Bool {
@@ -645,8 +648,16 @@ struct Career: Codable {
         for i in players.indices where players[i].id != "me" {
             players[i].rating = min(1980, max(1280, (players[i].rating + (rnd() - 0.5) * 16).rounded()))
         }
+        if let t = CrateType.forResult(mine, arcade: arcade, level: level), let mine {
+            award(t, "\(mine.name) · \(def.name)")
+            addNews("\(t.name) por llegar a \(mine == .W ? "campeón" : mine.name.lowercased()) en el \(def.name).", "unlock")
+        }
         let r = rank(of: "me")
         stats.bestRank = min(stats.bestRank ?? r, r)
+    }
+
+    mutating func award(_ t: CrateType, _ reason: String) {
+        pendingCrates = (pendingCrates ?? []) + ["\(t.rawValue)|\(reason)"]
     }
 
     mutating func nextEvent() {
@@ -673,6 +684,7 @@ struct Career: Codable {
             }
             if met { money += s.bonus; bonus = s.bonus }
         }
+        if r <= 8 { award(.silver, "Top 8 en la temporada \(season)") }
         let sum = SeasonSummary(season: season, rank: r, titles: titlesThisSeason, sponsor: s?.name, met: met, bonus: bonus)
         for i in players.indices { players[i].pts = [players[i].pts[1], 0] }
         season += 1; eventIdx = 0; event = nil; sponsor = nil; semisThisSeason = 0; titlesThisSeason = 0

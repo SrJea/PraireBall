@@ -68,6 +68,48 @@
       "unlock": "table:terciopelo-real"
     },
     {
+      "id": "crate-coral",
+      "name": "Coral",
+      "cloth": "#d0614f",
+      "rail": "#3a2018",
+      "unlock": "table:crate-coral"
+    },
+    {
+      "id": "crate-ambar",
+      "name": "Ámbar",
+      "cloth": "#c98a1e",
+      "rail": "#2e1a0c",
+      "unlock": "table:crate-ambar"
+    },
+    {
+      "id": "crate-glaciar",
+      "name": "Glaciar",
+      "cloth": "#5fa8c8",
+      "rail": "#e8eef2",
+      "unlock": "table:crate-glaciar"
+    },
+    {
+      "id": "crate-carmesi",
+      "name": "Carmesí",
+      "cloth": "#a3122a",
+      "rail": "#120a08",
+      "unlock": "table:crate-carmesi"
+    },
+    {
+      "id": "crate-esmeralda",
+      "name": "Esmeralda real",
+      "cloth": "#0b6e4f",
+      "rail": "#c9a43a",
+      "unlock": "table:crate-esmeralda"
+    },
+    {
+      "id": "crate-onix",
+      "name": "Ónix",
+      "cloth": "#16161a",
+      "rail": "#c9a43a",
+      "unlock": "table:crate-onix"
+    },
+    {
       "id": "gato-siesta-sol",
       "name": "Gato al sol",
       "image": "assets/skins/gato-siesta-sol.jpg",

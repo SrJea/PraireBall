@@ -74,7 +74,7 @@ struct SettingsView: View {
     private var guideHint: String {
         switch settings.guideMode {
         case .off: return "Sin ayuda: apuntas a ojo."
-        case .basic: return "Solo el principio de la trayectoria de la blanca."
+        case .basic: return "Primera trayectoria de la blanca, como en 8 Ball Pool."
         case .extended: return "Rebotes y salida de ambas bolas."
         case .physics: return "Trayectoria simulada con la potencia y el efecto elegidos."
         }
@@ -164,7 +164,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Text(locked ? "\(skin.name) · Tienda de la carrera" : skin.name).font(.caption2).lineLimit(2).multilineTextAlignment(.center).frame(height: 28)
+                Text(locked ? "\(skin.name) · \(CrateItem.isCrate(skin.unlock) ? "Cajas de premio" : "Tienda de la carrera")" : skin.name).font(.caption2).lineLimit(2).multilineTextAlignment(.center).frame(height: 28)
             }
             .padding(5)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))

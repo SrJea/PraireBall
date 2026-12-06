@@ -9,6 +9,7 @@ struct HomeView: View {
     var onArcade: () -> Void
     @State private var showSettings = false
     @State private var showCredits = false
+    @State private var showCrates = false
 
     var body: some View {
         ZStack {
@@ -34,6 +35,17 @@ struct HomeView: View {
                         Button { showCredits = true } label: { Label("Créditos", systemImage: "info.circle") }
                             .buttonStyle(SecondaryButton())
                     }
+                    Button { showCrates = true } label: {
+                        HStack(spacing: 6) {
+                            Text("🎁 Cajas")
+                            if store.crateCount > 0 {
+                                Text("\(store.crateCount)").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(Capsule().fill(Theme.danger))
+                            }
+                        }
+                    }
+                    .buttonStyle(SecondaryButton())
                 }
                 .frame(maxWidth: 330, alignment: .leading)
 
@@ -63,6 +75,7 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView(controller: nil).environmentObject(settings).environmentObject(store) }
         .sheet(isPresented: $showCredits) { CreditsView() }
+        .fullScreenCover(isPresented: $showCrates) { CratesView().environmentObject(settings).environmentObject(store) }
     }
 
     private var careerSubtitle: String {

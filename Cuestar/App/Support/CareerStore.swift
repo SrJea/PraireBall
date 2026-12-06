@@ -11,10 +11,16 @@ final class CareerStore: ObservableObject {
     /// Desbloqueos de la tienda y los trofeos (compartidos con los ajustes).
     @Published private(set) var unlocks: [String]
 
+    /// Cajas de premio sin abrir por tipo.
+    @Published private(set) var crates: [CrateType: Int] = [:]
+    /// Última caja ganada (para el aviso).
+    @Published var crateToast: (type: CrateType, reason: String, id: UUID)? = nil
+
     private let d = UserDefaults.standard
 
     init() {
         unlocks = d.stringArray(forKey: "unlocks") ?? []
+        for t in CrateType.allCases { crates[t] = d.integer(forKey: "crates.\(t.rawValue)") }
         if let c = Self.read("career.json") { set(.career, c) }
         if let a = Self.read("arcade.json") { set(.arcade, a) }
     }
@@ -38,6 +44,14 @@ final class CareerStore: ObservableObject {
             d.set(unlocks, forKey: "unlocks")
             c = cc
         }
+        if var cc = c, let pc = cc.pendingCrates, !pc.isEmpty {
+            for e in pc {
+                let parts = e.split(separator: "|", maxSplits: 1).map(String.init)
+                if let t = CrateType(rawValue: parts[0]) { addCrate(t, parts.count > 1 ? parts[1] : "") }
+            }
+            cc.pendingCrates = nil
+            c = cc
+        }
         // Deja preparado el torneo actual: así las vistas pueden consultar `nextAction()` sobre una copia sin cambiar nada.
         if var cc = c { _ = cc.nextAction(); c = cc }
         if s == .career { career = c } else { arcade = c }
@@ -45,6 +59,37 @@ final class CareerStore: ObservableObject {
     }
 
     func isUnlocked(_ id: String?) -> Bool { id == nil || unlocks.contains(id!) }
+
+    // MARK: - Cajas de premio
+    var crateCount: Int { crates.values.reduce(0, +) }
+
+    func addCrate(_ t: CrateType, _ reason: String) {
+        crates[t, default: 0] += 1
+        d.set(crates[t], forKey: "crates.\(t.rawValue)")
+        crateToast = (t, reason, UUID())
+    }
+
+    enum CrateResult { case item(CrateItem), money(Int, toCareer: Bool) }
+
+    /// Abre una caja: un tapete nuevo o, con la colección completa, dinero para la carrera.
+    func openCrate(_ t: CrateType) -> CrateResult? {
+        guard (crates[t] ?? 0) > 0 else { return nil }
+        crates[t]! -= 1
+        d.set(crates[t], forKey: "crates.\(t.rawValue)")
+        if let item = CrateItem.roll(t, owned: unlocks, rnd: { Double.random(in: 0..<1) }) {
+            unlocks.append(item.id)
+            d.set(unlocks, forKey: "unlocks")
+            return .item(item)
+        }
+        let hasCareer = career != nil
+        if hasCareer { update(.career) { $0.money += t.refund } }
+        return .money(t.refund, toCareer: hasCareer)
+    }
+
+    /// Partida suelta ganada: contra la CPU a veces cae una caja de bronce.
+    func quickWin() {
+        if Double.random(in: 0..<1) < 0.3 { addCrate(.bronze, "Victoria contra la CPU") }
+    }
 
     /// Anota un frame del partido en curso. Si el partido acaba, lo cierra y avanza el torneo.
     func recordFrame(_ s: Slot, won: Bool, highestBreak: Int) -> MatchScore? {

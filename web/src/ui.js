@@ -6,6 +6,7 @@ import { poolBallColor, snookerBallColor } from './renderer.js';
 import { audioState } from './audio.js';
 import { TRACKS, MUSIC_SOURCE } from './music.js';
 import { loadUnlocks } from './career.js';
+import { isCrateUnlock } from './crates.js';
 import { BALL_SKINS, CUE_SKINS, ballSkinFor, cueSkinFor, drawEquipmentPreview } from './equipment-art.js';
 
 const $ = (id) => document.getElementById(id);
@@ -185,7 +186,7 @@ export const showMenu = (v) => { $('menu').hidden = !v; };
 // ---------- Ajustes ----------
 const GUIDE_HINT = {
   none: 'Sin ayuda: apuntas a ojo',
-  basic: 'Solo el principio de la trayectoria de la blanca',
+  basic: 'Primera trayectoria de la blanca, como en 8 Ball Pool',
   extended: 'Rebotes y salida de ambas bolas',
   physical: 'Trayectoria simulada con potencia y efecto',
 };
@@ -259,7 +260,7 @@ export function initSettings(getS, onChange) {
   const render = () => {
     const s = getS();
     const set = (k) => (v) => { s[k] = v; saveSettings(s); onChange(k); render(); };
-    seg($('set-guide'), [['none', 'Ninguna'], ['basic', 'Corta'], ['extended', 'Extendida'], ['physical', 'Física']], s.guide, set('guide'));
+    seg($('set-guide'), [['none', 'Ninguna'], ['basic', 'Básica'], ['extended', 'Extendida'], ['physical', 'Física']], s.guide, set('guide'));
     $('guide-hint').textContent = GUIDE_HINT[s.guide] || '';
     const nb = [[0, '0'], [1, '1'], [2, '2'], [3, '3']];
     seg($('set-cuebounce'), nb, s.cueBounces, set('cueBounces'));
@@ -299,7 +300,7 @@ function renderEquipment(hostId, kind, skins, selected, pick) {
     preview.setAttribute('aria-hidden', 'true');
     drawEquipmentPreview(preview, kind, skin.id);
     button.append(preview, el('b', '', (locked ? '🔒 ' : '') + skin.name), el('span', '', skin.description));
-    if (locked) { button.disabled = true; button.title = 'Se consigue en el modo carrera'; } else button.onclick = () => pick(skin.id);
+    if (locked) { button.disabled = true; button.title = isCrateUnlock(skin.unlock) ? 'Sale en las cajas de premio' : 'Se consigue en el modo carrera'; } else button.onclick = () => pick(skin.id);
     host.appendChild(button);
   }
 }
@@ -388,7 +389,7 @@ function renderSkins(s, pick) {
       else th.style.background = `radial-gradient(circle at 50% 40%, ${shadeHex(k.cloth, 1.25)}, ${k.cloth} 55%, ${shadeHex(k.cloth, .7)})`;
       th.style.borderColor = k.rail || '#5a3418';
       b.append(th, el('span', 'sn', (locked ? '🔒 ' : '') + k.name));
-      if (locked) { b.disabled = true; b.title = 'Tienda del modo carrera'; } else b.onclick = () => pick(k.id);
+      if (locked) { b.disabled = true; b.title = isCrateUnlock(k.unlock) ? 'Sale en las cajas de premio' : 'Tienda del modo carrera'; } else b.onclick = () => pick(k.id);
       row.appendChild(b);
     }
     host.appendChild(row);

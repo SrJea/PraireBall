@@ -1,6 +1,8 @@
 // Modo carrera: circuito, calendario, cuadros, ranking, premios, patrocinadores y noticias.
 // Lógica pura y serializable (JSON): sin DOM, para poder probarla en node.
 
+import { addCrate, crateForResult, CRATES } from './crates.js';
+
 export const CAREER_KEY = 'praireball.career.v1';
 export const UNLOCKS_KEY = 'praireball.unlocks.v1';
 
@@ -112,6 +114,7 @@ export function gainXP(st, xp) {
   let ups = 0;
   while (me.xp >= me.level * XP_PER_LEVEL) { me.xp -= me.level * XP_PER_LEVEL; me.level++; me.points += 3; ups++; }
   if (ups) addNews(st, `${me.name} sube a nivel ${me.level}: tiene ${me.points} puntos de mejora.`, 'level');
+  if (ups && !st.arcade) for (let i = 0; i < ups; i++) addCrate('bronze', `Nivel ${me.level}`);
   playerById(st, 'me').rating = ratingFromOvr(overall(me));
   return ups;
 }
@@ -397,6 +400,11 @@ function closeEvent(st) {
   }
   // Los jugadores evolucionan un poco: forma y edad
   for (const p of st.players) if (p.id !== 'me') p.rating = Math.round(Math.min(1980, Math.max(1280, p.rating + (rng(st) - 0.5) * 16)));
+  const crate = crateForResult(mine, { arcade: !!st.arcade, level: st.level });
+  if (crate) {
+    addCrate(crate, `${REACHED_NAMES[mine]} · ${def.name}`);
+    addNews(st, `${CRATES[crate].name} por llegar a ${mine === 'W' ? 'campeón' : REACHED_NAMES[mine].toLowerCase()} en el ${def.name}.`, 'unlock');
+  }
   const r = rankOf(st, 'me');
   st.stats.bestRank = Math.min(st.stats.bestRank ?? r, r);
   return undefined;
@@ -425,6 +433,7 @@ export function endSeason(st) {
     sponsorMet = g.type === 'semis' ? st.sponsorProgress.semis >= g.n : g.type === 'rank' ? rank <= g.n : st.sponsorProgress.titles >= g.n;
     if (sponsorMet) st.money += s.bonus;
   }
+  if (rank <= 8) addCrate('silver', `Top 8 en la temporada ${st.season}`);
   const summary = { season: st.season, rank, money: st.money, sponsor: s?.name, sponsorMet, bonus: sponsorMet ? s.bonus : 0,
     titles: st.trophies.filter((t) => t.season === st.season).length };
   for (const p of st.players) p.pts = [p.pts[1], 0];

@@ -31,8 +31,9 @@ Vista cenital y controles al estilo de los juegos de billar para móvil, centrad
 
 En Ajustes:
 
-- **Básica**: línea hasta la bola fantasma, dirección corta de la bola objetivo y desvío de la blanca.
-- **Extendida** (por defecto): trayectoria con rebotes en banda (0 a 3, por defecto 2) de la blanca antes y después del choque y de la bola objetivo, con un punto en cada rebote.
+- **Ninguna**: sin ayuda, se apunta a ojo.
+- **Básica** (por defecto): como en 8 Ball Pool, solo la primera trayectoria entera de la blanca hasta la bola o la banda, con la bola fantasma si está activada.
+- **Extendida**: trayectoria con rebotes en banda (0 a 3, por defecto 2) de la blanca antes y después del choque y de la bola objetivo, con un punto en cada rebote.
 - **Física real**: simula el golpe con la potencia y el efecto elegidos y dibuja la trayectoria real de la blanca y de la primera bola tocada (incluye retroceso, seguimiento, efecto lateral en banda y massé).
 
 ## Física
@@ -86,6 +87,10 @@ Partidas entre dos navegadores con un código de sala de 5 letras (o un enlace `
 - El anfitrión decide el ajuste de squirt de la partida y empieza las siguientes. Si alguien sale o se corta la conexión, el otro recibe un aviso.
 - Reglas de pool configurables, también en Partida rápida con 2 jugadores: oficiales, de bar (sin cantar la 8, falta = blanca detrás de la línea, sin regla de banda, la 8 en el saque gana) o personalizadas (cantar la 8, qué pasa tras una falta, falta por bola equivocada, regla de banda, saque con 4 bolas a banda, la 8 en el saque y tres faltas en 9 bolas).
 - Pruebas locales con un servidor propio: `?peerhost=127.0.0.1&peerport=9000`.
+
+## Cajas de premio
+
+Se ganan jugando: en los torneos de la carrera (campeón: oro, final: plata, semifinal: bronce), en los arcade (campeón: plata, u oro en Difícil y Leyenda; final: bronce), al subir de nivel (bronce), al acabar la temporada en el top 8 (plata) y a veces al ganar partidas rápidas contra la CPU (30 %, bronce) u online (bronce, solo web). Cada caja da un objeto exclusivo que no se puede conseguir de otra forma, sin repetir, con cuatro rarezas (común, rara, épica y legendaria); las de oro dan mejores objetos. En la web hay bolas, tacos y tapetes; en iOS, de momento, solo tapetes. Con la colección completa, cada caja da dinero para la carrera.
 
 ## Skins de mesa
 

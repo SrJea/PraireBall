@@ -107,4 +107,28 @@ final class CareerTests: XCTestCase {
             XCTAssertNoThrow(try JSONDecoder().decode(Career.self, from: data))
         }
     }
+
+    func testCrates() {
+        XCTAssertEqual(CrateType.forResult(.W, arcade: false, level: .normal), .gold)
+        XCTAssertEqual(CrateType.forResult(.SF, arcade: false, level: .normal), .bronze)
+        XCTAssertEqual(CrateType.forResult(.W, arcade: true, level: .legend), .gold)
+        XCTAssertNil(CrateType.forResult(.SF, arcade: true, level: .normal))
+        var owned: [String] = []
+        var seed = 0.3
+        let rnd = { () -> Double in seed = (seed * 9301 + 49297).truncatingRemainder(dividingBy: 233280); return seed / 233280 }
+        for _ in CrateItem.all {
+            let it = CrateItem.roll(.bronze, owned: owned, rnd: rnd)
+            XCTAssertNotNil(it)
+            XCTAssertFalse(owned.contains(it!.id))
+            owned.append(it!.id)
+        }
+        XCTAssertNil(CrateItem.roll(.gold, owned: owned, rnd: rnd))
+        var c = Career(name: "A", country: "🇪🇸", avatar: "", tour: .pool, length: .short, roster: roster(), seed: 3)
+        c.award(.silver, "x")
+        XCTAssertEqual(c.pendingCrates, ["silver|x"])
+        // Una partida guardada sin el campo nuevo se sigue leyendo.
+        var json = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) as! [String: Any]
+        json.removeValue(forKey: "pendingCrates")
+        XCTAssertNoThrow(try JSONDecoder().decode(Career.self, from: JSONSerialization.data(withJSONObject: json)))
+    }
 }

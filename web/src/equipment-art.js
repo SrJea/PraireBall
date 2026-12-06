@@ -26,6 +26,22 @@ export const BALL_SKINS = [
   { id: 'gold', name: 'Oro', description: 'Campeón del Mundo', unlock: 'ball:gold', shine: 1,
     palette: { pool: ['', '#f2c230', '#2547a8', '#c4241c', '#5a2a90', '#e2741c', '#13804a', '#7c1a2a', '#141008'], red: '#c01a1e',
       snooker: { 2: '#f2c230', 3: '#13804a', 4: '#7a4a1c', 5: '#2547a8', 6: '#f09ab4', 7: '#141008' }, cue: '#f8ecc4' } },
+  // Exclusivas de las cajas de premio
+  { id: 'candy', name: 'Caramelo', description: 'Caja de premio · común', unlock: 'ball:crate-candy', shine: .88,
+    palette: { pool: ['', '#ffd84d', '#4d9bff', '#ff5470', '#c26bff', '#ff9a3c', '#3ddc84', '#e0457b', '#2a2233'], red: '#ff4a5f',
+      snooker: { 2: '#ffd84d', 3: '#3ddc84', 4: '#c0763a', 5: '#4d9bff', 6: '#ffa3c7', 7: '#2a2233' }, cue: '#fffdf7' } },
+  { id: 'sunset', name: 'Atardecer', description: 'Caja de premio · común', unlock: 'ball:crate-sunset', shine: .7,
+    palette: { pool: ['', '#f6c445', '#3d5fa8', '#e2563b', '#7a4a9e', '#f08a2c', '#4f8c5a', '#b23c50', '#2b1b1b'], red: '#d9452e',
+      snooker: { 2: '#f6c445', 3: '#4f8c5a', 4: '#94522a', 5: '#3d5fa8', 6: '#f29c9c', 7: '#2b1b1b' }, cue: '#fff1de' } },
+  { id: 'ruby', name: 'Rubí', description: 'Caja de premio · rara', unlock: 'ball:crate-ruby', shine: .97,
+    palette: { pool: ['', '#f0b72f', '#2340a0', '#b80f2a', '#561d86', '#e0601c', '#0f7a46', '#7d0b22', '#120709'], red: '#b30d27',
+      snooker: { 2: '#f0b72f', 3: '#0f7a46', 4: '#73391a', 5: '#2340a0', 6: '#f08aa8', 7: '#120709' }, cue: '#fff4f4' } },
+  { id: 'emerald', name: 'Esmeralda', description: 'Caja de premio · épica', unlock: 'ball:crate-emerald', shine: .98,
+    palette: { pool: ['', '#e8c23a', '#1f4fae', '#c21d32', '#5b2a96', '#e4782a', '#00a86b', '#80213a', '#06140e'], red: '#c01b30',
+      snooker: { 2: '#e8c23a', 3: '#00a86b', 4: '#7a4a22', 5: '#1f4fae', 6: '#f3a2bb', 7: '#06140e' }, cue: '#f1fff8' } },
+  { id: 'obsidian', name: 'Obsidiana', description: 'Caja de premio · legendaria', unlock: 'ball:crate-obsidian', shine: 1,
+    palette: { pool: ['', '#ffcf3a', '#3a6dff', '#ff3048', '#b04dff', '#ff8424', '#22e08a', '#ff3d8b', '#050507'], red: '#ff2a44',
+      snooker: { 2: '#ffcf3a', 3: '#22e08a', 4: '#c27a3a', 5: '#3a6dff', 6: '#ff9ccc', 7: '#050507' }, cue: '#f7f7ff' } },
 ];
 
 // grip: null = sin forro (estilo snooker); points: puntas empalmadas; rings: anillas en la culata.
@@ -41,6 +57,12 @@ export const CUE_SKINS = [
   { id: 'cobra', name: 'Cobra', description: 'Tienda de la carrera', unlock: 'cue:cobra', shaft: ['#c49a62', '#f0d8a8', '#d2a76c', '#8c6234'], butt: '#16301a', grip: '#0c1a0e', metal: '#9be36a', inlay: '#9be36a', points: '#16301a' },
   { id: 'champion', name: 'Campeón', description: 'Ganador de las Finales', unlock: 'cue:champion', shaft: ['#d6ad6a', '#fbe6b8', '#e2bd7c', '#9a6c35'], butt: '#0b0a09', grip: null, points: '#0b0a09', rings: '#f2c94c', metal: '#f2c94c', inlay: '#f2c94c' },
   { id: 'ice', name: 'Hielo', description: 'Blanco y azul glaciar', shaft: ['#9fb2bf', '#f4f8fa', '#cfdbe2', '#7890a0'], butt: '#e8eef2', grip: '#2b5a7a', metal: '#9fd6f2', inlay: '#4aa6d9', rings: '#4aa6d9' },
+  // Exclusivos de las cajas de premio
+  { id: 'sakura', name: 'Sakura', description: 'Caja de premio · común', unlock: 'cue:crate-sakura', shaft: ['#d2a978', '#f8e4c4', '#e0bb8c', '#9c7246'], butt: '#f3c1cf', grip: '#ffffff', metal: '#e8a3b8', inlay: '#c2577a', rings: '#c2577a' },
+  { id: 'arena', name: 'Arena', description: 'Caja de premio · común', unlock: 'cue:crate-arena', shaft: ['#cfa877', '#f6e2bd', '#dcb985', '#9a7449'], butt: '#c9a46a', grip: '#7a5a36', metal: '#e6d2a4', inlay: '#7a5a36' },
+  { id: 'lava', name: 'Lava', description: 'Caja de premio · rara', unlock: 'cue:crate-lava', shaft: ['#2a1a16', '#7a4a3a', '#4a2a22', '#160c0a'], butt: '#1a0c08', grip: '#3a1208', metal: '#ff6a1a', inlay: '#ff6a1a', rings: '#ffb03a', points: '#ff4a10' },
+  { id: 'neon-cue', name: 'Neón', description: 'Caja de premio · épica', unlock: 'cue:crate-neon', shaft: ['#141826', '#5a6a8a', '#28304a', '#0a0c14'], butt: '#0c0f1c', grip: '#151a30', metal: '#3dfcff', inlay: '#ff3df2', rings: '#3dfcff' },
+  { id: 'dragon', name: 'Dragón', description: 'Caja de premio · legendaria', unlock: 'cue:crate-dragon', shaft: ['#d6ad6a', '#fbe6b8', '#e2bd7c', '#9a6c35'], butt: '#5a0a0e', grip: null, points: '#2a0406', rings: '#ffcf3a', metal: '#ffcf3a', inlay: '#ff3a2a' },
 ];
 
 export const ballSkinFor = id => BALL_SKINS.find(s => s.id === id) || BALL_SKINS[0];
