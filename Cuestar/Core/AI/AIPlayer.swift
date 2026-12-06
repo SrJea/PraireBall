@@ -58,6 +58,10 @@ struct AIDecision {
     var calledPocket: PocketID?
     var takeFreeBall: Bool = true
     var playOnAfterFoul: Bool = true
+    /// Pirámide rusa: bola elegida para tirar (nil = la bola de tiro actual).
+    var striker: Int? = nil
+    /// Puntuación interna del tiro elegido (para comparar bolas de tiro).
+    var score: Double = -.infinity
 }
 
 /// Perfil de juego de un rival CPU (ver web/assets/roster.json).
@@ -134,6 +138,38 @@ struct AIPlayer {
     }
 
     func decide(state: GameState, rng: inout SeededRNG, timeBudget: Double = 4) -> AIDecision {
+        guard state.mode == .pyramid, state.ballInHand == .none, !state.isBreakShot else {
+            return decideCore(state: state, rng: &rng, timeBudget: timeBudget)
+        }
+        // Pirámide rusa: se puede tirar con cualquier bola; prueba las más prometedoras.
+        let onTable = state.balls.filter(\.isOnTable)
+        let pockets = state.table.pockets
+        func rate(_ s: Ball) -> Double {
+            var best = Double.infinity
+            for o in onTable where o.id != s.id {
+                for p in pockets {
+                    let a = o.pos - s.pos, b = p.center - o.pos
+                    let la = a.length, lb = b.length
+                    guard la > 1e-9, lb > 1e-9, a.dot(b) / (la * lb) >= 0.75 else { continue }
+                    best = min(best, la + lb)
+                }
+            }
+            return best
+        }
+        var cands = onTable.map { ($0.id, rate($0)) }.sorted { $0.1 < $1.1 }.prefix(5).map(\.0)
+        if !cands.contains(0) { cands.append(0) }
+        var best: AIDecision? = nil
+        for id in cands {
+            var st = state
+            if id != 0 { st.selectStriker(id) }
+            var d = decideCore(state: st, rng: &rng, timeBudget: timeBudget / Double(cands.count))
+            d.striker = id == 0 ? nil : id
+            if best == nil || d.score > best!.score { best = d }
+        }
+        return best!
+    }
+
+    private func decideCore(state: GameState, rng: inout SeededRNG, timeBudget: Double) -> AIDecision {
         let deadline = Date().addingTimeInterval(timeBudget)
         var work = state
         var decision = AIDecision(shot: Shot(angle: 0, power: 0.5))
@@ -148,7 +184,7 @@ struct AIPlayer {
         let sim = Simulator(table: work.table, physics: work.mode.physics, cue: work.mode.cue, options: options)
 
         // Saque de pool: potente contra la bola de cabeza. (El de snooker se busca como jugada de seguridad.)
-        if work.isBreakShot && !work.mode.isSnooker {
+        if work.isBreakShot && !work.mode.usesSnookerSet {
             if work.ballInHand != .none {
                 let m = work.markings
                 let p = Vec2(m.headStringX - 0.05, Double.random(in: -0.2...0.2, using: &rng))
@@ -294,6 +330,7 @@ struct AIPlayer {
             decision.shot = b.shot
             decision.cuePlacement = b.placement
             decision.calledPocket = b.called
+            decision.score = b.score
         } else {
             // Último recurso: golpe suave a la bola legal más cercana
             let cue = work.cueBall.pos
@@ -343,10 +380,10 @@ struct AIPlayer {
         if case .snookerFoul(let fb) = after.pendingDecision { after.resolveSnookerFoulDecision(playOn: true, takeFreeBall: fb) }
         let e = Double(min(Self.easyPots(after), 5))
         if rep.foul {
-            return (state.mode.isSnooker ? -900 - 60 * Double(max(rep.foulPoints, 4)) : -1200) - 40 * e
+            return (state.mode.isScored ? -900 - 60 * Double(max(rep.foulPoints, 4)) : -1200) - 40 * e
         }
         if rep.turnContinues && after.current == me {
-            let pts = state.mode.isSnooker ? Double(rep.pointsScored) : Double(res.pocketedIDs.filter { $0 != 0 }.count * 3)
+            let pts = state.mode.isScored ? Double(rep.pointsScored) : Double(res.pocketedIDs.filter { $0 != 0 }.count * 3)
             let d = Self.nearestTargetDistance(after)
             var s = 500 + pts * 25 + 45 * min(e, 3) + (d > 0.12 && d < 1.2 ? 30 : 0)
             if e == 0 { s -= 120 }
@@ -354,7 +391,8 @@ struct AIPlayer {
         }
         var s = -90 * e + 40 * min(Self.nearestTargetDistance(after), 2.5)
         if state.mode.isSnooker && after.isSnookered() { s += 260 }
-        if !state.mode.isSnooker && after.ballInHand != .none { s -= 300 }
+        if !state.mode.usesSnookerSet && after.ballInHand != .none { s -= 300 }
+        if state.mode == .sinuca && after.ballInHand == .inD { s -= 300 }
         return s
     }
 }

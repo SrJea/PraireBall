@@ -107,12 +107,12 @@ struct CratesView: View {
                         .rotationEffect(.degrees(shake ? 10 : -10))
                 case .item(let it)?:
                     VStack(spacing: 10) {
-                        Text(it.rarity.name.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(it.rarity.color)
+                        Text(it.rarity.name.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(it.rarity.color)
                         cloth(it, size: 96)
                         Text(it.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
                     }
                     .padding(24)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.sheet))
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(it.rarity.color, lineWidth: 2))
                     .shadow(color: it.rarity.color.opacity(0.5), radius: 24)
                     .transition(.scale)
@@ -122,12 +122,12 @@ struct CratesView: View {
                     }
                 case .money(let m, let toCareer)?:
                     VStack(spacing: 10) {
-                        Text("COLECCIÓN COMPLETA").font(.caption.weight(.heavy)).foregroundStyle(opening!.color)
+                        Text("COLECCIÓN COMPLETA").font(.caption.weight(.semibold)).foregroundStyle(opening!.color)
                         Text(toCareer ? "+\(Career.money(m)) para la carrera" : "Ya tienes todos los objetos")
                             .font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
                     }
                     .padding(24)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.sheet))
                     .transition(.scale)
                     Button("Seguir") { opening = nil }.buttonStyle(SecondaryButton())
                 }

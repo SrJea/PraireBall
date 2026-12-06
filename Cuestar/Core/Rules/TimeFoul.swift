@@ -10,7 +10,23 @@ extension GameState {
         rep.foul = true
         rep.foulReason = "Tiempo agotado"
         let me = current, opp = 1 - current
-        if mode.isSnooker {
+        if mode == .sinuca {
+            rep = ShotReport()
+            _ = sinucaFoulPublic(&rep, "tiempo agotado")
+        } else if mode == .points8 {
+            players[opp].score += Self.points8Foul
+            rep.foulPoints = Self.points8Foul
+            endBreak()
+            _ = foulPool(&rep, reason: "Tiempo agotado (+\(Self.points8Foul) para el rival)", zone: .anywhere)
+        } else if mode == .pyramid {
+            _ = pyramidPenalty(&rep, "tiempo agotado", potted: [], cuePotted: false)
+        } else if mode == .bolinho {
+            rep.messages.append("Tiempo agotado. Turno de \(players[opp].name)")
+            switchTurn()
+        } else if mode == .sinuquinha {
+            _ = foulPool(&rep, reason: "Tiempo agotado", zone: .none)
+            sinuquinhaPenalty(&rep)
+        } else if mode.isSnooker {
             var pts = 4
             if case .clearance(let c) = snookerPhase { pts = max(4, c.value) }
             rep.foulPoints = pts

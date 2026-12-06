@@ -93,7 +93,7 @@ struct CareerCreation: View {
 
     private func field<C: View>(_ label: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+            Text(label).font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
             c()
         }
     }
@@ -173,7 +173,7 @@ struct CareerHub: View {
         HStack(spacing: 12) {
             AvatarView(id: c.me.avatar, size: 50)
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(c.me.country) \(c.me.name)").font(.headline.weight(.heavy)).foregroundStyle(Theme.ink)
+                Text("\(c.me.country) \(c.me.name)").font(.headline.weight(.semibold)).foregroundStyle(Theme.ink)
                 Text(c.arcade ? "\(c.calendar[0].name) · \(c.level.title)" : "Nivel \(c.me.level) · Temporada \(c.season) · \(c.tour == .snooker ? "Snooker" : "Pool")")
                     .font(.caption).foregroundStyle(Theme.muted)
                 if !c.arcade {
@@ -204,8 +204,8 @@ struct CareerHub: View {
 
     private func kpi(_ v: String, _ l: String, big: Bool = false) -> some View {
         VStack(spacing: 1) {
-            Text(v).font(big ? .title2.weight(.black) : .headline.weight(.heavy)).foregroundStyle(big ? Theme.accent : Theme.ink)
-            Text(l).font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.muted)
+            Text(v).font(big ? .title2.weight(.black) : .headline.weight(.semibold)).foregroundStyle(big ? Theme.accent : Theme.ink)
+            Text(l).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.muted)
         }
         .padding(.horizontal, 6)
     }
@@ -221,7 +221,7 @@ struct CareerHub: View {
             }
             .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 8) {
-                Text("NOTICIAS").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                Text("NOTICIAS").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                 ForEach(c.news.prefix(12)) { n in
                     HStack(alignment: .top, spacing: 8) {
                         Text(newsIcon(n.kind))
@@ -297,7 +297,7 @@ struct CareerHub: View {
 
     private func infoCard(title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.title3.weight(.heavy)).foregroundStyle(Theme.ink)
+            Text(title).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
             Text(text).font(.subheadline).foregroundStyle(Theme.muted)
             Button(button, action: action).buttonStyle(PrimaryButton())
         }
@@ -323,8 +323,8 @@ struct CareerHub: View {
                 }
                 .frame(maxWidth: .infinity)
                 VStack(spacing: 2) {
-                    Text(round.uppercased()).font(.caption2.weight(.heavy)).foregroundStyle(Theme.accent)
-                    Text(live.map { "\($0.me) – \($0.them)" } ?? "VS").font(.system(size: 30, weight: .black)).foregroundStyle(Theme.ink)
+                    Text(round.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Text(live.map { "\($0.me) – \($0.them)" } ?? "VS").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.ink)
                     Text("Al mejor de \(race * 2 - 1)").font(.caption2).foregroundStyle(Theme.muted)
                 }
                 VStack(spacing: 4) {
@@ -354,7 +354,7 @@ struct CareerHub: View {
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("ATRIBUTOS").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                    Text("ATRIBUTOS").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                     Spacer()
                     Text(c.me.points > 0 ? "\(c.me.points) puntos para repartir" : "Gana partidos para subir de nivel")
                         .font(.caption.bold()).foregroundStyle(c.me.points > 0 ? Theme.accent : Theme.muted)
@@ -375,7 +375,7 @@ struct CareerHub: View {
                             }
                         }
                         .frame(height: 8)
-                        Text("\(v)").font(.headline.monospacedDigit().weight(.heavy)).foregroundStyle(Theme.ink).frame(width: 30)
+                        Text("\(v)").font(.headline.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 30)
                         Button { store.update(slot) { $0.spend(a) } } label: {
                             Image(systemName: "plus").font(.caption.bold())
                                 .frame(width: 28, height: 28)
@@ -391,7 +391,7 @@ struct CareerHub: View {
             }
             .glass()
             VStack(alignment: .leading, spacing: 8) {
-                Text("ESTADÍSTICAS").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                Text("ESTADÍSTICAS").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                 stat("Partidos", "\(c.stats.won) / \(c.stats.played)")
                 stat("Frames", "\(c.stats.framesFor) – \(c.stats.framesAgainst)")
                 stat("Títulos", "\(c.stats.titles)")
@@ -437,7 +437,7 @@ struct CareerHub: View {
                         Text("\(def.mode.shortTitle) · \(def.city) · \(def.size) jugadores").font(.caption2).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    if i == c.eventIdx { Text("AHORA").font(.caption2.weight(.heavy)).foregroundStyle(Theme.accent) }
+                    if i == c.eventIdx { Text("AHORA").font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent) }
                     else if i < c.eventIdx {
                         Text(h?.reached?.name ?? "—").font(.caption.bold()).foregroundStyle(Theme.reached(h?.reached))
                         if let h, h.prize > 0 { Text(Career.money(h.prize)).font(.caption2).foregroundStyle(Theme.muted) }
@@ -456,10 +456,10 @@ struct CareerHub: View {
             ForEach(Array(c.standings().enumerated()), id: \.element.id) { i, p in
                 let me = p.id == "me"
                 HStack(spacing: 10) {
-                    Text("\(i + 1)").font(.caption.monospacedDigit().weight(.heavy)).foregroundStyle(i < 8 ? Theme.accent : Theme.muted).frame(width: 24)
+                    Text("\(i + 1)").font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(i < 8 ? Theme.accent : Theme.muted).frame(width: 24)
                     Text(p.country)
                     Text(me ? c.me.name : p.name).font(.subheadline.weight(me ? .heavy : .medium)).foregroundStyle(me ? Theme.accent : Theme.ink)
-                    if p.id == c.rival { Text("RIVAL").font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.danger) }
+                    if p.id == c.rival { Text("RIVAL").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.danger) }
                     Spacer()
                     if !c.arcade { Text("\(p.total) pts").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted) }
                     Text("\(me && !c.arcade ? c.overall : Career.ovr(of: p))").font(.caption.monospacedDigit().bold()).foregroundStyle(Theme.ink).frame(width: 28)
@@ -493,7 +493,7 @@ struct CareerHub: View {
                     }
                 }
             }
-            Text("HISTORIAL").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+            Text("HISTORIAL").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
             ForEach(c.history.reversed()) { h in
                 HStack {
                     Text("T\(h.season)").font(.caption2.bold()).foregroundStyle(Theme.muted).frame(width: 26)
@@ -551,7 +551,7 @@ struct BracketView: View {
             HStack(alignment: .center, spacing: 10) {
                 ForEach(0..<names.count, id: \.self) { r in
                     VStack(spacing: 6) {
-                        Text(names[r].uppercased()).font(.system(size: 9, weight: .heavy)).foregroundStyle(r == event.round ? Theme.accent : Theme.muted)
+                        Text(names[r].uppercased()).font(.system(size: 9, weight: .semibold)).foregroundStyle(r == event.round ? Theme.accent : Theme.muted)
                         if r < event.rounds.count {
                             ForEach(Array(event.rounds[r].enumerated()), id: \.offset) { _, m in matchBox(m) }
                         } else {

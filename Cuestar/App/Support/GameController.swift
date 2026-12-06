@@ -269,6 +269,16 @@ final class GameController: ObservableObject {
         }
     }
 
+    /// Pirámide rusa: doble toque en una bola para tirar con ella.
+    func selectStriker(_ id: Int) {
+        guard phase == .aiming, isHumanTurn, state.ballInHand == .none, state.selectStriker(id) else { return }
+        scene.sync(state: state)
+        let cue = state.cueBall.pos
+        if let t = state.objectBallsOnTable.min(by: { $0.pos.distance(to: cue) < $1.pos.distance(to: cue) }) {
+            aimAngle = (t.pos - cue).angle
+        }
+    }
+
     func callPocket(_ id: PocketID) {
         guard state.requiresCalledPocket else { return }
         // Una vez cantada, la tronera no se puede cambiar.
@@ -389,6 +399,7 @@ final class GameController: ObservableObject {
             s.resolveSnookerFoulDecision(playOn: d.playOnAfterFoul, takeFreeBall: d.takeFreeBall)
             if s.freeBall { toast("\(s.players[s.current].name) juega bola libre") }
         }
+        if let id = d.striker { s.selectStriker(id) }
         if let p = d.cuePlacement, s.ballInHand != .none, s.isValidCuePlacement(p) {
             s.balls[s.cueIndex].pos = p
         }

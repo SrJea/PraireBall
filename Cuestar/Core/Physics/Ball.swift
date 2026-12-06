@@ -11,8 +11,10 @@ enum BallKind: Equatable, Hashable, Codable {
     case pool(Int)          // 1…15
     case red(Int)           // índice de roja (snooker)
     case colour(SnookerColour)
+    case pyr(Int)           // pirámide rusa: bola blanca numerada 1…15
+    case pyrCue             // pirámide rusa: bola de tiro roja
 
-    var isCue: Bool { self == .cue }
+    var isCue: Bool { self == .cue || self == .pyrCue }
 }
 
 enum SnookerColour: Int, Codable, CaseIterable, Comparable {

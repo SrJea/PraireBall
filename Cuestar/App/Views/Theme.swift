@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// Estilo común de los menús (mismos colores que la web).
+/// Estilo común de los menús: apariencia oscura de macOS (grises del sistema y azul de acento).
 enum Theme {
-    static let bg = Color(red: 0.043, green: 0.094, blue: 0.071)
-    static let panel = Color(red: 0.078, green: 0.149, blue: 0.114)
-    static let panel2 = Color(red: 0.11, green: 0.2, blue: 0.157)
-    static let ink = Color(red: 0.918, green: 0.953, blue: 0.925)
-    static let muted = Color(red: 0.616, green: 0.71, blue: 0.651)
-    static let accent = Color(red: 0.949, green: 0.757, blue: 0.306)
-    static let accent2 = Color(red: 0.247, green: 0.698, blue: 0.498)
-    static let danger = Color(red: 0.89, green: 0.365, blue: 0.365)
+    static let bg = Color(red: 0.118, green: 0.118, blue: 0.118)
+    static let panel = Color.white.opacity(0.05)
+    static let panel2 = Color(red: 0.388, green: 0.388, blue: 0.4)
+    static let ink = Color.white.opacity(0.85)
+    static let muted = Color.white.opacity(0.55)
+    static let accent = Color(red: 0.039, green: 0.518, blue: 1)
+    static let accent2 = Color(red: 0.188, green: 0.82, blue: 0.345)
+    static let danger = Color(red: 1, green: 0.271, blue: 0.227)
+    static let separator = Color.white.opacity(0.1)
+    /// Fondo opaco de hojas y alertas.
+    static let sheet = Color(red: 0.2, green: 0.2, blue: 0.21)
 
     static func tier(_ t: Tier) -> Color {
         switch t {
@@ -31,19 +34,14 @@ enum Theme {
     }
 }
 
-/// Fondo de las pantallas de menú.
+/// Fondo de las pantallas de menú (fondo de ventana del sistema).
 struct ScreenBackground: View {
     var body: some View {
-        ZStack {
-            Theme.bg
-            RadialGradient(colors: [Color(red: 0.12, green: 0.25, blue: 0.18), .clear], center: .top, startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [Theme.accent.opacity(0.07), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 420)
-        }
-        .ignoresSafeArea()
+        Theme.bg.ignoresSafeArea()
     }
 }
 
-/// Tarjeta de cristal.
+/// Grupo de contenido como los de Ajustes del Sistema.
 struct Glass: ViewModifier {
     var highlight = false
     var padding: CGFloat = 14
@@ -51,12 +49,12 @@ struct Glass: ViewModifier {
         content
             .padding(padding)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(LinearGradient(colors: [Theme.panel2.opacity(0.92), Theme.panel.opacity(0.92)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(highlight ? Theme.accent.opacity(0.18) : Theme.panel)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(highlight ? Theme.accent : Color.white.opacity(0.08), lineWidth: highlight ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(highlight ? Theme.accent : Theme.separator, lineWidth: highlight ? 1 : 0.5)
             )
     }
 }
@@ -65,27 +63,38 @@ extension View {
     func glass(highlight: Bool = false, padding: CGFloat = 14) -> some View { modifier(Glass(highlight: highlight, padding: padding)) }
 }
 
+/// Botón por defecto (azul), como NSButton con keyEquivalent de retorno.
 struct PrimaryButton: ButtonStyle {
     var big = false
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(big ? .headline.weight(.heavy) : .subheadline.weight(.bold))
-            .foregroundStyle(Color(red: 0.106, green: 0.086, blue: 0.031))
-            .padding(.horizontal, big ? 26 : 18).padding(.vertical, big ? 12 : 9)
-            .background(Capsule().fill(LinearGradient(colors: [Theme.accent, Color(red: 0.9, green: 0.6, blue: 0.2)], startPoint: .top, endPoint: .bottom)))
-            .shadow(color: Theme.accent.opacity(0.35), radius: configuration.isPressed ? 2 : 8, y: 2)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .font(big ? .body.weight(.semibold) : .subheadline.weight(.medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, big ? 24 : 16).padding(.vertical, big ? 9 : 6)
+            .background(
+                RoundedRectangle(cornerRadius: big ? 8 : 7, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(red: 0.18, green: 0.58, blue: 1), Color(red: 0.04, green: 0.49, blue: 0.96)], startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(RoundedRectangle(cornerRadius: big ? 8 : 7, style: .continuous).strokeBorder(Color.black.opacity(0.35), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
+            .brightness(configuration.isPressed ? 0.08 : 0)
+            .opacity(enabled ? 1 : 0.4)
     }
 }
 
+/// Botón normal (gris).
 struct SecondaryButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            .background(Capsule().fill(Color.white.opacity(configuration.isPressed ? 0.16 : 0.08)))
-            .overlay(Capsule().stroke(Color.white.opacity(0.12)))
+            .padding(.horizontal, 14).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(configuration.isPressed ? 0.2 : 0.13)))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.black.opacity(0.45), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
+            .opacity(enabled ? 1 : 0.4)
     }
 }
 
@@ -97,38 +106,45 @@ struct SubHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             Button(action: onBack) {
-                Image(systemName: "chevron.left").font(.headline.bold())
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
+                Image(systemName: "chevron.left").font(.subheadline.weight(.semibold))
+                    .frame(width: 30, height: 26)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white.opacity(0.13)))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Theme.ink)
-            Text(title).font(.title2.weight(.heavy)).foregroundStyle(Theme.ink)
+            Text(title).font(.headline).foregroundStyle(Theme.ink)
             Spacer()
             trailing()
         }
     }
 }
 
-/// Selector segmentado con el estilo de la app.
+/// Control segmentado como NSSegmentedControl.
 struct Seg<T: Hashable>: View {
     var options: [(T, String)]
     @Binding var value: T
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { i in
                 let v = options[i].0
                 Button { value = v } label: {
-                    Text(options[i].1).font(.caption.weight(value == v ? .bold : .regular))
-                        .padding(.horizontal, 12).padding(.vertical, 7)
+                    Text(options[i].1).font(.caption.weight(value == v ? .semibold : .regular))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
                         .frame(maxWidth: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(value == v ? Theme.panel2 : Color.white.opacity(0.04)))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(value == v ? Theme.accent : Color.white.opacity(0.1)))
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(value == v ? Theme.panel2 : .clear)
+                                .shadow(color: .black.opacity(value == v ? 0.3 : 0), radius: 1.5, y: 1)
+                        )
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(value == v ? Color.white : Theme.ink)
             }
         }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.07)))
+        .animation(.easeOut(duration: 0.15), value: value)
     }
 }
 
@@ -153,7 +169,7 @@ struct TierBadge: View {
     var tier: Tier
     var body: some View {
         Text(tier.name.uppercased())
-            .font(.system(size: 9, weight: .heavy))
+            .font(.system(size: 9, weight: .semibold))
             .padding(.horizontal, 7).padding(.vertical, 3)
             .background(Capsule().fill(Theme.tier(tier).opacity(0.22)))
             .overlay(Capsule().stroke(Theme.tier(tier).opacity(0.7)))
@@ -169,6 +185,11 @@ extension GameMode {
         case .eightBall: return "Bola 8"
         case .nineBall: return "Bola 9"
         case .heyball: return "Heyball"
+        case .points8: return "8 a puntos"
+        case .sinuca: return "Sinuca"
+        case .sinuquinha: return "Sinuquinha"
+        case .bolinho: return "Bolinho"
+        case .pyramid: return "Pirámide"
         }
     }
 }

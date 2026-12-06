@@ -76,6 +76,28 @@ enum Racks {
         return balls
     }
 
+    /// Sinuca: los seis colores en sus marcas y la roja en el lateral del punto rosa.
+    static func sinuca(table m: TableMarkings, R: Double, width: Double) -> [Ball] {
+        var balls = [Ball(id: 101, kind: .red(0), pos: Vec2(m.pinkSpot.x, width / 4))]
+        for c in SnookerColour.allCases {
+            balls.append(Ball(id: c.rawValue, kind: .colour(c), pos: spot(for: c, m)))
+        }
+        return balls
+    }
+
+    /// Bolinho: la 1 delante y la 2 y la 3 detrás, en el punto de pie.
+    static func bolinho(table m: TableMarkings, R: Double) -> [Ball] {
+        let pos = triangle(apex: m.footSpot, rows: 2, R: R).flatMap { $0 }
+        return (1...3).map { Ball(id: $0, kind: .pool($0), pos: pos[$0 - 1]) }
+    }
+
+    /// Pirámide rusa: 15 bolas blancas numeradas en triángulo (la roja es la bola de tiro).
+    static func pyramid(table m: TableMarkings, R: Double) -> [Ball] {
+        triangle(apex: m.footSpot, rows: 5, R: R).flatMap { $0 }.enumerated().map {
+            Ball(id: $0.offset + 1, kind: .pyr($0.offset + 1), pos: $0.element)
+        }
+    }
+
     static func spot(for c: SnookerColour, _ m: TableMarkings) -> Vec2 {
         switch c {
         case .yellow: return m.yellowSpot

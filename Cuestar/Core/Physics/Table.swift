@@ -55,6 +55,37 @@ struct TableSpec: Equatable, Codable {
         sidePocketWidth: 0.088, sidePocketAngle: 0, sidePocketDepth: 0.025,
         sidePocketRadius: 0.045, sideJawRadius: 0.065
     )
+
+    /// Sinuca brasileña: mesa de 2,84 x 1,42 con troneras mucho más estrechas que el snooker.
+    /// Medidas aproximadas (no hay un reglamento único de troneras).
+    static let sinuca = TableSpec(
+        style: .snooker, length: 2.84, width: 1.42,
+        cushionWidth: 1.4 * 25.4 / 1000, cushionHeight: 0.028,
+        cornerPocketWidth: 0.07, cornerPocketAngle: 0, cornerPocketDepth: 0.034,
+        cornerPocketRadius: 0.05, cornerJawRadius: 0.03,
+        sidePocketWidth: 0.066, sidePocketAngle: 0, sidePocketDepth: 0.022,
+        sidePocketRadius: 0.035, sideJawRadius: 0.02
+    )
+
+    /// Sinuquinha y bolinho: mesa de bar pequeña con troneras muy ajustadas (bolas de 52 mm).
+    static let bar = TableSpec(
+        style: .pool, length: 1.96, width: 0.98,
+        cushionWidth: 1.6 * 25.4 / 1000, cushionHeight: 0.036,
+        cornerPocketWidth: 0.068, cornerPocketAngle: 0, cornerPocketDepth: 0.03,
+        cornerPocketRadius: 0.04, cornerJawRadius: 0.025,
+        sidePocketWidth: 0.064, sidePocketAngle: 0, sidePocketDepth: 0.02,
+        sidePocketRadius: 0.032, sideJawRadius: 0.02
+    )
+
+    /// Pirámide rusa: mesa de 12 pies; las troneras apenas son más anchas que la bola (68 mm).
+    static let pyramid = TableSpec(
+        style: .pool, length: 3.55, width: 1.775,
+        cushionWidth: 1.9 * 25.4 / 1000, cushionHeight: 0.046,
+        cornerPocketWidth: 0.076, cornerPocketAngle: 0, cornerPocketDepth: 0.04,
+        cornerPocketRadius: 0.045, cornerJawRadius: 0.03,
+        sidePocketWidth: 0.076, sidePocketAngle: 0, sidePocketDepth: 0.03,
+        sidePocketRadius: 0.04, sideJawRadius: 0.02
+    )
 }
 
 struct LineSegment: Equatable {

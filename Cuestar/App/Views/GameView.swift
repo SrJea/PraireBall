@@ -117,7 +117,7 @@ struct ScoreBoardView: View {
             VStack(alignment: i == 0 ? .leading : .trailing, spacing: 1) {
                 Text(p.name).font(.caption.bold()).lineLimit(1)
                 HStack(spacing: 4) {
-                    if s.mode.isSnooker {
+                    if s.mode.isScored {
                         Text("\(p.score)").font(.title3.monospacedDigit().bold())
                     } else {
                         groupIcons(p, s)
@@ -158,6 +158,16 @@ struct ScoreBoardView: View {
             if s.mode.isSnooker {
                 Text("Tacada \(s.currentBreak) · Quedan \(s.snookerPointsRemaining)").font(.caption.bold())
                 Text(onText(s)).font(.caption2).foregroundStyle(.yellow)
+            } else if s.mode == .sinuca {
+                Text("Tacada \(s.currentBreak)").font(.caption.bold())
+                Text(sinucaText(s)).font(.caption2).foregroundStyle(.yellow)
+            } else if s.mode == .points8 {
+                Text("Quedan \(s.points8Remaining) puntos").font(.caption.bold())
+            } else if s.mode == .pyramid {
+                Text("A \(GameState.pyramidTarget) puntos").font(.caption.bold())
+                Text("Doble toque en una bola para tirar con ella").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            } else if s.mode == .bolinho {
+                Text("Gana quien mete la última").font(.caption.bold())
             } else if s.mode == .nineBall, let low = s.legalTargets.first {
                 HStack(spacing: 4) { Text("Bola en juego").font(.caption2); MiniBall(number: low) }
             } else {
@@ -165,6 +175,16 @@ struct ScoreBoardView: View {
             }
         }
         .frame(width: 170)
+    }
+
+    private func sinucaText(_ s: GameState) -> String {
+        guard let id = s.sinucaOnBall(), let b = s.ball(id) else { return "" }
+        let name = b.isRed ? "roja" : (b.snookerColour?.name.lowercased() ?? "")
+        switch s.sinucaState {
+        case .mustOn: return "Obligada: \(name)"
+        case .free: return "Tiro libre · bola de la vez: \(name)"
+        case .start: return "Bola de la vez: \(name) · otras con castigo de 7"
+        }
     }
 
     private func onText(_ s: GameState) -> String {
@@ -423,7 +443,7 @@ struct FrameOverOverlay: View {
             VStack(spacing: 12) {
                 Text(s.winner.map { "\(s.players[$0].name) gana" } ?? "Fin del frame")
                     .font(.largeTitle.bold())
-                if s.mode.isSnooker {
+                if s.mode.isScored {
                     Text("\(s.players[0].score) – \(s.players[1].score)").font(.title2.monospacedDigit())
                     Text("Mejor tacada: \(s.players[0].name) \(s.players[0].highestBreak) · \(s.players[1].name) \(s.players[1].highestBreak)")
                         .font(.footnote).foregroundStyle(.secondary)

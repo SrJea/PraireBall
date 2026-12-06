@@ -23,6 +23,8 @@ Vista cenital y controles al estilo de los juegos de billar para móvil, centrad
 
 Las medidas de las troneras de sinuca, sinuquinha y pirámide son aproximadas: no hay una medida oficial publicada que haya podido comprobar, así que están ajustadas para que sean claramente más exigentes que en el pool.
 
+Todos los modos están en la web y en iOS. La interfaz imita una app nativa de macOS en modo oscuro (tipografía del sistema, materiales translúcidos, controles segmentados y botones como los de AppKit).
+
 ## Controles
 
 - **Apuntar**: arrastra sobre la mesa; el taco gira alrededor de la blanca.
@@ -184,7 +186,7 @@ Para publicarla, en GitHub ve a *Settings → Pages* y en *Source* elige **GitHu
 
 ## Licencia
 
-Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0. Las tipografías de la web (Lilita One y Nunito, en `web/vendor/fonts`) son SIL Open Font License 1.1.
+Apache 2.0 (ver `LICENSE` y `NOTICE`). Incluye código derivado de pooltool © Evan Kiefl, también Apache 2.0.
 
 ## Icono
 

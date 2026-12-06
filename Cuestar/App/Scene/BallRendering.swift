@@ -9,6 +9,8 @@ enum BallRendering {
     static func colour(for kind: BallKind) -> UIColor {
         switch kind {
         case .cue: return UIColor(white: 0.97, alpha: 1)
+        case .pyr: return UIColor(red: 0.957, green: 0.933, blue: 0.863, alpha: 1)
+        case .pyrCue: return UIColor(red: 0.78, green: 0.08, blue: 0.1, alpha: 1)
         case .red: return UIColor(red: 0.78, green: 0.05, blue: 0.08, alpha: 1)
         case .colour(let c):
             switch c {
@@ -48,6 +50,7 @@ enum BallRendering {
             var stripe = false
             var number: Int? = nil
             if case .pool(let n) = kind { number = n; stripe = n > 8 }
+            if case .pyr(let n) = kind { number = n }
             if stripe {
                 UIColor(white: 0.97, alpha: 1).setFill()
                 g.fill(CGRect(origin: .zero, size: size))

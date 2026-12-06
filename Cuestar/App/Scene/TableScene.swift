@@ -118,7 +118,7 @@ final class TableScene: SKScene {
         pocketMarkers.values.forEach { $0.removeFromParent() }
         pocketMarkers.removeAll()
         buildTable(skin: skin, markings: state.markings)
-        buildCue(snooker: state.mode.isSnooker)
+        buildCue(snooker: state.mode.usesSnookerSet)
         for b in state.balls { addBall(b) }
         sync(state: state)
         layoutWorld()
@@ -405,6 +405,7 @@ final class TableScene: SKScene {
             n.ball.removeAllActions()
             n.ball.alpha = 1
             n.ball.setScale(1)
+            n.ball.texture = BallRendering.texture(for: b.kind)
             n.ball.isHidden = !b.isOnTable
             n.shadow.isHidden = !b.isOnTable
             place(n, at: b.pos)
@@ -833,6 +834,13 @@ final class TableScene: SKScene {
         guard let t = touches.first, let c = controller else { return }
         if playback != nil { playSpeed = 4; return }
         let p = Vec2(Double(t.location(in: world).x), Double(t.location(in: world).y))
+        if t.tapCount == 2, c.state.mode == .pyramid,
+           let b = currentBalls.filter({ $0.id != 0 && $0.isOnTable }).min(by: { $0.pos.distance(to: p) < $1.pos.distance(to: p) }),
+           b.pos.distance(to: p) < R * 1.6 {
+            c.selectStriker(b.id)
+            drag = .none
+            return
+        }
         if c.canPlaceCue && p.distance(to: cuePos) < R * 3 {
             drag = .cue
             return

@@ -21,9 +21,9 @@ struct HomeView: View {
                         .frame(width: 74, height: 74)
                         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
                         .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
-                    Text("PRAIREBALL")
-                        .font(.system(size: 40, weight: .black, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: [Theme.accent, .orange], startPoint: .top, endPoint: .bottom))
+                    Text("PraireBall")
+                        .font(.largeTitle.weight(.bold))
+                        .foregroundStyle(Theme.ink)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text("Billar y snooker con física realista")
@@ -92,11 +92,11 @@ struct HomeView: View {
             HStack(spacing: 12) {
                 art()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.title3.weight(.heavy)).foregroundStyle(Theme.ink)
+                    Text(title).font(.headline).foregroundStyle(Theme.ink)
                     Text(subtitle).font(.caption).foregroundStyle(Theme.muted).lineLimit(2).multilineTextAlignment(.leading)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.headline).foregroundStyle(Theme.accent)
+                Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity, minHeight: 58)
             .glass(padding: 12)

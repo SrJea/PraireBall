@@ -17,6 +17,9 @@ extension GameState {
         let eightPotted = potted.contains(8)
         let me = current
         let shootingEight = isShootingEightBefore(before)
+        // Sinuquinha: sin bola en mano, sin saque de 4 bandas ni banda obligatoria.
+        let bar = mode == .sinuquinha
+        let foulZone: BallInHandZone = bar ? .none : .anywhere
 
         var foul = false
         var reason: String? = nil
@@ -24,7 +27,7 @@ extension GameState {
 
         if isBreakShot {
             let legalBreak = !potted.isEmpty || r.objectBallsThatHitCushion.count >= 4
-            if !legalBreak { addFoul("Saque ilegal: menos de 4 bolas a banda") }
+            if !legalBreak && !bar { addFoul("Saque ilegal: menos de 4 bolas a banda") }
             if cuePotted { addFoul("Blanca a tronera en el saque") }
             if first == nil { addFoul("La blanca no tocó ninguna bola") }
             if eightPotted {
@@ -32,7 +35,7 @@ extension GameState {
                 rep.messages.append("La 8 entró en el saque: se recoloca")
             }
             if foul {
-                return foulPool(&rep, reason: reason, zone: cuePotted ? .behindHeadString : .anywhere)
+                return foulPool(&rep, reason: reason, zone: bar ? .none : cuePotted ? .behindHeadString : .anywhere)
             }
             players[me].consecutiveFouls = 0
             ballInHand = .none
@@ -57,7 +60,7 @@ extension GameState {
             addFoul("La blanca no tocó ninguna bola")
         }
         if cuePotted { addFoul("Blanca a tronera") }
-        if first != nil && potted.isEmpty && !r.railAfterFirstContact {
+        if !bar && first != nil && potted.isEmpty && !r.railAfterFirstContact {
             addFoul("Ninguna bola tocó banda tras el contacto")
         }
 
@@ -83,7 +86,7 @@ extension GameState {
             return rep
         }
 
-        if foul { return foulPool(&rep, reason: reason, zone: .anywhere) }
+        if foul { return foulPool(&rep, reason: reason, zone: foulZone) }
 
         players[me].consecutiveFouls = 0
         ballInHand = .none
@@ -115,13 +118,15 @@ extension GameState {
         rep.foul = true
         rep.foulReason = reason
         players[current].consecutiveFouls += 1
-        rep.messages.append("Falta: \(reason ?? ""). Bola en mano para \(players[1 - current].name)")
+        rep.messages.append(zone == .none
+            ? "Falta: \(reason ?? ""). Turno de \(players[1 - current].name)"
+            : "Falta: \(reason ?? ""). Bola en mano para \(players[1 - current].name)")
         switchTurn()
         ballInHand = zone
         if let i = index(of: 0), !balls[i].isOnTable {
             balls[i].state = .stationary
             balls[i].pocket = nil
-            balls[i].pos = zone == .behindHeadString ? Vec2(markings.headStringX - 0.1, 0) : Vec2(markings.headStringX, 0)
+            balls[i].pos = zone == .anywhere ? Vec2(markings.headStringX, 0) : Vec2(markings.headStringX - 0.1, 0)
             if !isValidCuePlacement(balls[i].pos) { balls[i].pos = findFreeSpot(near: balls[i].pos) }
         }
         return rep

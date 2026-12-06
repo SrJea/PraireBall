@@ -74,7 +74,7 @@ struct ArcadeView: View {
                     .glass()
                     section("Circuito de pool", Calendars.pool)
                     section("Circuito de snooker", Calendars.snooker)
-                    Text("PERSONALIZADO").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                    Text("PERSONALIZADO").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                     HStack(spacing: 12) {
                         Picker("Modo", selection: $customMode) {
                             ForEach(GameMode.allCases) { Text($0.shortTitle).tag($0) }
@@ -95,7 +95,7 @@ struct ArcadeView: View {
 
     private func opt<C: View>(_ label: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+            Text(label).font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
             c()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -103,7 +103,7 @@ struct ArcadeView: View {
 
     private func section(_ title: String, _ defs: [EventDef]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+            Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
                 ForEach(defs) { def in
                     Button { start(def) } label: {

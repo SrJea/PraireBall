@@ -36,6 +36,15 @@ struct BallPhysics: Equatable, Codable {
         m: 0.140, R: 0.02619375, u_s: 0.5, u_r: 0.01,
         u_spProportionality: 10 * 2 / 5 / 9, e_b: 0.95, e_c: 0.85, f_c: 0.5
     )
+
+    /// Bola de mesa de bar brasileña (52 mm).
+    static let bar: BallPhysics = { var b = BallPhysics.pool; b.R = 0.026; b.m = 0.155; return b }()
+
+    /// Bola de pirámide rusa (68 mm, 285 g).
+    static let pyramid = BallPhysics(
+        m: 0.285, R: 0.034, u_s: 0.2, u_r: 0.01,
+        u_spProportionality: 10 * 2 / 5 / 9, e_b: 0.95, e_c: 0.85, f_c: 0.2
+    )
 }
 
 /// Especificaciones del taco (pooltool `CueSpecs`).
@@ -49,6 +58,7 @@ struct CueSpecs: Equatable, Codable {
 
     static let pool = CueSpecs(M: 0.567, tipRadius: 0.0106045, endMass: 0.170097 / 30)
     static let snooker = CueSpecs(M: 0.478, tipRadius: 0.0106045, endMass: 0.140 / 30)
+    static let pyramid = CueSpecs(M: 0.72, tipRadius: 0.0065, endMass: 0.285 / 30)
 }
 
 /// Ajustes del motor que el jugador puede cambiar en Ajustes.

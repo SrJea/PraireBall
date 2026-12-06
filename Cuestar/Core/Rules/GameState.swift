@@ -1,7 +1,7 @@
 import Foundation
 
 enum GameMode: String, CaseIterable, Codable, Identifiable {
-    case snooker15, snooker6, eightBall, nineBall, heyball
+    case snooker15, snooker6, eightBall, nineBall, heyball, points8, sinuca, sinuquinha, bolinho, pyramid
 
     var id: String { rawValue }
 
@@ -12,6 +12,11 @@ enum GameMode: String, CaseIterable, Codable, Identifiable {
         case .eightBall: return "8 Bolas clásico"
         case .nineBall: return "9 Bolas"
         case .heyball: return "Heyball"
+        case .points8: return "Bola 8 a puntos"
+        case .sinuca: return "Sinuca brasileña"
+        case .sinuquinha: return "Sinuquinha"
+        case .bolinho: return "Bolinho"
+        case .pyramid: return "Pirámide rusa"
         }
     }
 
@@ -22,21 +27,42 @@ enum GameMode: String, CaseIterable, Codable, Identifiable {
         case .eightBall: return "Lisas y rayadas, cantar tronera de la 8"
         case .nineBall: return "Toca siempre la bola más baja"
         case .heyball: return "8 bolas chino, troneras estrechas"
+        case .points8: return "Cada bola vale su número"
+        case .sinuca: return "Bola de la vez y castigo de 7"
+        case .sinuquinha: return "Bola 8 de bar: sin bola en mano"
+        case .bolinho: return "3 bolas: gana quien mete la última"
+        case .pyramid: return "Bolas blancas, tira con cualquiera"
         }
     }
 
+    /// Snooker con reglas WPBSA (fases roja/color, bola libre, decisión tras falta).
     var isSnooker: Bool { self == .snooker15 || self == .snooker6 }
+    /// Juego con bolas y mesa de snooker (incluye la sinuca): bola en mano en la D.
+    var usesSnookerSet: Bool { isSnooker || self == .sinuca }
+    /// El marcador es por puntos.
+    var isScored: Bool { usesSnookerSet || self == .points8 || self == .pyramid }
+    /// Lisas y rayadas (con la 8 al final).
+    var isEightBallFamily: Bool { self == .eightBall || self == .heyball || self == .sinuquinha }
 
     var tableSpec: TableSpec {
         switch self {
         case .snooker15, .snooker6: return .snooker12ft
-        case .eightBall, .nineBall: return .pool9ft
+        case .eightBall, .nineBall, .points8: return .pool9ft
         case .heyball: return .heyball
+        case .sinuca: return .sinuca
+        case .sinuquinha, .bolinho: return .bar
+        case .pyramid: return .pyramid
         }
     }
 
-    var physics: BallPhysics { isSnooker ? .snooker : .pool }
-    var cue: CueSpecs { isSnooker ? .snooker : .pool }
+    var physics: BallPhysics {
+        switch self {
+        case .sinuquinha, .bolinho: return .bar
+        case .pyramid: return .pyramid
+        default: return usesSnookerSet ? .snooker : .pool
+        }
+    }
+    var cue: CueSpecs { self == .pyramid ? .pyramid : usesSnookerSet ? .snooker : .pool }
 }
 
 enum PoolGroup: String, Codable {
@@ -96,6 +122,8 @@ struct ShotReport: Equatable {
     var messages: [String] = []
     var frameOver: Bool = false
     var winner: Int? = nil
+    /// Sinuquinha: bola que retira el rival tras una falta.
+    var removedID: Int? = nil
 }
 
 /// Estado completo de una partida. Es un valor: se puede copiar para deshacer/IA.
@@ -122,6 +150,9 @@ struct GameState {
     var currentBreak: Int = 0
     var respottedBlack: Bool = false
 
+    // Sinuca
+    var sinucaState: SinucaState = .start
+
     var lastReport: ShotReport? = nil
 
     var table: TableGeometry { TableGeometry(spec: mode.tableSpec) }
@@ -133,7 +164,7 @@ struct GameState {
         self.players = players
         self.rackSeed = seed
         self.balls = []
-        self.ballInHand = mode.isSnooker ? .inD : .behindHeadString
+        self.ballInHand = mode.usesSnookerSet ? .inD : .behindHeadString
         rack()
     }
 
@@ -144,14 +175,18 @@ struct GameState {
         switch mode {
         case .snooker15: list = Racks.snooker(table: m, R: R, reds: 15)
         case .snooker6: list = Racks.snooker(table: m, R: R, reds: 6)
-        case .eightBall, .heyball: list = Racks.eightBall(table: m, R: R, seed: rackSeed)
+        case .eightBall, .heyball, .points8, .sinuquinha: list = Racks.eightBall(table: m, R: R, seed: rackSeed)
         case .nineBall: list = Racks.nineBall(table: m, R: R, seed: rackSeed)
+        case .sinuca: list = Racks.sinuca(table: m, R: R, width: mode.tableSpec.width)
+        case .bolinho: list = Racks.bolinho(table: m, R: R)
+        case .pyramid: list = Racks.pyramid(table: m, R: R)
         }
-        let cueStart = mode.isSnooker ? Vec2(m.baulkLineX - m.dRadius * 0.5, m.dRadius * 0.4) : Vec2(m.headStringX - 0.1, 0)
-        list.append(.cue(at: cueStart))
+        let cueStart = mode.usesSnookerSet ? Vec2(m.baulkLineX - m.dRadius * 0.5, m.dRadius * 0.4) : Vec2(m.headStringX - 0.1, 0)
+        list.append(mode == .pyramid ? Ball(id: 0, kind: .pyrCue, pos: cueStart) : .cue(at: cueStart))
         balls = list.sorted { $0.id < $1.id }
         isBreakShot = true
-        ballInHand = mode.isSnooker ? .inD : .behindHeadString
+        ballInHand = mode.usesSnookerSet ? .inD : .behindHeadString
+        sinucaState = .start
         tableOpen = true
         snookerPhase = .red
         freeBall = false
@@ -163,7 +198,7 @@ struct GameState {
         for i in players.indices {
             players[i].group = nil
             players[i].consecutiveFouls = 0
-            if mode.isSnooker { players[i].score = 0 }
+            if mode.isScored { players[i].score = 0 }
         }
     }
 
@@ -219,7 +254,13 @@ struct GameState {
         case .nineBall:
             if let low = objectBallsOnTable.map(\.id).min() { return [low] }
             return []
-        case .eightBall, .heyball:
+        case .sinuca:
+            let on = sinucaOnBall()
+            if sinucaState == .mustOn { return on.map { [$0] } ?? [] }
+            return objectBallsOnTable.map(\.id).sorted()
+        case .points8, .bolinho, .pyramid:
+            return objectBallsOnTable.map(\.id).sorted()
+        case .eightBall, .heyball, .sinuquinha:
             if isBreakShot { return objectBallsOnTable.map(\.id) }
             guard let g = players[current].group, !tableOpen else {
                 return objectBallsOnTable.map(\.id).filter { $0 != 8 }
@@ -231,7 +272,7 @@ struct GameState {
 
     /// ¿El jugador actual tira a la 8 (y debe cantar tronera en 8 bolas)?
     var isShootingEight: Bool {
-        guard mode == .eightBall || mode == .heyball, !tableOpen, !isBreakShot,
+        guard mode.isEightBallFamily, !tableOpen, !isBreakShot,
               let g = players[current].group else { return false }
         return !objectBallsOnTable.contains { g.contains($0.id) }
     }
@@ -269,6 +310,11 @@ struct GameState {
         case .snooker15, .snooker6: report = applySnooker(result)
         case .eightBall, .heyball: report = applyEightBall(result, calledPocket: calledPocket, before: before)
         case .nineBall: report = applyNineBall(result, before: before)
+        case .sinuca: report = applySinuca(result, before: before)
+        case .points8: report = applyPoints8(result)
+        case .sinuquinha: report = applySinuquinha(result, before: before)
+        case .bolinho: report = applyBolinho(result)
+        case .pyramid: report = applyPyramid(result)
         }
         report.pottedIDs = result.pocketedIDs
         isBreakShot = false

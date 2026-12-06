@@ -22,7 +22,7 @@ struct MenuView: View {
                 }
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("MODO DE JUEGO").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                        Text("MODO DE JUEGO").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                         ScrollView {
                             VStack(spacing: 8) {
                                 ForEach(GameMode.allCases) { m in
@@ -45,7 +45,7 @@ struct MenuView: View {
                     .frame(maxWidth: 320)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("OPONENTE").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                        Text("OPONENTE").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
                         Seg(options: [(true, "Contra la CPU"), (false, "2 jugadores")], value: $vsCPU)
                         HStack {
                             Text("Tu nombre").font(.subheadline).foregroundStyle(Theme.muted)

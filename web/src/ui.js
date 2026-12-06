@@ -177,8 +177,6 @@ function openCredits() {
   const ml = el('p', 'cred', 'Licencia de contenido de Pixabay. ');
   ml.appendChild(link(MUSIC_SOURCE, 'Ver en Pixabay'));
   box.appendChild(ml);
-  box.appendChild(el('h3', '', 'Tipografías'));
-  box.appendChild(el('p', 'cred', 'Lilita One (Juan Montoreano) y Nunito (The Nunito Project Authors), licencia SIL Open Font License 1.1.'));
   box.appendChild(el('h3', '', 'Jugadores de la CPU'));
   box.appendChild(el('p', 'cred', data.disclaimer));
   $('credits').hidden = false;
