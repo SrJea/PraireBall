@@ -438,7 +438,8 @@ final class GameController: ObservableObject {
                 showingSimulatedGuide = false
             }
             scene.drawPhysicsPaths(cue: [], object: [])
-            scheduleSpinDeflection(g, basic: basic)
+            // La básica no simula: solo la primera trayectoria de la blanca y trazos cortos.
+            if basic { guidePending = nil } else { scheduleSpinDeflection(g, basic: basic) }
         case .physics:
             let g = AimGuide.geometric(state: state, angle: aimAngle, cueBounces: 0, objectBounces: 0)
             scene.drawGuide(g, basic: true, showGhost: settings.showGhostBall, legal: isLegal(g.targetID))

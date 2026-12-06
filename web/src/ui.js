@@ -19,7 +19,7 @@ export function el(tag, cls, text) {
 // ---------- Ajustes persistentes ----------
 const KEY = 'cuestar.settings.v2';
 export const defaultSettings = () => ({
-  guide: 'extended', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, music: true, skin: 'classic-green', timer: 30,
+  guide: 'basic', cueBounces: 2, objBounces: 2, squirt: true, ghost: true, sound: true, music: true, skin: 'classic-green', timer: 30,
   ballSkin: 'classic', cueSkin: 'ash',
 });
 export function loadSettings() {
@@ -34,6 +34,8 @@ export function loadSettings() {
       saved = JSON.stringify(old);
     }
     const settings = { ...defaultSettings(), ...JSON.parse(saved) };
+    // La guía por defecto pasa a ser la básica (solo la primera trayectoria de la blanca).
+    if (!settings.guideV3) { settings.guide = 'basic'; settings.guideV3 = true; saveSettings(settings); }
     settings.ballSkin = ballSkinFor(settings.ballSkin).id;
     settings.cueSkin = cueSkinFor(settings.cueSkin).id;
     return settings;
@@ -182,7 +184,7 @@ export const showMenu = (v) => { $('menu').hidden = !v; };
 
 // ---------- Ajustes ----------
 const GUIDE_HINT = {
-  basic: 'Línea recta hasta el primer contacto',
+  basic: 'Solo la primera trayectoria de la blanca y la bola fantasma',
   extended: 'Rebotes y salida de ambas bolas',
   physical: 'Trayectoria simulada con potencia y efecto',
 };

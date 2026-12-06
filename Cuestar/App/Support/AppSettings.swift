@@ -30,7 +30,9 @@ final class AppSettings: ObservableObject {
     @Published var shotClock: Int { didSet { d.set(shotClock, forKey: "shotClock") } }
 
     init() {
-        guideMode = GuideMode(rawValue: d.string(forKey: "guideMode") ?? "") ?? .extended
+        // La guía por defecto pasa a ser la básica (solo la primera trayectoria de la blanca).
+        if !d.bool(forKey: "guideV3") { d.set(GuideMode.basic.rawValue, forKey: "guideMode"); d.set(true, forKey: "guideV3") }
+        guideMode = GuideMode(rawValue: d.string(forKey: "guideMode") ?? "") ?? .basic
         cueBounces = d.object(forKey: "cueBounces") as? Int ?? 2
         objectBounces = d.object(forKey: "objectBounces") as? Int ?? 2
         showGhostBall = d.object(forKey: "showGhostBall") as? Bool ?? true

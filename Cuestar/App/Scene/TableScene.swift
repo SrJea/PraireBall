@@ -532,7 +532,8 @@ final class TableScene: SKScene {
 
         if g.cueDeflection.count >= 2 {
             var pts = g.cueDeflection
-            if basic && !simulatedDeflection { pts = [pts[0], pts[0] + (pts[1] - pts[0]) * 0.5] }
+            // Básica: solo un trazo corto de salida de la blanca.
+            if basic { pts = [pts[0], pts[0] + (pts[1] - pts[0]).normalized * min(0.14, pts[0].distance(to: pts[1]))] }
             let dp = CGMutablePath()
             dp.move(to: pts[0].cg)
             for q in pts.dropFirst() { dp.addLine(to: q.cg) }

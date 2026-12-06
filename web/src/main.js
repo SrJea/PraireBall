@@ -790,8 +790,14 @@ function guideFor() {
     }
   } else {
     lines.push({ pts: g.cueRay.points, color: 'rgba(255,255,255,0.85)', width: 1.7, vertices: !basic });
-    if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.5) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: !basic });
+    if (g.objectRay) lines.push({ pts: basic ? clipPolyline(g.objectRay.points, 0.28) : g.objectRay.points, color: 'rgba(255,214,102,0.95)', width: 1.7, vertices: !basic });
     let defl = g.cueDeflection;
+    if (basic) {
+      // Básica: solo la primera trayectoria de la blanca, la bola fantasma y dos trazos cortos de salida.
+      if (defl.length) lines.push({ pts: clipPolyline(defl, 0.14), color: 'rgba(255,255,255,0.6)', width: 1.4, dash: [5, 4] });
+      app.guide = { lines, ghost };
+      return app.guide;
+    }
     // Con efecto (o potencia elegida) la blanca no sigue la regla de los 90º: usar la simulación real.
     const spun = Math.abs(a.side) > 0.02 || Math.abs(a.vertical) > 0.02 || a.elevation > 0.5;
     if (g.ghost && (spun || a.power > 0.03)) {
