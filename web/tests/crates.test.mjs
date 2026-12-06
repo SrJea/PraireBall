@@ -52,3 +52,11 @@ test('caja según la ronda alcanzada', () => {
   assert.equal(K.crateForResult('W', { arcade: true, level: 'legend' }), 'gold');
   assert.equal(K.crateForResult('SF', { arcade: true }), null);
 });
+
+test('siete colecciones de tres tacos únicos y bloqueados como premios', () => {
+  const themed=K.CRATE_ITEMS.filter(i=>i.family), families=new Set(themed.map(i=>i.family));
+  assert.equal(themed.length,21);assert.equal(families.size,7);
+  for(const family of families) assert.deepEqual(themed.filter(i=>i.family===family).map(i=>i.rarity),['rare','epic','legendary']);
+  assert.equal(CUE_SKINS[0].id,'ash','el acabado inicial sigue siendo Fresno');
+  assert.equal(new Set(CUE_SKINS.map(s=>s.id)).size,CUE_SKINS.length);
+});

@@ -1,3 +1,4 @@
+import { THEMED_CUES } from './cue-editions.js';
 // Cajas de premio: se ganan en torneos (carrera y arcade), al subir de nivel, al cerrar la
 // temporada en el top 8 y, a veces, al ganar partidas rápidas u online. Cada caja da un objeto
 // exclusivo (bolas, taco o tapete) que no se puede conseguir de otra forma.
@@ -22,6 +23,7 @@ const ORDER = ['common', 'rare', 'epic', 'legendary'];
 
 // id = id de desbloqueo; skin = id del acabado en equipment-art.js (bolas, taco) o skins.json (tapete).
 export const CRATE_ITEMS = [
+  ...THEMED_CUES.map(s => ({id:s.unlock,kind:'cue',skin:s.id,name:s.name,rarity:s.rarity,family:s.family})),
   { id: 'ball:crate-candy', kind: 'ball', skin: 'candy', name: 'Bolas Caramelo', rarity: 'common' },
   { id: 'ball:crate-sunset', kind: 'ball', skin: 'sunset', name: 'Bolas Atardecer', rarity: 'common' },
   { id: 'ball:crate-ruby', kind: 'ball', skin: 'ruby', name: 'Bolas Rubí', rarity: 'rare' },

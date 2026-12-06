@@ -1,3 +1,4 @@
+import { THEMED_CUES, drawCueEdition } from './cue-editions.js';
 // Acabados originales y procedurales. Solo afectan a la presentación.
 // palette: colores propios del juego (pool 1-8, roja, colores de snooker y blanca).
 // Los tonos se mantienen reconocibles: el amarillo sigue siendo amarillo, etc.
@@ -63,6 +64,7 @@ export const CUE_SKINS = [
   { id: 'lava', name: 'Lava', description: 'Caja de premio · rara', unlock: 'cue:crate-lava', shaft: ['#2a1a16', '#7a4a3a', '#4a2a22', '#160c0a'], butt: '#1a0c08', grip: '#3a1208', metal: '#ff6a1a', inlay: '#ff6a1a', rings: '#ffb03a', points: '#ff4a10' },
   { id: 'neon-cue', name: 'Neón', description: 'Caja de premio · épica', unlock: 'cue:crate-neon', shaft: ['#141826', '#5a6a8a', '#28304a', '#0a0c14'], butt: '#0c0f1c', grip: '#151a30', metal: '#3dfcff', inlay: '#ff3df2', rings: '#3dfcff' },
   { id: 'dragon', name: 'Dragón', description: 'Caja de premio · legendaria', unlock: 'cue:crate-dragon', shaft: ['#d6ad6a', '#fbe6b8', '#e2bd7c', '#9a6c35'], butt: '#5a0a0e', grip: null, points: '#2a0406', rings: '#ffcf3a', metal: '#ffcf3a', inlay: '#ff3a2a' },
+  ...THEMED_CUES,
 ];
 
 export const ballSkinFor = id => BALL_SKINS.find(s => s.id === id) || BALL_SKINS[0];
@@ -181,6 +183,7 @@ export function cueTexture(id) {
       c.lineTo(x + 26, 24); c.lineTo(x, 35); c.closePath(); c.fill();
     }
   }
+  drawCueEdition(c, skin);
   const polish = c.createLinearGradient(0, 0, 0, 48);
   polish.addColorStop(0, '#00000066'); polish.addColorStop(.38, '#ffffff33');
   polish.addColorStop(.65, '#ffffff00'); polish.addColorStop(1, '#00000088');
